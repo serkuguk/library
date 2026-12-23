@@ -7,7 +7,7 @@ const config: Config = {
   testMatch: ['**/+(*.)+(spec).+(ts)'],
   moduleNameMapper: {
     '^@app/(.*)$': '<rootDir>/src/app/$1',
-    '^@pages/(.*)$': '<rootDir>/src/app/pages/$1',
+    '^@pages/(.*)$': '<rootDir>/src/app/features/$1',
     '^@core/(.*)$': '<rootDir>/src/app/core/$1',
     '^@layouts/(.*)$': '<rootDir>/src/app/layouts/$1',
     '^@features/(.*)$': '<rootDir>/src/app/features/$1',

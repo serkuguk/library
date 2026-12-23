@@ -2,7 +2,6 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormFieldComponent } from './form-field.component';
 import {FormControl, Validators} from '@angular/forms';
 import {TranslateModule} from "@ngx-translate/core";
-import {ChangeDetectorRef} from "@angular/core";
 
 describe('FormFieldComponent', () => {
   let component: FormFieldComponent;
@@ -20,7 +19,7 @@ describe('FormFieldComponent', () => {
   });
 
   it('should create', () => {
-    fixture.componentRef.setInput('control', new FormControl());
+    fixture.componentRef.setInput('field', new FormControl());
     fixture.detectChanges();
     expect(component).toBeTruthy();
   });
@@ -30,7 +29,7 @@ describe('FormFieldComponent', () => {
       const testControl = new FormControl('', Validators.required);
       testControl.markAsTouched();
 
-      fixture.componentRef.setInput('control', testControl);
+      fixture.componentRef.setInput('field', testControl);
       fixture.detectChanges();
 
       expect(component.hasError()).toBe(true);
@@ -38,7 +37,7 @@ describe('FormFieldComponent', () => {
 
     it('should return FALSE when control is invalid but NOT touched', () => {
       const testControl = new FormControl('', Validators.required);
-      fixture.componentRef.setInput('control', testControl);
+      fixture.componentRef.setInput('field', testControl);
       fixture.detectChanges();
 
       expect(component.hasError()).toBe(false);
@@ -46,7 +45,7 @@ describe('FormFieldComponent', () => {
 
     it('should return FALSE when control is valid and touched', () => {
       const testControl = new FormControl('some value', Validators.required);
-      fixture.componentRef.setInput('control', testControl);
+      fixture.componentRef.setInput('field', testControl);
       fixture.detectChanges();
 
       expect(component.hasError()).toBe(false);
@@ -56,7 +55,7 @@ describe('FormFieldComponent', () => {
   describe('errorKey getter', () => {
     it('should return the error key when control has an error', () => {
       const testControl = new FormControl('', Validators.required);
-      fixture.componentRef.setInput('control', testControl);
+      fixture.componentRef.setInput('field', testControl);
       fixture.detectChanges();
 
       expect(component.errorKey).toBe('required');
@@ -64,7 +63,7 @@ describe('FormFieldComponent', () => {
 
     it('should return "pattern" for a pattern error', () => {
       const testControl = new FormControl('invalid-value', Validators.pattern('[0-9]+'));
-      fixture.componentRef.setInput('control', testControl);
+      fixture.componentRef.setInput('field', testControl);
       fixture.detectChanges();
 
       expect(component.errorKey).toBe('pattern');
@@ -72,7 +71,7 @@ describe('FormFieldComponent', () => {
 
     it('should return null when control is valid', () => {
       const testControl = new FormControl('valid value');
-      fixture.componentRef.setInput('control', testControl);
+      fixture.componentRef.setInput('field', testControl);
       fixture.detectChanges();
 
       expect(component.errorKey).toBeNull();
@@ -81,11 +80,11 @@ describe('FormFieldComponent', () => {
 
   describe('Test effect', () => {
     it('should react to control value changes and trigger markForCheck', () => {
-      const cdr = fixture.debugElement.injector.get(ChangeDetectorRef);
-      const markForCheckSpy = jest.spyOn(cdr, 'markForCheck');
+      // injector.get(ChangeDetectorRef) returns a new ViewRef, not the one the component holds.
+      const markForCheckSpy = jest.spyOn(component['cdr'], 'markForCheck');
 
       const testControl = new FormControl('');
-      fixture.componentRef.setInput('control', testControl);
+      fixture.componentRef.setInput('field', testControl);
       fixture.detectChanges();
       markForCheckSpy.mockClear();
 

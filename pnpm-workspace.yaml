@@ -2,3 +2,8 @@ packages:
   - "src/*"
   - "src/app/pages/*"
   - "src/app/shared/*"
+allowBuilds:
+  '@parcel/watcher': false
+  esbuild: false
+  lmdb: false
+  msgpackr-extract: false

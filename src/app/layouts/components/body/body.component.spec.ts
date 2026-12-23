@@ -1,4 +1,4 @@
-import {TestBed} from '@angular/core/testing';
+import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {provideMockStore} from '@ngrx/store/testing';
 import {Router} from '@angular/router';
 import {Subject} from 'rxjs';
@@ -6,6 +6,7 @@ import {BodyComponent} from "@app/layouts";
 
 describe('BodyComponent (unit methods only)', () => {
     let component: BodyComponent;
+    let fixture: ComponentFixture<BodyComponent>;
 
     beforeEach(async () => {
         const routerEvents$ = new Subject<any>();
@@ -23,20 +24,27 @@ describe('BodyComponent (unit methods only)', () => {
             ],
         }).compileComponents();
 
-        component = TestBed.runInInjectionContext(() => new BodyComponent());
+        fixture = TestBed.createComponent(BodyComponent);
+        component = fixture.componentInstance;
     });
 
     describe('onToggleSideNav', () => {
         it('updates screenWidth and isSideNavCollapsed', () => {
-            component.getBodyClass();
+            fixture.componentRef.setInput('screenWidth', 768);
+            fixture.componentRef.setInput('collapsed', true);
+
             expect(component.screenWidth()).toBe(768);
             expect(component.collapsed()).toBe(true);
+            expect(component.getBodyClass()).toBe('body-md-screen');
         });
 
         it('handles collapsed = false', () => {
-            component.getBodyClass();
+            fixture.componentRef.setInput('screenWidth', 768);
+            fixture.componentRef.setInput('collapsed', false);
+
             expect(component.screenWidth()).toBe(768);
             expect(component.collapsed()).toBe(false);
+            expect(component.getBodyClass()).toBe('');
         });
     });
 });
