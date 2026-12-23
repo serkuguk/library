@@ -1,7 +1,7 @@
 import {Component, computed, inject, input, OnInit, output, signal, ChangeDetectionStrategy} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {Observable} from "rxjs";
-import {FormControl, ReactiveFormsModule} from '@angular/forms';
+import {FormControl} from '@angular/forms';
 import {TranslateService} from '@ngx-translate/core';
 import {OverlayModule} from "@angular/cdk/overlay";
 import {CdkMenuModule} from "@angular/cdk/menu";
@@ -9,8 +9,8 @@ import {CdkMenuModule} from "@angular/cdk/menu";
 import {select, Store} from "@ngrx/store";
 import * as fromAuth from "@pages/auth";
 import * as fromLoginSelectors from "@pages/auth/store/user.selectors";
-import {UserPanelComponent} from "@shared/components/user-panel/user-panel.component";
-import {BasicInputComponent} from "@shared/components/controls/basic-input/basic-input.component";
+import {UserPanelComponent} from "@layouts/components/user-panel/user-panel.component";
+import {HeaderSearchComponent} from "@layouts/components/header-search/header-search.component";
 
 @Component({
     selector: 'app-header',
@@ -18,11 +18,10 @@ import {BasicInputComponent} from "@shared/components/controls/basic-input/basic
     styleUrl: './header.component.scss',
     imports: [
         CommonModule,
-        ReactiveFormsModule,
         OverlayModule,
         CdkMenuModule,
         UserPanelComponent,
-        BasicInputComponent,
+        HeaderSearchComponent,
     ],
     changeDetection: ChangeDetectionStrategy.Eager
 })

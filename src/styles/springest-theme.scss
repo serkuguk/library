@@ -1,0 +1,152 @@
+// Dresses the springest components in the project's colours and sizes.
+// springest adds its own styles after the global ones, so each selector here has to be
+// more specific than the library's: it starts with `:root` and the component name.
+
+/* ------------------------------- Button ------------------------------- */
+:root app-button {
+  .p-button {
+    border: 1px solid var(--color-accent);
+    border-radius: var(--radius-md);
+    background: var(--color-accent);
+    font-family: 'Inter', sans-serif;
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+
+    &:not(:disabled):hover {
+      border-color: var(--color-accent-light);
+      background: var(--color-accent-light);
+      box-shadow: 0 4px 12px color-mix(in srgb, var(--color-accent) 20%, transparent);
+    }
+
+    &:not(:disabled):focus-visible {
+      box-shadow: 0 0 0 0.25rem var(--color-accent-bg);
+    }
+
+    &:disabled {
+      border-color: var(--color-border);
+      background: var(--color-surface-2);
+      color: var(--color-text-faint);
+    }
+  }
+
+  // the library has no styles of its own for the outlined variant
+  .p-button.p-button-outlined {
+    min-width: auto;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--color-text-primary);
+    font-size: 0.8125rem;
+    font-weight: 400;
+    box-shadow: none;
+
+    &:not(:disabled):hover {
+      border-color: var(--color-text-muted);
+      background: var(--color-surface-2);
+      color: var(--color-text-primary);
+      box-shadow: none;
+    }
+  }
+}
+
+/* ----------------------------- Text input ----------------------------- */
+:root app-basic-input {
+  .p-floatlabel label {
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    color: var(--color-text-faint);
+  }
+
+  .app-input {
+    border: 1.5px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    font-family: 'Inter', sans-serif;
+    font-size: 15px;
+    color: var(--color-text-primary);
+    transition: border-color 0.15s ease-out, box-shadow 0.15s ease-out;
+
+    // on hover and focus this field has always shown the Aura preset's colours,
+    // which the library would otherwise replace with its blue
+    &:hover {
+      border-color: var(--p-inputtext-hover-border-color);
+    }
+
+    &:focus,
+    &:focus-visible {
+      border-color: var(--p-inputtext-focus-border-color);
+      box-shadow: var(--p-inputtext-focus-ring-shadow);
+    }
+  }
+}
+
+// the library paints this border with `!important`
+:root app-form-field .form-field.form-field_error .form-field__control app-basic-input .app-input {
+  border-color: var(--color-danger) !important;
+}
+
+/* ----------------------------- Form field ----------------------------- */
+// springest renders the error block only when the error is shown. Its space is kept here,
+// so that showing an error does not move the form.
+:root app-form-field .form-field__control:not(:has(> .ng-invalid, .form-field__error))::after {
+  content: '';
+  display: block;
+  margin-top: 0.35rem;
+}
+
+// An invalid field reserves the height of its current error text, passed in
+// `data-error-reserve`: on a phone that text can take two lines.
+:root app-form-field .form-field__control:not(:has(.form-field__error)) > .ng-invalid::after {
+  content: attr(data-error-reserve);
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.78rem;
+  visibility: hidden;
+}
+
+/* -------------------------------- Table ------------------------------- */
+:root app-table .custom-table {
+  .p-datatable-table-container {
+    border: none;
+    border-radius: 0;
+  }
+
+  .p-datatable-thead > tr > th {
+    padding: 0.6rem 1.25rem;
+    border-top: 1px solid var(--color-border);
+    border-right: none;
+    border-bottom: 1px solid var(--color-border);
+    border-left: none;
+    background: var(--color-surface);
+    color: var(--color-text-muted);
+    font-family: 'Inter', sans-serif;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .p-datatable-tbody > tr > td {
+    padding: 0.875rem 1.25rem;
+    border-top: none;
+    border-right: none;
+    border-bottom: 1px solid var(--color-border);
+    border-left: none;
+    background: var(--color-surface);
+    color: var(--color-text-primary);
+    font-family: 'Inter', sans-serif;
+    font-size: 0.9rem;
+  }
+
+  .p-datatable-tbody > tr:last-child > td {
+    border-bottom: none;
+  }
+
+  .p-datatable-tbody > tr:nth-child(even) > td {
+    background: var(--color-surface);
+  }
+
+  .p-datatable-tbody > tr:hover > td {
+    background: var(--color-accent-bg);
+  }
+}

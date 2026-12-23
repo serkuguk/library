@@ -6,16 +6,22 @@
     </div>
     <form class="login-container__form" [formGroup]="loginForm">
       <div class="items">
-        <app-form-field label="Username"
-                        [field]="loginForm.controls.username">
-          <app-basic-input [control]="loginForm.controls.username"
+        <app-form-field #usernameField
+                        label="Username"
+                        [field]="loginForm.controls.username"
+                        [errorMessages]="{required: 'ERRORS.FIELD_REQUIRED' | translate}">
+          <app-basic-input formControlName="username"
+                           [attr.data-error-reserve]="usernameField.errorMessage"
                            [placeholder]="'PAGES.LOGIN.USER' | translate"></app-basic-input>
         </app-form-field>
 
-        <app-form-field label="Password"
-                        [field]="loginForm.controls.password">
+        <app-form-field #passwordField
+                        label="Password"
+                        [field]="loginForm.controls.password"
+                        [errorMessages]="{required: 'ERRORS.FIELD_REQUIRED' | translate}">
           <app-password-input formControlName="password"
                               class="custom-password-size"
+                              [attr.data-error-reserve]="passwordField.errorMessage"
                               [placeholder]="'PAGES.LOGIN.PASSWORD' | translate"></app-password-input>
         </app-form-field>
       </div>

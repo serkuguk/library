@@ -16,22 +16,12 @@ El proyecto sigue una **arquitectura basada en características (feature-based)*
 
 ```
 app/
-├── componentes/          # Componentes técnicos y de utilidad
 ├── core/                 # Infraestructura global y servicios singleton
 ├── features/             # Componentes presentacionales reutilizables
 ├── layouts/              # Componentes de diseño (layout wrappers)
 ├── pages/                # Componentes smart (páginas con rutas)
-└── shared/               # Recursos compartidos (componentes, pipes, directivas, utilidades)
+└── shared/               # Recursos compartidos (pipes, directivas, utilidades)
 ```
-
-### componentes/
-
-Directorio para componentes técnicos generales y widgets específicos de la aplicación.
-
-**Contenido actual:**
-- `user-panel/` - Panel de usuario con información de sesión
-
-**Propósito:** Componentes globales que no encajan completamente en shared pero son necesarios en varias partes de la aplicación.
 
 ### core/
 
@@ -102,12 +92,10 @@ layouts/
     ├── body/          # Área de contenido principal
     ├── footer/        # Pie de página
     ├── header/        # Cabecera y navegación principal
-    └── sidenav/       # Menú de navegación lateral
+    ├── header-search/ # Campo de búsqueda de la cabecera
+    ├── sidenav/       # Menú de navegación lateral
+    └── user-panel/    # Panel de usuario con información de sesión
 ```
-
-**Layouts disponibles en shared:**
-- `app-layout/` - Layout principal de la aplicación (con header, sidenav, footer)
-- `basic-layout/` - Layout básico minimalista (para login, 404, etc.)
 
 **Propósito:** Mejorar la reutilización mediante plantillas comunes en lugar de duplicar estructura en cada página.
 
@@ -118,11 +106,11 @@ layouts/
 - Maneja la **lógica de negocio** y carga de datos
 - Se conecta al **store de NgRx**
 - Utiliza servicios para obtener datos
-- Pasa datos a componentes presentacionales de features/shared
+- Pasa datos a componentes presentacionales de features y de `springest`
 
 **Implementa el patrón Container/Presentational:**
 - **Container (Smart):** La página obtiene datos (servicios/NgRx) y maneja acciones
-- **Presentational (Dumb):** Componentes de features/shared muestran datos y emiten eventos
+- **Presentational (Dumb):** Componentes de features y de `springest` muestran datos y emiten eventos
 
 **Estructura interna de cada página:**
 
@@ -158,29 +146,13 @@ pages/
 
 ### shared/
 
-**Módulo Shared:** Recursos reutilizables utilizados en distintas partes de la aplicación. Contiene componentes de presentación (UI) sin lógica de negocio específica.
+**Módulo Shared:** Recursos reutilizables utilizados en distintas partes de la aplicación. Contiene código sin lógica de negocio específica; los componentes de UI vienen de la librería `springest`.
 
 **⚠️ REGLA IMPORTANTE:** Shared **NO debe contener servicios** para evitar instancias duplicadas en módulos lazy-loaded.
 
 **Estructura completa:**
 ```
 shared/
-├── components/                      # Componentes UI reutilizables
-│   ├── avatar/                     # Componente de avatar
-│   ├── breadcrumbs/                # Navegación breadcrumb
-│   ├── button/                     # Botones personalizados
-│   ├── calendar/                   # Selector de fechas
-│   ├── charts/                     # Componentes de gráficos
-│   ├── controls/                   # Controles de formularios personalizados
-│   ├── dialog/                     # Modales y diálogos
-│   ├── float-label/                # Inputs con etiquetas flotantes
-│   ├── message/                    # Componente de mensajes/alertas
-│   ├── progress-speener/           # Spinner de carga
-│   ├── stepper/                    # Componente de pasos múltiples
-│   ├── table/                      # Tablas (usando tabulator-tables)
-│   ├── toast/                      # Notificaciones toast
-│   ├── tool-tipe/                  # Tooltips
-│   └── upload-file/                # Carga de archivos
 ├── directives/                      # Directivas personalizadas
 │   ├── number-only.directive.ts             # Input solo números
 │   ├── number-only-decimal.directive.ts     # Input números decimales
@@ -190,9 +162,6 @@ shared/
 │   ├── automapper/                 # Interfaces para AutoMapper
 │   ├── backand/                    # Interfaces del backend
 │   └── frontend/                   # Interfaces del frontend
-├── layouts/                         # Plantillas de layout
-│   ├── app-layout/                 # Layout principal de la aplicación
-│   └── basic-layout/               # Layout básico
 ├── models/                          # Modelos de datos compartidos
 │   └── automapper/                 # Modelos para AutoMapper
 ├── pipes/                           # Pipes personalizados
@@ -202,9 +171,6 @@ shared/
 │   └── truncate.pipe.ts            # Truncamiento de texto
 ├── services/                        # ⚠️ Evitar servicios aquí (mejor en core)
 ├── tokens/                          # Tokens de inyección compartidos
-├── types/                           # Tipos TypeScript compartidos
-│   ├── backend/                    # Tipos del backend
-│   └── frontend/                   # Tipos del frontend
 └── utils/                           # Utilidades y funciones auxiliares
     ├── automapper/                 # Servicio AutoMapper
     │   └── automapper.ts          # Utilidad para mapeo DTO ↔ Frontend
@@ -287,8 +253,13 @@ import { AutoMapper } from '@shared/utils';          // en lugar de '../../../sh
 
 ### Librerías de Componentes UI
 
+**springest** - `springest`
+- Biblioteca de UI de la aplicación: botones, campos de formulario y tablas
+- Se importa solo en páginas con carga diferida (login, home) para respetar el límite del bundle inicial
+- Sus colores y medidas se ajustan en `src/styles/springest-theme.scss`
+
 **OptimusUI** - `@openng/optimus-ui`
-- Biblioteca principal de componentes UI
+- Componentes base sobre los que está construida `springest`
 - Tema Aura (`@openng/optimus-ui-themes`) configurado en `app.config.ts`
 - Iconos: paquete `@openng/icons`
 
@@ -332,11 +303,6 @@ this.translate.get('MESSAGES.SUCCESS').subscribe(text => ...)
 - Configuración en `jest.config.ts`
 - Soporte para path aliases
 - Coverage reports habilitados
-
-### Otras Librerías
-
-**Tabulator Tables** - Componente de tablas avanzadas
-- Ubicación: `shared/components/table/`
 
 ## Configuración del Entorno
 
@@ -492,7 +458,7 @@ globalStore.updateStore('cart', cart => [...cart, newItem]);
 
 ### Formularios
 
-- Controles personalizados en `shared/components/controls/`
+- Controles de formulario de la librería `springest`
 - Validadores en `shared/utils/forms/validators/`
 - Directivas para inputs numéricos
 - Usar ReactiveFormsModule para formularios complejos

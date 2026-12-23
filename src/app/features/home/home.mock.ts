@@ -1,4 +1,4 @@
-import {TableColumn, TableRow} from '@shared/components/table/table.component';
+import {TableColumn, TableRow} from 'springest';
 
 /**
  * Datos simulados (mock) del Panel de Inicio.

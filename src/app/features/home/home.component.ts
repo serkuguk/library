@@ -1,8 +1,7 @@
 import {ChangeDetectionStrategy, Component} from '@angular/core';
 import {CommonModule} from "@angular/common";
 import {TranslatePipe} from "@ngx-translate/core";
-import {TableComponent, TableRow} from "@shared/components/table/table.component";
-import {ButtonComponent} from "@shared/components/button/button.component";
+import {ButtonComponent, TableComponent, TableRow} from "springest";
 import {
     AWAITING_COLUMNS,
     AWAITING_ROWS,

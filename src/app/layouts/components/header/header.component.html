@@ -14,12 +14,7 @@
 
     @if (isAuthenticated$ | async) {
       <div class="header-search">
-        <app-basic-input
-          [floatLabel]="false"
-          [icon]="'pi pi-search'"
-          [placeholder]="''"
-          [control]="searchControl"
-        ></app-basic-input>
+        <app-header-search [control]="searchControl"></app-header-search>
       </div>
       <div class="header-right">
         <button class="lang-btn" (click)="toggleLang()" [title]="'Переключить язык'">

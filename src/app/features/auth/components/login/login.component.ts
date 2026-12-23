@@ -18,11 +18,8 @@ import * as fromLoginSelectors from '@pages/auth/store/user.selectors';
 import {Observable} from "rxjs";
 import {CommonModule} from "@angular/common";
 import {AuthTokenStorageService} from "@core/services/auth-token-storage.service";
-import {FormFieldComponent} from "@shared/components/controls/form-field/form-field.component";
 import {TranslatePipe} from "@ngx-translate/core";
-import {BasicInputComponent} from "@shared/components/controls/basic-input/basic-input.component";
-import {PasswordInputComponent} from "@shared/components/controls/password-input/password-input.component";
-import {ButtonComponent} from "@shared/components/button/button.component";
+import {BasicInputComponent, ButtonComponent, FormFieldComponent, PasswordInputComponent} from "springest";
 
 @Component({
   selector: 'app-login',
