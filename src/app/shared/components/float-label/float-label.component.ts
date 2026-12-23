@@ -1,11 +1,12 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 
 @Component({
   selector: 'app-float-label',
   standalone: true,
   imports: [],
   templateUrl: './float-label.component.html',
-  styleUrl: './float-label.component.scss'
+  styleUrl: './float-label.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager
 })
 export class FloatLabelComponent {
 

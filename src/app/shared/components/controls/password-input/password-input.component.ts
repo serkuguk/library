@@ -1,7 +1,7 @@
 import {ChangeDetectionStrategy, Component, forwardRef, input, output} from '@angular/core';
-import {FloatLabel} from "primeng/floatlabel";
+import {FloatLabel} from "@openng/optimus-ui/floatlabel";
 import {ControlValueAccessor, FormsModule, NG_VALUE_ACCESSOR} from "@angular/forms";
-import {Password} from "primeng/password";
+import {Password} from "@openng/optimus-ui/password";
 
 @Component({
     selector: 'app-password-input',

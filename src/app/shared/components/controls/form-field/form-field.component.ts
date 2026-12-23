@@ -7,14 +7,14 @@ import {
     input,
 } from '@angular/core';
 import {AbstractControl} from "@angular/forms";
-import {TranslateModule} from "@ngx-translate/core";
+import {TranslatePipe} from "@ngx-translate/core";
 import {startWith} from "rxjs/operators";
 import {merge} from "rxjs";
 
 @Component({
     selector: 'app-form-field',
     imports: [
-        TranslateModule
+        TranslatePipe
     ],
     templateUrl: './form-field.component.html',
     styleUrl: './form-field.component.scss',

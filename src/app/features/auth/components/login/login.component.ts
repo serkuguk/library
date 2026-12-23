@@ -1,13 +1,15 @@
 import {Component, OnInit, inject, ChangeDetectionStrategy} from '@angular/core';
 import {
   FormBuilder,
+  FormControl,
   FormGroup,
   FormsModule,
   ReactiveFormsModule,
   Validators
 } from '@angular/forms';
 import {select, Store} from '@ngrx/store'
-import { markFormGroupTouched, regexErrors } from 'src/app/shared/utils';
+import { markFormGroupTouched, regexErrors } from '@shared/utils';
+import {LoginRequestInterface} from '@core/interfaces/auth/login-request.interface';
 
 import * as fromAuth from '@pages/auth';
 import * as fromLoginAction from '@pages/auth/store/user.actions';
@@ -17,7 +19,7 @@ import {Observable} from "rxjs";
 import {CommonModule} from "@angular/common";
 import {AuthTokenStorageService} from "@core/services/auth-token-storage.service";
 import {FormFieldComponent} from "@shared/components/controls/form-field/form-field.component";
-import {TranslateModule} from "@ngx-translate/core";
+import {TranslatePipe} from "@ngx-translate/core";
 import {BasicInputComponent} from "@shared/components/controls/basic-input/basic-input.component";
 import {PasswordInputComponent} from "@shared/components/controls/password-input/password-input.component";
 import {ButtonComponent} from "@shared/components/button/button.component";
@@ -29,7 +31,7 @@ import {ButtonComponent} from "@shared/components/button/button.component";
     CommonModule,
     FormsModule,
     ReactiveFormsModule,
-    TranslateModule,
+    TranslatePipe,
     FormFieldComponent,
     BasicInputComponent,
     PasswordInputComponent,
@@ -41,7 +43,10 @@ import {ButtonComponent} from "@shared/components/button/button.component";
 })
 export class LoginComponent implements OnInit {
 
-  public loginForm!: FormGroup
+  public loginForm!: FormGroup<{
+    username: FormControl<string | null>;
+    password: FormControl<string | null>;
+  }>
   public isInline: boolean = false;
   public regexErrors = regexErrors
   public loading$: Observable<boolean | null> | undefined;
@@ -55,21 +60,21 @@ export class LoginComponent implements OnInit {
     this.store.dispatch(fromLoginAction.init());
 
     this.loginForm = this.fb.group({
-        username: [null, {
+        username: this.fb.control<string | null>(null, {
             validators: [
               Validators.required,
               Validators.minLength(3),
               //passwordValidators,
               //passwordWithParamsValidators('secret')
             ]
-        }],
-        password: [null, {
+        }),
+        password: this.fb.control<string | null>(null, {
           validators: [
             Validators.required,
             Validators.minLength(3),
             //passwordWithParamsValidators('secret')
           ]
-        }]
+        })
     })
   }
 
@@ -80,7 +85,8 @@ export class LoginComponent implements OnInit {
       return;
     }
 
-    this.store.dispatch(fromLoginAction.login(this.loginForm.value));
+    // both fields are required, so a valid form holds strings
+    this.store.dispatch(fromLoginAction.login(this.loginForm.value as LoginRequestInterface));
 
   }
 }

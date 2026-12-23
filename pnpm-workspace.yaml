@@ -7,3 +7,6 @@ allowBuilds:
   esbuild: false
   lmdb: false
   msgpackr-extract: false
+overrides:
+  # oxc 0.158 (from @angular/build) pins @emnapi 2.0.0-alpha.6, which wasm-runtime 1.2.7 rejects
+  '@oxc-parser/binding-wasm32-wasi>@napi-rs/wasm-runtime': 1.2.5

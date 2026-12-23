@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormFieldComponent } from './form-field.component';
 import {FormControl, Validators} from '@angular/forms';
-import {TranslateModule} from "@ngx-translate/core";
+import {provideTranslateService} from "@ngx-translate/core";
 
 describe('FormFieldComponent', () => {
   let component: FormFieldComponent;
@@ -9,9 +9,8 @@ describe('FormFieldComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [
-        FormFieldComponent,
-        TranslateModule.forRoot() ],
+      imports: [FormFieldComponent],
+      providers: [provideTranslateService()],
     });
 
     fixture = TestBed.createComponent(FormFieldComponent);

@@ -1,12 +1,13 @@
 import { CommonModule } from '@angular/common';
-import {Component, input} from '@angular/core';
+import {Component, input, ChangeDetectionStrategy} from '@angular/core';
 import { RouterModule } from '@angular/router';
 
 @Component({
     selector: 'app-body',
     imports: [CommonModule, RouterModule],
     templateUrl: './body.component.html',
-    styleUrl: './body.component.scss'
+    styleUrl: './body.component.scss',
+    changeDetection: ChangeDetectionStrategy.Eager
 })
 export class BodyComponent {
   collapsed = input<boolean>(false);

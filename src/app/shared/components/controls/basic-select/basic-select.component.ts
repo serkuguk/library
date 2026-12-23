@@ -1,7 +1,7 @@
 import {ChangeDetectionStrategy, Component, input, linkedSignal, model, output} from '@angular/core';
 import {FormsModule} from "@angular/forms";
-import {Select} from "primeng/select";
-import {FloatLabel} from "primeng/floatlabel";
+import {Select} from "@openng/optimus-ui/select";
+import {FloatLabel} from "@openng/optimus-ui/floatlabel";
 import {FormValueControl} from "@angular/forms/signals";
 
 @Component({

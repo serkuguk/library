@@ -10,13 +10,13 @@ import {
     TemplateRef,
     ViewChild
 } from '@angular/core';
-import {Table, TableModule} from "primeng/table";
-import {TranslateModule} from "@ngx-translate/core";
+import {Table, TableModule} from "@openng/optimus-ui/table";
+import {TranslatePipe} from "@ngx-translate/core";
 import {DatePipe, NgTemplateOutlet} from "@angular/common";
 import {ButtonComponent} from "@shared/components/button/button.component";
-import {SortEvent} from "primeng/api";
+import {SortEvent} from "@openng/optimus-ui/api";
 import {FormFieldComponent} from "@shared/components/controls/form-field/form-field.component";
-import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from "@angular/forms";
+import {FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators} from "@angular/forms";
 import {BasicInputComponent} from "@shared/components/controls/basic-input/basic-input.component";
 
 type ColumnType =
@@ -46,8 +46,8 @@ export interface TableRowUpdateEvent {
 }
 
 export interface TableRowSelectEvent {
-    data: TableRow;
-    index: number;
+    data?: TableRow | TableRow[];
+    index?: number;
 }
 
 export interface TableRow {
@@ -61,7 +61,7 @@ export interface TableRow {
     standalone: true,
     imports: [
         TableModule,
-        TranslateModule,
+        TranslatePipe,
         NgTemplateOutlet,
         DatePipe,
         ButtonComponent,
@@ -114,7 +114,7 @@ export class TableComponent implements OnInit {
     showFilterCondition = input<string>();
     editableFieldName = input<string>(); // Optional: explicitly specify which field is editable
     customSortFun = false;
-    initialForm!: FormGroup;
+    initialForm!: FormGroup<{ inputValue: FormControl<string | null> }>;
 
     //outputs
     selectRow = output<{ row: TableRow, rowIndex: number }>();
@@ -136,15 +136,16 @@ export class TableComponent implements OnInit {
 
     ngOnInit() {
         this.initialForm = this.fb.group({
-            inputValue: [
+            inputValue: this.fb.control<string | null>(
                 { value: null, disabled: false },
                 { validators: [Validators.required] },
-            ],
+            ),
         });
     }
 
     public onSelectedRow(event: TableRowSelectEvent): void {
-        this.selectRow.emit({row: event.data, rowIndex: event.index});
+        // p-table sends one row and its index on a row click
+        this.selectRow.emit({row: event.data as TableRow, rowIndex: event.index as number});
     }
 
     onRowUnselect(): void {

@@ -7,7 +7,7 @@ import {
   model,
   output
 } from '@angular/core';
-import {MultiSelect} from "primeng/multiselect";
+import {MultiSelect} from "@openng/optimus-ui/multiselect";
 import {FormControl, ReactiveFormsModule} from "@angular/forms";
 import {FormValueControl} from "@angular/forms/signals";
 import {ControlItemInterface, Value} from "@shared/types/frontend/types/control-item-interface";

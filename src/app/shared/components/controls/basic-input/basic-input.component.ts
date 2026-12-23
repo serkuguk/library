@@ -1,8 +1,8 @@
 import {ChangeDetectionStrategy, Component, effect, input, model, output, signal} from '@angular/core';
-import {InputTextModule} from 'primeng/inputtext';
+import {InputTextModule} from '@openng/optimus-ui/inputtext';
 import {FormControl} from "@angular/forms";
 import {FormValueControl} from "@angular/forms/signals";
-import {FloatLabel} from "primeng/floatlabel";
+import {FloatLabel} from "@openng/optimus-ui/floatlabel";
 
 @Component({
     selector: 'app-basic-input',

@@ -1,5 +1,5 @@
 import { FormGroup } from '@angular/forms';
-import { Component, Input, OnInit, Output, EventEmitter } from '@angular/core';
+import { Component, Input, OnInit, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
 import {CommonModule} from "@angular/common";
 import {ButtonComponent} from "@shared/components/button";
 
@@ -11,7 +11,8 @@ import {ButtonComponent} from "@shared/components/button";
     ButtonComponent
   ],
   templateUrl: './basic-layout.component.html',
-  styleUrls: ['./basic-layout.component.scss']
+  styleUrls: ['./basic-layout.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager
 })
 export class BasicLayoutComponent implements OnInit {
 

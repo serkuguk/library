@@ -1,8 +1,8 @@
-import {Component, computed, inject, input, OnInit, output, signal} from '@angular/core';
+import {Component, computed, inject, input, OnInit, output, signal, ChangeDetectionStrategy} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {Observable} from "rxjs";
 import {FormControl, ReactiveFormsModule} from '@angular/forms';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslateService} from '@ngx-translate/core';
 import {OverlayModule} from "@angular/cdk/overlay";
 import {CdkMenuModule} from "@angular/cdk/menu";
 //store
@@ -18,13 +18,13 @@ import {BasicInputComponent} from "@shared/components/controls/basic-input/basic
     styleUrl: './header.component.scss',
     imports: [
         CommonModule,
-        TranslateModule,
         ReactiveFormsModule,
         OverlayModule,
         CdkMenuModule,
         UserPanelComponent,
         BasicInputComponent,
     ],
+    changeDetection: ChangeDetectionStrategy.Eager
 })
 export class HeaderComponent implements OnInit {
     collapsed = input<boolean>(false);
@@ -43,7 +43,7 @@ export class HeaderComponent implements OnInit {
 
     ngOnInit(): void {
         this.isAuthenticated$ = this.store.pipe(select(fromLoginSelectors.getIsAuthenticated));
-        this.currentLang.set(this.translate.currentLang ?? 'sp');
+        this.currentLang.set(this.translate.getCurrentLang() ?? 'sp');
     }
 
     public toggleLang(): void {

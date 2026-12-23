@@ -33,7 +33,7 @@
               [data]="item"
               [collapsed]="collapsed()"
               [multiple]="multiple()"
-              [expanded]="item.expanded"
+              [expanded]="item.expanded ?? false"
               [level]="level() + 1"
             ></app-sublevel-menu>
           </div>

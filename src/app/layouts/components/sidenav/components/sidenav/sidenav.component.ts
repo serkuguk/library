@@ -17,7 +17,8 @@ import {SublevelMenuComponent} from "@app/layouts";
 import {ISideNavToggle} from "@layouts/components/sidenav/interfaces/side-nav-toggle.interface";
 import {navabarData} from "@layouts/components/sidenav/nav-data";
 import {INavbarData} from "@layouts/components/sidenav/interfaces/nav-bar-data.interface";
-import {TranslateModule} from "@ngx-translate/core";
+import {TranslateDirective, TranslatePipe} from "@ngx-translate/core";
+import {Tooltip} from "@openng/optimus-ui/tooltip";
 
 @Component({
     selector: 'app-sidenav',
@@ -26,7 +27,9 @@ import {TranslateModule} from "@ngx-translate/core";
         RouterLink,
         RouterLinkActive,
         RouterModule,
-        TranslateModule,
+        TranslateDirective,
+        TranslatePipe,
+        Tooltip,
     ],
     templateUrl: './sidenav.component.html',
     styleUrl: './sidenav.component.scss',
@@ -55,6 +58,9 @@ export class SidenavComponent implements OnInit, OnDestroy {
   public hoveredMenuItem = signal<INavbarData | null>(null);
   public submenuPosition = signal<{ top: string; left: string }>({ top: '0px', left: '0px' });
   private hideTimeout: ReturnType<typeof setTimeout> | null = null;
+
+  // Clicked link whose tooltip stays off until the pointer really leaves it
+  public clickedLink = signal<INavbarData | null>(null);
 
   @HostListener('window:resize')
   public onResize(): void {
@@ -87,6 +93,10 @@ export class SidenavComponent implements OnInit, OnDestroy {
 
     this.isSubMenuVisible.set(true);
     this.hoveredMenuItem.set(menuItem);
+
+    if (this.clickedLink() !== menuItem) {
+      this.clickedLink.set(null);
+    }
 
     const target = event.currentTarget as HTMLElement;
     const rect = target.getBoundingClientRect();
@@ -126,6 +136,17 @@ export class SidenavComponent implements OnInit, OnDestroy {
   public onNavLinkClick(): void {
     if (this.isMobile()) {
       this.onClose.emit();
+    }
+  }
+
+  // The route view transition fires mouseleave under a resting pointer, which is not a real leave
+  public onNavLinkLeave(event: MouseEvent): void {
+    const {left, right, top, bottom} = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const isStillOver = event.clientX > left && event.clientX < right
+      && event.clientY > top && event.clientY < bottom;
+
+    if (!isStillOver) {
+      this.clickedLink.set(null);
     }
   }
 

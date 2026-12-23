@@ -2,9 +2,9 @@
 
 Angular Enterprise Application
 
-- Angular version 20
+- Angular version 22
 - RxJS version 7
-- TypeScript version 5.8
+- TypeScript version 6.0
 - Arquitectura standalone components (sin NgModules)
 - Detección de cambios sin zonas (zoneless change detection)
 
@@ -287,14 +287,10 @@ import { AutoMapper } from '@shared/utils';          // en lugar de '../../../sh
 
 ### Librerías de Componentes UI
 
-**PrimeNG** - https://primeng.org/
+**OptimusUI** - `@openng/optimus-ui`
 - Biblioteca principal de componentes UI
-- Tema Aura configurado en `app.config.ts`
-- Iconos: `primeicons` package
-
-**Taiga UI** - https://taiga-ui.dev/
-- Componentes UI complementarios
-- Iconos desde Lucide: https://lucide.dev/icons/
+- Tema Aura (`@openng/optimus-ui-themes`) configurado en `app.config.ts`
+- Iconos: paquete `@openng/icons`
 
 ### Internacionalización (i18n)
 
@@ -302,7 +298,7 @@ import { AutoMapper } from '@shared/utils';          // en lugar de '../../../sh
 - Traducción dinámica de la aplicación
 - Idioma por defecto: `'sp'` (Español)
 - Archivos de traducción cargados vía `HttpLoader`
-- `TranslateService` provisto en `CORE_PROVIDERS`
+- Configurado con `provideTranslateService()` en `app.config.ts`
 
 **Uso:**
 ```typescript
@@ -384,8 +380,8 @@ Configurado en `proxy-conf.json` para llamadas API durante desarrollo.
 
 ### Requisitos
 
-- **Node.js:** version 22.0.0 o superior
-- **pnpm:** última versión (package manager del proyecto)
+- **Node.js:** versión 22.22.3 o superior
+- **pnpm:** 12 (package manager del proyecto, versión exacta en `packageManager` de `package.json`)
 
 ```bash
 # Instalar pnpm globalmente (si no está instalado)
@@ -394,8 +390,6 @@ npm install -g pnpm
 # Instalar dependencias
 pnpm install
 ```
-
-**⚠️ Nota:** Aunque `angular.json` menciona "yarn", el proyecto usa **pnpm** (ver `package.json`).
 
 ## Comandos
 
@@ -412,7 +406,7 @@ ng serve
 ### Build
 
 ```bash
-# Build de producción (output: dist/nttdata)
+# Build de producción (output: dist/library)
 ng build
 
 # Build de desarrollo

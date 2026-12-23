@@ -1,6 +1,6 @@
 import {CommonModule} from '@angular/common';
-import {Component, inject, input, OnInit} from '@angular/core';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {Component, inject, input, OnInit, ChangeDetectionStrategy} from '@angular/core';
+import {TranslateService} from '@ngx-translate/core';
 import {Observable} from "rxjs";
 import {select, Store} from "@ngrx/store";
 import * as fromLoginSelectors from "@pages/auth/store/user.selectors";
@@ -10,8 +10,8 @@ import * as fromAuth from "@pages/auth";
     selector: 'app-footer',
     templateUrl: './footer.component.html',
     styleUrl: './footer.component.scss',
-    imports: [CommonModule, TranslateModule],
-    providers: [TranslateService]
+    imports: [CommonModule],
+    changeDetection: ChangeDetectionStrategy.Eager
 })
 export class FooterComponent implements OnInit {
     isAuthenticated$: Observable<boolean | null> | undefined;

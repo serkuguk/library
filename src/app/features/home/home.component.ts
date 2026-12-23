@@ -1,6 +1,6 @@
 import {ChangeDetectionStrategy, Component} from '@angular/core';
 import {CommonModule} from "@angular/common";
-import {TranslateModule} from "@ngx-translate/core";
+import {TranslatePipe} from "@ngx-translate/core";
 import {TableComponent, TableRow} from "@shared/components/table/table.component";
 import {ButtonComponent} from "@shared/components/button/button.component";
 import {
@@ -16,7 +16,7 @@ import {
 @Component({
     selector: 'app-home',
     standalone: true,
-    imports: [CommonModule, TranslateModule, TableComponent, ButtonComponent],
+    imports: [CommonModule, TranslatePipe, TableComponent, ButtonComponent],
     templateUrl: './home.component.html',
     styleUrl: './home.component.scss',
     changeDetection: ChangeDetectionStrategy.OnPush

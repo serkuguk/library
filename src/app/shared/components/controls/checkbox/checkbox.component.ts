@@ -1,7 +1,7 @@
 import {ChangeDetectionStrategy, Component, effect, input, model, output} from '@angular/core';
 import {FormControl, ReactiveFormsModule} from '@angular/forms';
 import {FormValueControl} from '@angular/forms/signals';
-import {CheckboxModule} from 'primeng/checkbox';
+import {CheckboxModule} from '@openng/optimus-ui/checkbox';
 
 @Component({
     selector: 'app-checkbox',

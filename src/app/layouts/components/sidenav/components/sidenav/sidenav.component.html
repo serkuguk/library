@@ -59,9 +59,12 @@
                 <a class="sidenav-nav-link" [routerLink]="[data.routerLink]"
                                             routerLinkActive="active"
                                             [routerLinkActiveOptions]="{exact: true}"
-                                            [tuiHint]="!isExpanded() ? data.label : ''"
-                                            tuiHintDirection="right"
-                                            (click)="shrinkItems(data); onNavLinkClick()"
+                                            [pTooltip]="'SIDENAV.' + data.label | translate"
+                                            tooltipPosition="right"
+                                            tooltipZIndex="10001"
+                                            [tooltipDisabled]="isExpanded() || clickedLink() === data"
+                                            (mouseleave)="onNavLinkLeave($event)"
+                                            (click)="clickedLink.set(data); shrinkItems(data); onNavLinkClick()"
                 >
                   <i class="sidenav-link-icon" [class]="data.icon"></i>
                   @if (isExpanded()) {
@@ -76,7 +79,7 @@
                     [data]="data"
                     [collapsed]="isExpanded()"
                     [multiple]="multiple"
-                    [expanded]="data.expanded"
+                    [expanded]="data.expanded ?? false"
                     [level]="1"
                   ></app-sublevel-menu>
                 </div>
