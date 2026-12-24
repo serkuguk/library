@@ -1,69 +1,84 @@
 // Dresses the springest components in the project's colours and sizes.
-// springest adds its own styles after the global ones, so each selector here has to be
-// more specific than the library's: it starts with `:root` and the component name.
+// Colours go through the `--springest-*` variables of the library. They are set on the
+// components rather than on `:root`, which would also recolour the password field and
+// the error text of a form field.
+// The rules hold what the variables do not cover. springest adds its own styles after the
+// global ones, so each selector has to be more specific than the library's: it starts with
+// `:root` and the component name.
 
 /* ------------------------------- Button ------------------------------- */
 :root app-button {
+  --springest-accent: var(--color-accent);
+  --springest-accent-hover: var(--color-accent-light);
+  --springest-shadow: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+  --springest-shadow-hover: color-mix(in srgb, var(--color-accent) 20%, transparent);
+  --springest-focus-ring: var(--color-accent-bg);
+  --springest-surface-disabled: var(--color-surface-2);
+  --springest-border-disabled: var(--color-border);
+  --springest-text-disabled: var(--color-text-faint);
+  --springest-outlined-text: var(--color-text-primary);
+  --springest-outlined-border: var(--color-border);
+  --springest-outlined-border-hover: var(--color-text-muted);
+  --springest-outlined-surface-hover: var(--color-surface-2);
+  // a table sets these for itself, its buttons keep the library's colours
+  --springest-surface: initial;
+  --springest-border: initial;
+  --springest-accent-soft: initial;
+
   .p-button {
-    border: 1px solid var(--color-accent);
     border-radius: var(--radius-md);
-    background: var(--color-accent);
     font-family: 'Inter', sans-serif;
-    box-shadow: 0 1px 2px color-mix(in srgb, var(--color-text-primary) 8%, transparent);
 
     &:not(:disabled):hover {
-      border-color: var(--color-accent-light);
-      background: var(--color-accent-light);
-      box-shadow: 0 4px 12px color-mix(in srgb, var(--color-accent) 20%, transparent);
+      box-shadow: 0 4px 12px var(--springest-shadow-hover);
     }
 
+    // has to stay after the hover rule to keep the ring on a hovered button
     &:not(:disabled):focus-visible {
-      box-shadow: 0 0 0 0.25rem var(--color-accent-bg);
-    }
-
-    &:disabled {
-      border-color: var(--color-border);
-      background: var(--color-surface-2);
-      color: var(--color-text-faint);
+      box-shadow: 0 0 0 0.25rem var(--springest-focus-ring);
     }
   }
 
-  // the library has no styles of its own for the outlined variant
+  // an icon-only button is not filled, it keeps the library's colours
+  .p-button.p-button-icon-only {
+    --springest-accent: initial;
+    --springest-accent-hover: initial;
+  }
+
+  // the outlined buttons of this project are smaller and quieter than the library's
   .p-button.p-button-outlined {
     min-width: auto;
     padding: 0.25rem 0.75rem;
-    border: 1px solid var(--color-border);
     border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--color-text-primary);
     font-size: 0.8125rem;
     font-weight: 400;
-    box-shadow: none;
-
-    &:not(:disabled):hover {
-      border-color: var(--color-text-muted);
-      background: var(--color-surface-2);
-      color: var(--color-text-primary);
-      box-shadow: none;
-    }
   }
 }
 
 /* ----------------------------- Text input ----------------------------- */
 :root app-basic-input {
+  --springest-surface: var(--color-bg);
+  --springest-text: var(--color-text-primary);
+  --springest-text-muted: var(--color-text-faint);
+  --springest-border: var(--color-border);
+  --springest-danger: var(--color-danger);
+
   .p-floatlabel label {
     font-family: 'Inter', sans-serif;
     font-size: 14px;
-    color: var(--color-text-faint);
+    // the variable reaches the label at rest only, the preset colours it on focus and when filled
+    color: var(--springest-text-muted);
   }
 
   .app-input {
-    border: 1.5px solid var(--color-border);
+    // Aura's rule for a disabled field is as specific as the library's and is added later,
+    // without these two it would repaint the field
+    background-color: var(--springest-surface);
+    color: var(--springest-text);
+    border-width: 1.5px;
     border-radius: var(--radius-md);
-    background: var(--color-bg);
     font-family: 'Inter', sans-serif;
     font-size: 15px;
-    color: var(--color-text-primary);
     transition: border-color 0.15s ease-out, box-shadow 0.15s ease-out;
 
     // on hover and focus this field has always shown the Aura preset's colours,
@@ -80,9 +95,36 @@
   }
 }
 
-// the library paints this border with `!important`
-:root app-form-field .form-field.form-field_error .form-field__control app-basic-input .app-input {
-  border-color: var(--color-danger) !important;
+/* ---------------------------- Header search --------------------------- */
+:root app-header-search app-basic-input {
+  --springest-border-hover: var(--color-accent-light);
+  --springest-border-focus: var(--color-accent);
+  --springest-focus-ring: var(--color-accent-bg);
+
+  // the library's rules for a field with an icon are two classes deep
+  .basic-input.basic-input_icon-left {
+    .app-input {
+      min-height: 2.25rem;
+      padding: 0 0.75rem 0 2rem;
+      font-size: 14px;
+      // no shadow at rest, unlike the other fields
+      box-shadow: none;
+
+      &:hover {
+        border-color: var(--springest-border-hover);
+      }
+
+      &:focus,
+      &:focus-visible {
+        border-color: var(--springest-border-focus);
+        box-shadow: 0 0 0 3px var(--springest-focus-ring);
+      }
+    }
+
+    .basic-input__icon {
+      left: 11px;
+    }
+  }
 }
 
 /* ----------------------------- Form field ----------------------------- */
@@ -105,48 +147,42 @@
 }
 
 /* -------------------------------- Table ------------------------------- */
-:root app-table .custom-table {
-  .p-datatable-table-container {
-    border: none;
-    border-radius: 0;
-  }
+:root app-table {
+  --springest-surface: var(--color-surface);
+  --springest-surface-muted: var(--color-surface);
+  --springest-surface-alt: var(--color-surface);
+  --springest-accent-soft: var(--color-accent-bg);
+  --springest-border: var(--color-border);
+  --springest-text: var(--color-text-primary);
+  --springest-text-muted: var(--color-text-muted);
 
-  .p-datatable-thead > tr > th {
-    padding: 0.6rem 1.25rem;
-    border-top: 1px solid var(--color-border);
-    border-right: none;
-    border-bottom: 1px solid var(--color-border);
-    border-left: none;
-    background: var(--color-surface);
-    color: var(--color-text-muted);
-    font-family: 'Inter', sans-serif;
-    font-size: 0.7rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-  }
+  .custom-table {
+    .p-datatable-table-container {
+      border: none;
+      border-radius: 0;
+    }
 
-  .p-datatable-tbody > tr > td {
-    padding: 0.875rem 1.25rem;
-    border-top: none;
-    border-right: none;
-    border-bottom: 1px solid var(--color-border);
-    border-left: none;
-    background: var(--color-surface);
-    color: var(--color-text-primary);
-    font-family: 'Inter', sans-serif;
-    font-size: 0.9rem;
-  }
+    .p-datatable-thead > tr > th {
+      padding: 0.6rem 1.25rem;
+      border-width: 1px 0;
+      border-style: solid none;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
 
-  .p-datatable-tbody > tr:last-child > td {
-    border-bottom: none;
-  }
+    .p-datatable-tbody > tr > td {
+      padding: 0.875rem 1.25rem;
+      border-width: 0 0 1px;
+      border-style: none none solid;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.9rem;
+    }
 
-  .p-datatable-tbody > tr:nth-child(even) > td {
-    background: var(--color-surface);
-  }
-
-  .p-datatable-tbody > tr:hover > td {
-    background: var(--color-accent-bg);
+    .p-datatable-tbody > tr:last-child > td {
+      border-bottom: none;
+    }
   }
 }

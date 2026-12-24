@@ -98,6 +98,9 @@
       "LEGAL": "Legal entity"
     }
   },
+  "HEADER": {
+    "SEARCH": "Search"
+  },
   "ERRORS": {
     "FIELD_REQUIRED": "This field is required"
   }

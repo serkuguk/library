@@ -1,6 +1,7 @@
-<div class="search-field">
-  <span class="search-field__icon">
-    <i class="pi pi-search"></i>
-  </span>
-  <input class="search-field__input" type="text" [formControl]="control()">
-</div>
+<app-basic-input
+  icon="pi pi-search"
+  placeholder=""
+  [floatLabel]="false"
+  [ariaLabel]="'HEADER.SEARCH' | translate"
+  [formControl]="control()"
+></app-basic-input>

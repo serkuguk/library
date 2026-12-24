@@ -285,8 +285,8 @@ importers:
         specifier: ~7.8.2
         version: 7.8.2
       springest:
-        specifier: 0.4.0
-        version: 0.4.0(d04874b3e54b3ed34ae4ed0e78a04128)
+        specifier: 0.5.0
+        version: 0.5.0(d04874b3e54b3ed34ae4ed0e78a04128)
       tabulator-tables:
         specifier: ^6.3.0
         version: 6.7.1
@@ -3784,8 +3784,8 @@ packages:
     resolution: {integrity: sha512-d8EqvL+k/SOXCreS/SUzg2ciyHqBBLcN/yuRjFsbvVhHTE2pgei7oAhmPM7kWFbkX6OSMQfUq4KbkF3au9lhYQ==}
     engines: {node: '>= 12'}
 
-  springest@0.4.0:
-    resolution: {integrity: sha512-2boje3xoHqXFihMynJe6r8kpWol/wSvGTuOLcnAWlssGiNkBFAbXgqfxsn0Xiy4JDqW7SofkB2mCpYAUdVTlwA==}
+  springest@0.5.0:
+    resolution: {integrity: sha512-b0eWfD8l1BsMQ3VPwnSt0kogOobAerKwN7FzfHdjlpzqTrRue7odhWkVO+o5axpHIzz89cKPTFJu2KZavJuIOQ==}
     peerDependencies:
       '@angular/cdk': ^22.2.3
       '@angular/common': ^22.2.2
@@ -7668,7 +7668,7 @@ snapshots:
 
   source-map@0.8.0: {}
 
-  springest@0.4.0(d04874b3e54b3ed34ae4ed0e78a04128):
+  springest@0.5.0(d04874b3e54b3ed34ae4ed0e78a04128):
     dependencies:
       '@angular/cdk': 22.3.4(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(@angular/forms@22.3.4(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(@angular/platform-browser@22.3.4(@angular/animations@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2)))(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2)))(rxjs@7.8.2))(@angular/platform-browser@22.3.4(@angular/animations@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2)))(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2)))(rxjs@7.8.2)
       '@angular/common': 22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2)

@@ -2,18 +2,27 @@ import {provideHttpClient} from '@angular/common/http';
 import {HttpTestingController, provideHttpClientTesting} from '@angular/common/http/testing';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {FormControl} from '@angular/forms';
+import {provideTranslateService, TranslateService} from '@ngx-translate/core';
+import en from '../../../../assets/i18n/en.json';
+import sp from '../../../../assets/i18n/sp.json';
 
 import {HeaderSearchComponent} from './header-search.component';
 
 describe('HeaderSearchComponent', () => {
     let fixture: ComponentFixture<HeaderSearchComponent>;
     let control: FormControl<string | null>;
+    let translate: TranslateService;
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
             imports: [HeaderSearchComponent],
-            providers: [provideHttpClient(), provideHttpClientTesting()],
+            providers: [provideHttpClient(), provideHttpClientTesting(), provideTranslateService()],
         }).compileComponents();
+
+        translate = TestBed.inject(TranslateService);
+        translate.setTranslation('sp', sp);
+        translate.setTranslation('en', en);
+        translate.use('sp');
 
         control = new FormControl<string | null>('');
         fixture = TestBed.createComponent(HeaderSearchComponent);
@@ -24,11 +33,28 @@ describe('HeaderSearchComponent', () => {
     const element = (): HTMLElement => fixture.nativeElement;
     const input = (): HTMLInputElement => element().querySelector('input')!;
 
-    it('is a plain input with a magnifier, without springest', () => {
+    it('is a single springest field with a magnifier on the left, without a label or a placeholder', () => {
+        expect(element().querySelectorAll('app-basic-input input')).toHaveLength(1);
         expect(element().querySelectorAll('input')).toHaveLength(1);
         expect(input().type).toBe('text');
-        expect(element().querySelector('.pi-search')).not.toBeNull();
-        expect(element().querySelector('app-basic-input, p-floatlabel')).toBeNull();
+        expect(element().querySelector('.basic-input_icon-left .pi.pi-search')).not.toBeNull();
+        expect(element().querySelector('.basic-input_plain')).not.toBeNull();
+        expect(element().querySelector('label')).toBeNull();
+        expect(input().getAttribute('placeholder')).toBeNull();
+    });
+
+    it('names the field in the current language', async () => {
+        expect(input().getAttribute('aria-label')).toBe('Buscar');
+
+        translate.use('en');
+        await fixture.whenStable();
+
+        expect(input().getAttribute('aria-label')).toBe('Search');
+    });
+
+    it('adds a single translation key to each language', () => {
+        expect(en.HEADER).toEqual({SEARCH: 'Search'});
+        expect(sp.HEADER).toEqual({SEARCH: 'Buscar'});
     });
 
     it('passes the typed text into the control and requests nothing', async () => {
