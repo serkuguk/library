@@ -20,6 +20,7 @@ import sp from '../../../../assets/i18n/sp.json';
 import {bookDetails} from '../../../testing/books';
 import {validToken} from '../../../testing/token';
 import {BookDetails} from '../catalog.api';
+import {FROM_BOOK_FORM} from '../catalog.navigation';
 import {BookFormComponent} from './book-form.component';
 
 const API = `${environment.server_url}/books`;
@@ -61,7 +62,7 @@ describe('BookFormComponent', () => {
         .map((row) => [row.querySelector('dt')!.textContent!.trim(), row.querySelector('dd')!.textContent!.trim()]);
     const submit = (): HTMLButtonElement => one('app-button button[type="submit"]');
     const cancel = (): HTMLButtonElement => one('app-button button:not([type="submit"])');
-    const back = (): HTMLAnchorElement => one('.book__back');
+    const back = (): HTMLAnchorElement => one('.record__back');
 
     // the clock is the test's, so that the wait for an answer is measured and not waited for
     async function settle(): Promise<void> {
@@ -397,14 +398,14 @@ describe('BookFormComponent', () => {
         it('QA-028 shows grey bars while the book loads, then a form filled with it and no copies', async () => {
             await open('/catalog/7/edit');
 
-            expect(all('.catalog__bar').length).toBeGreaterThan(0);
+            expect(all('.record__bar').length).toBeGreaterThan(0);
             expect(page().querySelector('form')).toBeNull();
             expect(text('[role="status"]')).toBe(sp.PAGES.BOOK.LOADING);
 
             http.expectOne(`${API}/7`).flush(KEPT);
             await settle();
 
-            expect(page().querySelector('.catalog__bar')).toBeNull();
+            expect(page().querySelector('.record__bar')).toBeNull();
             expect(text('h1')).toBe(texts.EDIT_TITLE);
             expect(['title', 'author', 'year', 'isbn', 'publisher', 'description'].map((name) => control(name).value))
                 .toEqual(['Ficciones', 'Jorge Luis Borges', '1944', '978-84-206-3312-1', 'Alianza', 'Uno.\nDos.']);
@@ -443,6 +444,8 @@ describe('BookFormComponent', () => {
             await settle();
 
             expect(router.url).toBe(`/catalog/7?${LIST}`);
+            // the card then takes the focus
+            expect(router.lastSuccessfulNavigation()?.extras.info).toBe(FROM_BOOK_FORM);
         });
 
         it('QA-028 leaves a language it does not know to be chosen', async () => {
@@ -471,7 +474,7 @@ describe('BookFormComponent', () => {
             await answer(http.expectOne(`${API}/7`), status);
 
             expect(text('h1')).toBe(sp.PAGES.BOOK.NOT_FOUND);
-            expect(page().querySelector('form, .catalog__bar, app-button')).toBeNull();
+            expect(page().querySelector('form, .record__bar, app-button')).toBeNull();
             expect(back().getAttribute('href')).toBe('/catalog');
         });
 

@@ -1,0 +1,106 @@
+.readers {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 1.5rem;
+  container-type: inline-size;
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: 1rem;
+  }
+
+  &__title {
+    font-size: 2rem;
+  }
+
+  &__count {
+    // a line of its own, under the title and the button
+    width: 100%;
+    min-height: 1.5rem;
+    color: var(--color-text-muted);
+  }
+
+  &__filters {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    // the name of the list stands above its field
+    gap: 1.5rem 0.75rem;
+  }
+
+  &__search {
+    flex: 1 1 14rem;
+  }
+
+  &__status {
+    width: 15rem;
+  }
+
+  &__clear {
+    min-height: 2.75rem;
+    padding: 0 0.5rem;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--color-accent);
+    text-decoration: underline;
+
+    &--hidden {
+      visibility: hidden;
+    }
+  }
+
+  &__name {
+    display: block;
+    width: fit-content;
+    color: inherit;
+    font-weight: 600;
+    text-underline-offset: 0.2em;
+  }
+
+  &__ticket {
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 768px) {
+  .readers {
+    padding: 1rem;
+
+    // the button goes under the title
+    &__header {
+      flex-direction: column;
+      align-items: flex-start;
+      row-gap: 0.75rem;
+    }
+
+    &__filters {
+      flex-direction: column;
+      align-items: stretch;
+      // the name of the list stands 20px above its field and must not touch the field before it
+      row-gap: 2rem;
+    }
+
+    &__search {
+      flex-basis: auto;
+    }
+
+    &__status {
+      width: auto;
+    }
+
+    // on the line of the found count, where it leaves no empty row while hidden
+    &__clear {
+      position: absolute;
+      right: 0;
+      bottom: calc(100% + 0.875rem);
+    }
+  }
+}

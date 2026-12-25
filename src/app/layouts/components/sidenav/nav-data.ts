@@ -51,7 +51,9 @@ export const navabarData: INavbarData[] = [
   {
     routerLink: '/readers',
     icon: 'pi pi-users',
-    label: 'READERS'
+    label: 'READERS',
+    // the pages of a reader
+    withSubpages: true
   },
   {
     routerLink: '/issue',

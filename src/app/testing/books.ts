@@ -1,4 +1,5 @@
-import type {BookDetails, BookSummary, PageResponse} from '@pages/catalog/catalog.api';
+import type {BookDetails, BookSummary} from '@pages/catalog/catalog.api';
+import type {PageResponse} from '@shared/api/page';
 
 /** Books as the API sends them, for the tests. */
 export function book(id: number, data: Partial<BookSummary> = {}): BookSummary {

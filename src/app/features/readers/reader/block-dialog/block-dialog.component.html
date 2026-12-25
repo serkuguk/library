@@ -1,0 +1,32 @@
+<app-dialog [visible]="visible()"
+            (visibleChange)="$event || close()"
+            [header]="'PAGES.READER.BLOCK.TITLE' | translate"
+            [closeAriaLabel]="'BUTTON.CLOSE' | translate"
+            [closable]="!sending()"
+            [closeOnEscape]="!sending()">
+
+  <div class="write-dialog">
+    <p class="write-dialog__book">{{ reader().name }}</p>
+    <p>{{ 'PAGES.READER.BLOCK.WARNING' | translate }}</p>
+
+    <!-- the region stays and interrupts, so that a refusal is announced as soon as it comes -->
+    <div class="write-dialog__message" role="alert">
+      @if (message(); as key) {
+        <p>{{ key | translate }}</p>
+      }
+    </div>
+  </div>
+
+  <div class="write-dialog__actions" dialogActions>
+    <app-button data-action="cancel"
+                styleClass="p-button-outlined"
+                [label]="'BUTTON.CANCEL' | translate"
+                [disabled]="sending()"
+                (click)="close()"></app-button>
+    <app-button class="button-danger"
+                data-action="save"
+                [label]="'PAGES.READER.BLOCK.ACTION' | translate"
+                [loading]="sending()"
+                (click)="save()"></app-button>
+  </div>
+</app-dialog>

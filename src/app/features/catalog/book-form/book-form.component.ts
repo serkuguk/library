@@ -8,7 +8,6 @@ import {
     ElementRef,
     EnvironmentInjector,
     inject,
-    Injector,
     input,
     signal,
     untracked,
@@ -22,8 +21,9 @@ import {map} from 'rxjs/operators';
 import {BasicInputComponent, BasicSelectComponent, ButtonComponent, FormFieldComponent, TextareaComponent} from 'springest';
 import {ToastService} from 'springest/toast';
 
+import {problemType, writeFailureKey} from '@shared/api/write';
 import {CATEGORY_IDS, CategoryId, categoryKey} from '@shared/models/book-category';
-import {markFormGroupTouched} from '@shared/utils';
+import {formFocus, markFormGroupTouched, toRecordNumber, trimmedText} from '@shared/utils';
 import {
     BookData,
     BookDetails,
@@ -34,16 +34,13 @@ import {
     Language,
     LANGUAGES,
     PROBLEM,
-    problemType,
-    writeFailureKey,
 } from '../catalog.api';
-import {FROM_BOOK_FORM, toBookNumber} from '../catalog.navigation';
+import {FROM_BOOK_FORM} from '../catalog.navigation';
 import {
     initialCopiesOfBook,
     isbnOfBook,
     lastYear,
     MAX_INITIAL_COPIES,
-    textOfBook,
     toIsbn,
     yearOfBook,
 } from './book-form.validators';
@@ -118,15 +115,14 @@ const differences = (typed: BookData, current: BookDetails): Difference[] =>
         ButtonComponent,
     ],
     templateUrl: './book-form.component.html',
-    styleUrls: ['../_catalog-shared.scss', './book-form.component.scss'],
+    styleUrls: ['../../../shared/ui/_record.scss', './book-form.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class BookFormComponent {
     private readonly router = inject(Router);
     private readonly translate = inject(TranslateService);
     private readonly toast = inject(ToastService);
-    private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
-    private readonly injector = inject(Injector);
+    private readonly focus = formFocus();
     /** Outlives the form, for what is done once another page shows. */
     private readonly appInjector = inject(EnvironmentInjector);
     private readonly writes = catalogWrites();
@@ -142,24 +138,25 @@ export class BookFormComponent {
 
     /** The route says it, not `id`: the query of the address is bound to the inputs too. */
     protected readonly editing = inject(ActivatedRoute).snapshot.paramMap.has('id');
-    private readonly number = computed(() => this.editing ? toBookNumber(this.id()) : undefined);
+    private readonly number = computed(() => this.editing ? toRecordNumber(this.id()) : undefined);
     protected readonly book = bookResource(this.number);
     /** The number of the book the form was filled with. */
     private readonly filled = signal<number | null>(null);
+    protected readonly fromForm = FROM_BOOK_FORM;
     protected readonly ready = computed(() => !this.editing || this.filled() === this.number());
     protected readonly notFound = computed(() => this.editing
         && (this.number() === undefined || this.book.statusCode() === 400 || this.book.statusCode() === 404));
     protected readonly loadFailed = computed(() => !this.ready() && !!this.book.error() && !this.book.isLoading());
 
     protected readonly form = new FormGroup({
-        title: new FormControl('', {nonNullable: true, validators: textOfBook(300, true)}),
-        author: new FormControl('', {nonNullable: true, validators: textOfBook(300, true)}),
+        title: new FormControl('', {nonNullable: true, validators: trimmedText(300, true)}),
+        author: new FormControl('', {nonNullable: true, validators: trimmedText(300, true)}),
         category: new FormControl<CategoryId | typeof NO_CATEGORY>(NO_CATEGORY, {nonNullable: true}),
         year: new FormControl('', {nonNullable: true, validators: yearOfBook}),
         language: new FormControl<Language | null>('ES', {validators: Validators.required}),
         isbn: new FormControl('', {nonNullable: true, validators: isbnOfBook}),
-        publisher: new FormControl('', {nonNullable: true, validators: textOfBook(200)}),
-        description: new FormControl('', {nonNullable: true, validators: textOfBook(5000)}),
+        publisher: new FormControl('', {nonNullable: true, validators: trimmedText(200)}),
+        description: new FormControl('', {nonNullable: true, validators: trimmedText(5000)}),
         initialCopies: new FormControl<number | null>(1, {validators: [Validators.required, initialCopiesOfBook]}),
         condition: new FormControl<CopyCondition>('GOOD', {nonNullable: true}),
     });
@@ -236,7 +233,7 @@ export class BookFormComponent {
 
         if (this.form.invalid) {
             markFormGroupTouched(this.form);
-            this.focusFirstInvalid();
+            this.focus.firstInvalid(this.form);
 
             return;
         }
@@ -256,7 +253,7 @@ export class BookFormComponent {
     }
 
     protected cancel(): void {
-        void this.router.navigate(this.backPath(), {queryParams: this.listParams()});
+        void this.router.navigate(this.backPath(), {queryParams: this.listParams(), info: FROM_BOOK_FORM});
     }
 
     protected retry(): void {
@@ -348,13 +345,13 @@ export class BookFormComponent {
             const {isbn} = this.form.controls;
             isbn.setErrors({taken: true});
             isbn.markAsTouched();
-            this.focus('isbn');
+            this.focus.field('isbn');
 
             return;
         }
 
         this.message.set(reason);
-        this.focusSubmit();
+        this.focus.submit();
     }
 
     /**
@@ -375,7 +372,7 @@ export class BookFormComponent {
                     this.sending.set(false);
                     this.message.set('PAGES.BOOK_FORM.CHANGED');
                     this.changes.set(changes);
-                    this.focusSubmit();
+                    this.focus.submit();
                 }
             },
             // nothing was saved: the change had been refused
@@ -390,7 +387,7 @@ export class BookFormComponent {
 
                 this.sending.set(false);
                 this.message.set(reason);
-                this.focusSubmit();
+                this.focus.submit();
             },
         });
     }
@@ -409,32 +406,5 @@ export class BookFormComponent {
 
         const what = number === undefined ? 'PAGES.BOOK_FORM.NOT_CREATED' : 'PAGES.BOOK_FORM.NOT_SAVED';
         this.toast.mostrarToast(this.translate.instant(what, {title}), why, 'error');
-    }
-
-    /**
-     * The button was off while it waited and the focus was lost with it. A user who has gone on to
-     * a field meanwhile stays there.
-     */
-    private focusSubmit(): void {
-        afterNextRender(() => {
-            if (!document.activeElement || document.activeElement === document.body) {
-                this.host.nativeElement.querySelector<HTMLElement>('button[type="submit"]')?.focus();
-            }
-        }, {injector: this.injector});
-    }
-
-    private focusFirstInvalid(): void {
-        const [field] = Object.entries(this.form.controls).find(([, control]) => control.invalid) ?? [];
-
-        if (field) {
-            this.focus(field);
-        }
-    }
-
-    /** After the render, so that the field is read together with its error. */
-    private focus(field: string): void {
-        afterNextRender(() => this.host.nativeElement
-            .querySelector<HTMLElement>(`[data-field="${field}"] :is(input, textarea, [role="combobox"])`)
-            ?.focus(), {injector: this.injector});
     }
 }

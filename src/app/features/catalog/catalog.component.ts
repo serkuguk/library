@@ -20,9 +20,10 @@ import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {map} from 'rxjs/operators';
 import {BasicInputComponent, BasicSelectComponent, ButtonComponent, PaginationComponent} from 'springest';
 
+import {isStaff} from '@core/auth/staff';
+import {PAGE_SIZE, PageResponse} from '@shared/api/page';
 import {CATEGORY_IDS, CategoryId, categoryKey} from '@shared/models/book-category';
-import {isStaff} from './catalog.access';
-import {Availability, BookQuery, BookSummary, booksResource, PAGE_SIZE, PageResponse} from './catalog.api';
+import {Availability, BookQuery, BookSummary, booksResource} from './catalog.api';
 import {FROM_HEADER_SEARCH} from './catalog.navigation';
 
 const PHONE = '(max-width: 768px)';
@@ -80,7 +81,7 @@ interface Answer {
     ],
     templateUrl: './catalog.component.html',
     // two files, so that each one is measured against the style budget on its own
-    styleUrls: ['./_catalog-shared.scss', './catalog.component.scss'],
+    styleUrls: ['../../shared/ui/_record.scss', './catalog.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class CatalogComponent {

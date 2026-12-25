@@ -1,15 +1,12 @@
-import {HttpClient, HttpErrorResponse, httpResource} from '@angular/common/http';
+import {HttpClient, httpResource} from '@angular/common/http';
 import {inject} from '@angular/core';
-import {timeout, TimeoutError} from 'rxjs';
+import {timeout} from 'rxjs';
 
 import {EnvironmentInterface} from '@core/interfaces/environment.interface';
 import {ENV} from '@core/tokens/environment.token';
+import {PAGE_SIZE, PageResponse} from '@shared/api/page';
+import {WRITE_TIMEOUT_MS} from '@shared/api/write';
 import {CategoryId} from '@shared/models/book-category';
-
-export const PAGE_SIZE = 10;
-
-/** A form or a dialog waits this long for the answer to what it has sent. */
-const WRITE_TIMEOUT_MS = 15000;
 
 /** The languages a book is written in; a book kept with another one shows it as it came. */
 export const LANGUAGES = ['ES', 'EN', 'RU'] as const;
@@ -39,14 +36,6 @@ export interface BookQuery {
     available: Availability | null;
     /** From 1. */
     page: number;
-}
-
-export interface PageResponse<T> {
-    items: T[];
-    /** The page that came: the last one when the asked page is past the end. */
-    page: number;
-    size: number;
-    total: number;
 }
 
 export interface BookSummary {
@@ -170,23 +159,4 @@ export function catalogWrites() {
             .post<BookCopy>(`${copiesUrl(id)}/${encodeURIComponent(inventoryNumber)}/write-off`, writeOff)
             .pipe(timeout(WRITE_TIMEOUT_MS)),
     };
-}
-
-/** Which of `PROBLEM` the server has named, when it has named one. */
-export const problemType = (error: unknown): string | undefined =>
-    error instanceof HttpErrorResponse ? error.error?.type : undefined;
-
-/** The words for a failed write that the screen does not treat in a way of its own. */
-export function writeFailureKey(error: unknown): string {
-    const status = error instanceof HttpErrorResponse ? error.status : undefined;
-
-    if (error instanceof TimeoutError || status === 0) {
-        return 'ERRORS.SAVE_NO_ANSWER';
-    }
-
-    if (status === 400) {
-        return 'ERRORS.SAVE_INVALID';
-    }
-
-    return status === 403 ? 'ERRORS.SAVE_FORBIDDEN' : 'ERRORS.SAVE_FAILED';
 }

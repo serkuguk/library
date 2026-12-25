@@ -5,7 +5,7 @@ import {
   redirectLoggedInGuard
 } from '@core/auth/auth.guard';
 import { Roles } from '@core/models/role';
-import { STAFF_ROLES } from '@pages/catalog/catalog.access';
+import { STAFF_ROLES } from '@core/auth/staff';
 
 export const routes: Routes = [
   {
@@ -51,6 +51,35 @@ export const routes: Routes = [
     loadComponent: () => import('@pages/catalog/book/book.component').then(c => c.BookComponent),
     canMatch: [isAuthCanMatch],
     canActivate: [loggedGuard]
+  },
+  {
+    path: 'readers',
+    loadComponent: () => import('@pages/readers/readers.component').then(c => c.ReadersComponent),
+    canMatch: [isAuthCanMatch],
+    canActivate: [loggedGuard],
+    data: {roles: STAFF_ROLES}
+  },
+  // before `readers/:id`, which would take "new" for the number of a reader
+  {
+    path: 'readers/new',
+    loadComponent: () => import('@pages/readers/reader-form/reader-form.component').then(c => c.ReaderFormComponent),
+    canMatch: [isAuthCanMatch],
+    canActivate: [loggedGuard],
+    data: {roles: STAFF_ROLES}
+  },
+  {
+    path: 'readers/:id/edit',
+    loadComponent: () => import('@pages/readers/reader-form/reader-form.component').then(c => c.ReaderFormComponent),
+    canMatch: [isAuthCanMatch],
+    canActivate: [loggedGuard],
+    data: {roles: STAFF_ROLES}
+  },
+  {
+    path: 'readers/:id',
+    loadComponent: () => import('@pages/readers/reader/reader.component').then(c => c.ReaderComponent),
+    canMatch: [isAuthCanMatch],
+    canActivate: [loggedGuard],
+    data: {roles: STAFF_ROLES}
   },
   {
     path: '**',

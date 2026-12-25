@@ -76,6 +76,11 @@
   box-sizing: border-box;
 }
 
+// what is scrolled to, also by the focus, must not stop under the fixed header
+html {
+  scroll-padding-top: calc(var(--header-height) + 1rem);
+}
+
 body {
   position: relative;
   font-family: var(--font-body);

@@ -18,7 +18,7 @@ import {BasicSelectComponent, ButtonComponent, DialogComponent, FormFieldCompone
 import {ToastService} from 'springest/toast';
 
 import {BookDetails, catalogWrites, COPY_CONDITIONS, CopyCondition} from '../../catalog.api';
-import {unbroken, writeDialog} from '../write-dialog';
+import {unbroken, writeDialog} from '@shared/ui/write-dialog';
 
 const CONDITION_KEYS = COPY_CONDITIONS.map((id) => `PAGES.BOOK.CONDITION.${id}`);
 
@@ -34,7 +34,7 @@ const CONDITION_KEYS = COPY_CONDITIONS.map((id) => `PAGES.BOOK.CONDITION.${id}`)
         ButtonComponent,
     ],
     templateUrl: './add-copy-dialog.component.html',
-    styleUrls: ['../_write-dialog.scss'],
+    styleUrls: ['../../../../shared/ui/_write-dialog.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AddCopyDialogComponent {
@@ -78,17 +78,25 @@ export class AddCopyDialogComponent {
             return;
         }
 
+        const {id, title} = this.book();
+
         this.dialog.send(
-            this.writes.addCopy(this.book().id, this.form.controls.condition.value),
+            this.writes.addCopy(id, this.form.controls.condition.value),
             ({inventoryNumber}) => this.toast.mostrarToast(
                 this.translate.instant('PAGES.BOOK.ADD_COPY.DONE', {number: unbroken(inventoryNumber)})),
             (error) => {
                 // the pressed button was off while it waited, the focus must not be lost with it
                 this.focusAction();
 
-                return error instanceof HttpErrorResponse && error.status === 404 ? 'PAGES.BOOK.NOT_FOUND' : null;
+                return this.refusal(error);
             },
+            (reason, error) => this.toast.mostrarToast(
+                this.translate.instant(this.refusal(error) ?? reason), title, 'error'),
         );
+    }
+
+    private refusal(error: unknown): string | null {
+        return error instanceof HttpErrorResponse && error.status === 404 ? 'PAGES.BOOK.NOT_FOUND' : null;
     }
 
     private focusAction(): void {

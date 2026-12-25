@@ -1,0 +1,96 @@
+<div class="reader">
+
+  <a #backLink class="record__back" routerLink="/readers">
+    <i class="pi pi-angle-left" aria-hidden="true"></i>
+    <span class="record__back-text">{{ 'PAGES.READER.BACK' | translate }}</span>
+  </a>
+
+  <!-- the region stays, so that what comes into it is announced -->
+  <p class="sr-only" role="status">
+    @if (reader.isLoading()) {
+      {{ 'PAGES.READER.LOADING' | translate }}
+    } @else if (notFound()) {
+      {{ 'PAGES.READER.NOT_FOUND' | translate }}
+    }
+  </p>
+
+  @if (notFound()) {
+
+    <div class="record__panel record__message">
+      <h1>{{ 'PAGES.READER.NOT_FOUND' | translate }}</h1>
+    </div>
+
+  } @else if (shown(); as data) {
+
+    @if (reader.error() && !reader.isLoading()) {
+
+      <div class="record__panel record__message reader__stale" role="alert">
+        <p>{{ 'PAGES.READER.STALE' | translate }}</p>
+        <app-button [label]="'BUTTON.RETRY' | translate" (click)="retry()"></app-button>
+      </div>
+
+    }
+
+    <header class="reader__head">
+      <div>
+        <h1 class="reader__name">{{ data.name }}</h1>
+        <p class="reader__byline">
+          <span class="reader__ticket">{{ data.ticket }}</span>
+          <span class="record__mark" [class.record__mark--blocked]="data.blocked">
+            {{ (data.blocked ? 'PAGES.READER.BLOCKED' : 'PAGES.READER.ACTIVE') | translate }}
+          </span>
+        </p>
+      </div>
+
+      <div class="reader__actions">
+        <a class="pill-link" [routerLink]="['/readers', data.id, 'edit']">
+          <i class="pi pi-pencil" aria-hidden="true"></i>
+          {{ 'BUTTON.EDIT' | translate }}
+        </a>
+
+        <!-- one button for both, so that it keeps the focus when the reader is blocked or unblocked -->
+        <app-button #blockButton
+                    data-action="block"
+                    styleClass="p-button-outlined"
+                    [label]="(data.blocked ? 'PAGES.READER.UNBLOCK.ACTION' : 'PAGES.READER.BLOCK.ACTION') | translate"
+                    [loading]="unblocking()"
+                    (click)="changeBlock(data)"></app-button>
+      </div>
+    </header>
+
+    <!-- the region stays and interrupts, so that a refusal is announced as soon as it comes -->
+    <div class="reader__message" role="alert">
+      @if (message(); as key) {
+        <p>{{ key | translate }}</p>
+      }
+    </div>
+
+    <dl class="record__panel reader__facts">
+      @for (fact of facts(); track fact.label) {
+        <div>
+          <dt>{{ fact.label | translate }}</dt>
+          <dd>{{ fact.text }}</dd>
+        </div>
+      }
+    </dl>
+
+    <app-block-dialog [reader]="data" (changed)="reader.reload()"></app-block-dialog>
+
+  } @else if (reader.error() && !reader.isLoading()) {
+
+    <div class="record__panel record__message" role="alert">
+      <p>{{ 'PAGES.READER.ERROR' | translate }}</p>
+      <app-button [label]="'BUTTON.RETRY' | translate" (click)="retry()"></app-button>
+    </div>
+
+  } @else {
+
+    <div class="record__panel record__skeleton" aria-hidden="true">
+      @for (bar of bars; track bar) {
+        <span class="record__bar"></span>
+      }
+    </div>
+
+  }
+
+</div>

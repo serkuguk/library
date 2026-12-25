@@ -23,17 +23,6 @@ function hasCheckDigit(isbn: string): boolean {
     return /^\d{13}$/.test(digits) && sum((index) => index % 2 ? 3 : 1) % 10 === 0;
 }
 
-/** A text of the book, measured as the server does: without the spaces around it. */
-export const textOfBook = (max: number, required = false): ValidatorFn => ({value}) => {
-    const {length} = String(value ?? '').trim();
-
-    if (required && !length) {
-        return {required: true};
-    }
-
-    return length > max ? {maxlength: true} : null;
-};
-
 export const yearOfBook: ValidatorFn = ({value}) => {
     const year = String(value ?? '').trim();
 

@@ -13,15 +13,15 @@
 
   @if (!copies().length) {
 
-    <div class="catalog__panel catalog__message">
+    <div class="record__panel record__message">
       <p>{{ 'PAGES.BOOK.NO_COPIES' | translate }}</p>
     </div>
 
   } @else {
 
-    <div class="catalog__panel">
-      <div class="catalog__scroll">
-        <table class="catalog__table" aria-labelledby="book-copies">
+    <div class="record__panel">
+      <div class="record__scroll">
+        <table class="record__table" aria-labelledby="book-copies">
           <thead>
             <tr>
               <th scope="col">{{ 'PAGES.BOOK.COL.INVENTORY' | translate }}</th>
@@ -52,7 +52,7 @@
                   }
                 </td>
                 <td>
-                  <span class="catalog__copies" [class]="'book__status--' + copy.status.toLowerCase()">
+                  <span class="record__mark" [class]="'book__status--' + copy.status.toLowerCase()">
                     {{ 'PAGES.BOOK.STATUS.' + copy.status | translate }}
                   </span>
                 </td>

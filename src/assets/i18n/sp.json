@@ -169,6 +169,71 @@
         "COPIES": "Un número entero de 0 a {{max}}"
       }
     },
+    "READERS": {
+      "TITLE": "Lectores",
+      "ADD": "Registrar lector",
+      "FOUND": "Lectores encontrados: {{count}}",
+      "SEARCH": "Nombre o número de carné",
+      "STATUS_ALL": "Todos",
+      "STATUS_ACTIVE": "Activos",
+      "STATUS_BLOCKED": "Bloqueados",
+      "LOADING": "Cargando los lectores",
+      "EMPTY": "No hay lectores con estos filtros",
+      "NO_READERS": "Todavía no hay lectores",
+      "ERROR": "No se pudo cargar la lista de lectores",
+      "COL": {
+        "NAME": "Nombre",
+        "TICKET": "Carné",
+        "STATUS": "Estado",
+        "REGISTERED": "Alta"
+      }
+    },
+    "READER": {
+      "BACK": "Volver a los lectores",
+      "LOADING": "Cargando el lector",
+      "NOT_FOUND": "Lector no encontrado",
+      "STALE": "No se han podido actualizar los datos del lector. Pueden estar anticuados.",
+      "ERROR": "No se pudo cargar el lector",
+      "ACTIVE": "Activo",
+      "BLOCKED": "Bloqueado",
+      "PHONE": "Teléfono",
+      "EMAIL": "Correo electrónico",
+      "BIRTH_DATE": "Fecha de nacimiento",
+      "ADDRESS": "Dirección",
+      "REGISTERED": "Fecha de alta",
+      "BLOCK": {
+        "ACTION": "Bloquear",
+        "TITLE": "Bloquear al lector",
+        "WARNING": "No podrá recibir libros hasta que el personal lo desbloquee.",
+        "DONE": "Lector bloqueado"
+      },
+      "UNBLOCK": {
+        "ACTION": "Desbloquear",
+        "DONE": "Lector desbloqueado"
+      }
+    },
+    "READER_FORM": {
+      "NEW_TITLE": "Nuevo lector",
+      "EDIT_TITLE": "Editar lector",
+      "BACK_READER": "Volver al lector",
+      "NAME": "Apellidos y nombre",
+      "DATE_FORMAT": "DD/MM/AAAA",
+      "RULES": "El lector conoce las normas de la biblioteca",
+      "TICKET_HINT": "El sistema asigna el número de carné.",
+      "REGISTER": "Registrar lector",
+      "REGISTERED": "Lector registrado. Carné {{ticket}}",
+      "EMAIL_TAKEN": "Ya existe un lector con este correo",
+      "CHANGED": "Otra persona ha cambiado los datos de este lector",
+      "CURRENT": "Ahora en la biblioteca:",
+      "NOT_REGISTERED": "No se ha registrado al lector «{{name}}»",
+      "NOT_SAVED": "No se han guardado los cambios de «{{name}}»",
+      "ERROR": {
+        "PHONE": "Al menos 6 cifras; se admiten espacios y + ( ) - .",
+        "EMAIL": "Correo no válido, por ejemplo: nombre@correo.es",
+        "BIRTH_DATE": "Una fecha válida en formato DD/MM/AAAA, no futura",
+        "RULES": "El lector debe conocer las normas"
+      }
+    },
     "NOT_FOUND": {
       "TITLE": "Página no encontrada",
       "TEXT": "Esta sección todavía no existe o la dirección es incorrecta",

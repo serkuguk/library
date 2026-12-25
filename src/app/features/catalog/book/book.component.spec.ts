@@ -59,8 +59,8 @@ describe('BookComponent', () => {
         .map((fact) => [fact.querySelector('dt')!.textContent!.trim(), fact.querySelector('dd')!.textContent!.trim()]);
     const rows = (): string[][] => all('tbody tr')
         .map((row) => Array.from(row.querySelectorAll('td')).map((cell) => cell.textContent!.trim()));
-    const mark = (): HTMLElement => page().querySelector('.book__head .catalog__copies')!;
-    const back = (): HTMLAnchorElement => page().querySelector('.book__back')!;
+    const mark = (): HTMLElement => page().querySelector('.book__head .record__mark')!;
+    const back = (): HTMLAnchorElement => page().querySelector('.record__back')!;
     const retryButton = (): HTMLButtonElement | null => page().querySelector('app-button button');
 
     // the clock is the test's, so that the wait for an answer is measured and not waited for
@@ -166,7 +166,7 @@ describe('BookComponent', () => {
             expect(text('h1')).toBe('Cien años de soledad');
             expect(text('.book__author')).toBe('Gabriel García Márquez');
             expect(mark().textContent!.trim()).toBe('1 de 4 disponibles');
-            expect(mark().classList).not.toContain('catalog__copies--none');
+            expect(mark().classList).not.toContain('record__mark--none');
             expect(facts()).toEqual([
                 [sp.PAGES.CATALOG.COL.CATEGORY, sp.PAGES.LANDING.CATEGORY.NOVEL],
                 [sp.PAGES.CATALOG.COL.YEAR, '1967'],
@@ -195,9 +195,9 @@ describe('BookComponent', () => {
                 ['INV-2026-0005', 'Dado de baja', 'Dañado'],
             ]);
             // each state has a look of its own
-            expect(all('tbody .catalog__copies').map((state) => state.className)).toEqual(
+            expect(all('tbody .record__mark').map((state) => state.className)).toEqual(
                 ['available', 'borrowed', 'reserved', 'repair', 'written_off']
-                    .map((state) => `catalog__copies book__status--${state}`));
+                    .map((state) => `record__mark book__status--${state}`));
         });
 
         it('QA-020 follows the language', async () => {
@@ -239,9 +239,9 @@ describe('BookComponent', () => {
             await show(bookDetails(7, {totalCopies: 0, availableCopies: 0, copies: []}));
 
             expect(mark().textContent!.trim()).toBe('0 de 0 disponibles');
-            expect(mark().classList).toContain('catalog__copies--none');
+            expect(mark().classList).toContain('record__mark--none');
             expect(page().querySelector('table')).toBeNull();
-            expect(text('.book__copies .catalog__message p')).toBe(texts.NO_COPIES);
+            expect(text('.book__copies .record__message p')).toBe(texts.NO_COPIES);
         });
     });
 
@@ -249,14 +249,14 @@ describe('BookComponent', () => {
         it('QA-021 shows grey bars and a working way back while the book loads', async () => {
             const request = await open('/catalog/7?q=garcia');
 
-            expect(all('.catalog__bar').length).toBeGreaterThan(0);
+            expect(all('.record__bar').length).toBeGreaterThan(0);
             expect(text('[role="status"]')).toBe(texts.LOADING);
             expect(back().textContent!.trim()).toBe(texts.BACK);
             expect(back().getAttribute('href')).toBe('/catalog?q=garcia');
 
             request.flush(FULL);
             await settle();
-            expect(page().querySelector('.catalog__bar')).toBeNull();
+            expect(page().querySelector('.record__bar')).toBeNull();
             expect(text('[role="status"]')).toBe('');
         });
 
@@ -281,7 +281,7 @@ describe('BookComponent', () => {
             expect(textsOf('[role="status"]')).toEqual([texts.NOT_FOUND]);
             expect(page().querySelector('[role="status"]')!.classList).toContain('sr-only');
             expect(retryButton()).toBeNull();
-            expect(page().querySelector('.catalog__bar, table, [role="alert"]')).toBeNull();
+            expect(page().querySelector('.record__bar, table, [role="alert"]')).toBeNull();
             expect(back().getAttribute('href')).toBe('/catalog');
         });
 
@@ -316,13 +316,13 @@ describe('BookComponent', () => {
 
             expect(text('[role="alert"] p')).toBe(texts.ERROR);
             expect(retryButton()!.textContent!.trim()).toBe(sp.PAGES.CATALOG.RETRY);
-            expect(page().querySelector('.catalog__bar, table')).toBeNull();
+            expect(page().querySelector('.record__bar, table')).toBeNull();
 
             retryButton()!.click();
             await settle();
             expect(document.activeElement).toBe(back());
             expect(page().querySelector('[role="alert"]')).toBeNull();
-            expect(all('.catalog__bar').length).toBeGreaterThan(0);
+            expect(all('.record__bar').length).toBeGreaterThan(0);
 
             http.expectOne(`${API}/7`).flush(FULL);
             await settle();
@@ -343,7 +343,7 @@ describe('BookComponent', () => {
 
             await go('/catalog/8');
 
-            expect(all('.catalog__bar').length).toBeGreaterThan(0);
+            expect(all('.record__bar').length).toBeGreaterThan(0);
             http.expectOne(`${API}/8`).flush(bookDetails(8, {title: 'Otro'}));
             await settle();
             expect(text('h1')).toBe('Otro');
@@ -800,22 +800,22 @@ describe('BookComponent', () => {
         it.each([
             ['adding a copy', async () => {
                 await openAdd();
-            }],
+            }, [sp.ERRORS.SAVE_FAILED, 'Cien años de soledad']],
             ['writing one off', async () => {
                 await openWriteOff();
                 await choose(texts.WRITE_OFF.REASON.LOST);
-            }],
-        ])('leaves a refusal of %s alone once the page is left', async (_, prepare) => {
+            }, [texts.WRITE_OFF.IN_USE, 'INV-\u20602026-\u20600001']],
+        ])('tells of a refusal of %s also a user who has left', async (_, prepare, told) => {
             await prepare();
             await press(action('save')!);
             const request = sent();
 
             await go('/catalog');
             // a view that is gone must not be asked for anything: it would throw here
-            await answer(request, 500);
+            await answer(request, 409, problem('copy-in-use'));
 
             expect(router.url).toBe('/catalog');
-            expect(toast).not.toHaveBeenCalled();
+            expect(toast.mock.calls).toEqual([[...told, 'error']]);
         });
 
         it.each([

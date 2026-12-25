@@ -11,10 +11,11 @@ import {
     viewChild,
 } from '@angular/core';
 import {toSignal} from '@angular/core/rxjs-interop';
-import {TranslatePipe, TranslateService} from '@ngx-translate/core';
+import {TranslatePipe} from '@ngx-translate/core';
 import {map} from 'rxjs/operators';
 import {ButtonComponent} from 'springest';
 
+import {dayFormat} from '@shared/utils';
 import {BookCopy, BookDetails, CopyStatus} from '../../catalog.api';
 import {AddCopyDialogComponent} from '../add-copy-dialog/add-copy-dialog.component';
 import {WriteOffDialogComponent} from '../write-off-dialog/write-off-dialog.component';
@@ -28,11 +29,10 @@ const CAN_BE_WRITTEN_OFF: CopyStatus[] = ['AVAILABLE', 'REPAIR'];
     selector: 'app-book-copies',
     imports: [TranslatePipe, ButtonComponent, AddCopyDialogComponent, WriteOffDialogComponent],
     templateUrl: './book-copies.component.html',
-    styleUrls: ['../../_catalog-shared.scss', './book-copies.component.scss'],
+    styleUrls: ['../../../../shared/ui/_record.scss', './book-copies.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class BookCopiesComponent {
-    private readonly translate = inject(TranslateService);
     private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
     private readonly addDialog = viewChild<AddCopyDialogComponent>('addDialog');
     private readonly writeOffDialog = viewChild<WriteOffDialogComponent>('writeOffDialog');
@@ -49,14 +49,10 @@ export class BookCopiesComponent {
         {initialValue: false},
     );
 
-    /** A day without a time: read and written in the same zone, so that it stays that day. */
-    private readonly dates = computed(() => new Intl.DateTimeFormat(
-        this.translate.currentLang() === 'en' ? 'en-GB' : 'es-ES',
-        {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'},
-    ));
+    private readonly day = dayFormat();
     protected readonly copies = computed(() => this.book().copies.map((copy) => ({
         ...copy,
-        writtenOffOn: copy.writeOff && this.dates().format(new Date(copy.writeOff.date)),
+        writtenOffOn: copy.writeOff && this.day()(copy.writeOff.date),
         canBeWrittenOff: CAN_BE_WRITTEN_OFF.includes(copy.status),
     })));
 

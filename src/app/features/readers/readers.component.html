@@ -1,0 +1,149 @@
+<div class="readers">
+
+  <header class="readers__header">
+    <h1 class="readers__title">{{ 'PAGES.READERS.TITLE' | translate }}</h1>
+
+    <a class="pill-link" routerLink="/readers/new" (click)="leave()">
+      <i class="pi pi-plus" aria-hidden="true"></i>
+      {{ 'PAGES.READERS.ADD' | translate }}
+    </a>
+
+    <!-- stays while the next answer is on its way -->
+    <p class="readers__count" aria-hidden="true">
+      @if (answer(); as shown) {
+        {{ 'PAGES.READERS.FOUND' | translate: {count: shown.list.total} }}
+      }
+    </p>
+
+    <!-- every request takes the count away, so that each answer is announced, also with the same number -->
+    <p class="sr-only" role="status">
+      @if (readers.isLoading()) {
+        {{ 'PAGES.READERS.LOADING' | translate }}
+      } @else if (answer(); as shown) {
+        {{ 'PAGES.READERS.FOUND' | translate: {count: shown.list.total} }}
+      }
+    </p>
+  </header>
+
+  <div class="readers__filters" role="search">
+    <app-basic-input
+        #searchField
+        class="readers__search"
+        type="search"
+        icon="pi pi-search"
+        autocomplete="off"
+        [spellcheck]="false"
+        [floatLabel]="false"
+        [placeholder]="'PAGES.READERS.SEARCH' | translate"
+        [ariaLabel]="'PAGES.READERS.SEARCH' | translate"
+        [value]="typed()"
+        (changed)="type($event)"
+    ></app-basic-input>
+    <app-basic-select
+        class="readers__status"
+        optionLabel="label"
+        optionValue="id"
+        [items]="statusOptions()"
+        [placeholder]="'PAGES.READERS.COL.STATUS' | translate"
+        [ariaLabel]="'PAGES.READERS.COL.STATUS' | translate"
+        [value]="status()"
+        (changed)="chooseStatus($event)"
+    ></app-basic-select>
+
+    <!-- keeps its place while there is nothing to clear, so that the fields do not move -->
+    <button type="button" class="readers__clear" [class.readers__clear--hidden]="!isFiltered()" (click)="clear()">
+      {{ 'PAGES.CATALOG.CLEAR' | translate }}
+    </button>
+  </div>
+
+  <!-- a retry keeps the error until its answer comes -->
+  @if (readers.error() && !readers.isLoading()) {
+
+    <div class="record__panel record__message" role="alert">
+      <p>{{ 'PAGES.READERS.ERROR' | translate }}</p>
+      <app-button [label]="'BUTTON.RETRY' | translate" (click)="retry()"></app-button>
+    </div>
+
+  } @else if (answer(); as shown) {
+
+    @if (!shown.list.items.length) {
+
+      <div class="record__panel record__message">
+        <p>{{ (shown.filtered ? 'PAGES.READERS.EMPTY' : 'PAGES.READERS.NO_READERS') | translate }}</p>
+
+        @if (shown.filtered) {
+          <app-button [label]="'PAGES.CATALOG.CLEAR' | translate" (click)="clear()"></app-button>
+        }
+      </div>
+
+    } @else {
+
+      <div class="record__panel">
+        <div class="record__scroll">
+          <table
+              class="record__table"
+              [class.record__table--stale]="readers.isLoading()"
+              [attr.aria-busy]="readers.isLoading()">
+            <caption class="sr-only">{{ 'PAGES.READERS.TITLE' | translate }}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{{ 'PAGES.READERS.COL.NAME' | translate }}</th>
+                <th scope="col" [hidden]="phone()">{{ 'PAGES.READERS.COL.TICKET' | translate }}</th>
+                <th scope="col">{{ 'PAGES.READERS.COL.STATUS' | translate }}</th>
+                <th scope="col" [hidden]="phone()">{{ 'PAGES.READERS.COL.REGISTERED' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (reader of rows(); track reader.id) {
+                <tr>
+                  <td>
+                    <a class="readers__name" [routerLink]="['/readers', reader.id]" (click)="leave()">{{ reader.name }}</a>
+
+                    <!-- on a phone there is no room for a column of the tickets -->
+                    @if (phone()) {
+                      <span class="readers__ticket">{{ reader.ticket }}</span>
+                    }
+                  </td>
+                  <td [hidden]="phone()">
+                    <span class="readers__ticket">{{ reader.ticket }}</span>
+                  </td>
+                  <td>
+                    <span class="record__mark" [class.record__mark--blocked]="reader.blocked">
+                      {{ (reader.blocked ? 'PAGES.READER.BLOCKED' : 'PAGES.READER.ACTIVE') | translate }}
+                    </span>
+                  </td>
+                  <td [hidden]="phone()">{{ reader.registeredOn }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (shown.list.total > pageSize) {
+
+          <!-- a new one for every search or filter: its own page must not outlive the list it turned -->
+          @for (search of [shown.search]; track search) {
+            <app-pagination
+                [first]="(markedPage() - 1) * pageSize"
+                [rows]="pageSize"
+                [totalRecords]="shown.list.total"
+                (pageChange)="choosePage($event)"
+            ></app-pagination>
+          }
+
+        }
+      </div>
+
+    }
+
+  } @else {
+
+    <div class="record__panel record__skeleton" aria-hidden="true">
+      @for (bar of bars; track bar) {
+        <span class="record__bar"></span>
+      }
+    </div>
+
+  }
+
+</div>

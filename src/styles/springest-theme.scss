@@ -160,9 +160,9 @@
   }
 }
 
-/* --------------------------- Catalog filters -------------------------- */
+/* ------------------------ Filters of the lists ------------------------ */
 // the padding of the field rule above would put the text under the magnifier
-:root app-catalog app-basic-input .basic-input.basic-input_icon-left {
+:root :is(app-catalog, app-readers) app-basic-input .basic-input.basic-input_icon-left {
   .app-input.p-inputtext {
     padding-left: 2.75rem;
   }
@@ -172,18 +172,35 @@
   }
 }
 
+// the library's own check is bright green
+:root app-reader-form app-checkbox {
+  --p-checkbox-border-color: var(--color-field-border);
+  --p-checkbox-checked-background: var(--color-accent);
+  --p-checkbox-checked-border-color: var(--color-accent);
+  --p-checkbox-checked-hover-background: var(--color-accent-light);
+  --p-checkbox-checked-hover-border-color: var(--color-accent-light);
+  --p-checkbox-icon-checked-color: var(--color-on-accent);
+  --p-checkbox-icon-checked-hover-color: var(--color-on-accent);
+
+  // the box and its words stand apart
+  .checkbox-label {
+    padding-left: 0.5rem;
+  }
+}
+
 // the browser's own cross is blue
-:root app-catalog app-basic-input input[type='search']::-webkit-search-cancel-button {
+:root :is(app-catalog, app-readers) app-basic-input input[type='search']::-webkit-search-cancel-button {
   appearance: none;
 }
 
 // the name of a list stands above its field, on the border the line cuts its letters
-:root app-catalog app-basic-select {
+:root :is(app-catalog, app-readers) app-basic-select {
   --p-floatlabel-over-active-top: -1.25rem;
 }
 
 // the focus sits on the text inside the list, the ring goes around the whole field
 :root app-catalog app-basic-select .select_wrapper .p-select,
+:root app-readers app-basic-select .select_wrapper .p-select,
 :root app-book-form app-basic-select .select_wrapper .p-select,
 :root app-add-copy-dialog app-basic-select .select_wrapper .p-select {
   &:has(.p-select-label:focus-visible) {

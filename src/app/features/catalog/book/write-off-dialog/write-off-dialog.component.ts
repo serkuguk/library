@@ -18,17 +18,17 @@ import {map} from 'rxjs/operators';
 import {ButtonComponent, DialogComponent, FormFieldComponent, SegmentedControlComponent, TextareaComponent} from 'springest';
 import {ToastService} from 'springest/toast';
 
-import {textOfBook} from '../../book-form/book-form.validators';
+import {problemType} from '@shared/api/write';
+import {trimmedText} from '@shared/utils';
 import {
     BookCopy,
     BookDetails,
     catalogWrites,
     PROBLEM,
-    problemType,
     WRITE_OFF_REASONS,
     WriteOffReason,
 } from '../../catalog.api';
-import {unbroken, writeDialog} from '../write-dialog';
+import {unbroken, writeDialog} from '@shared/ui/write-dialog';
 
 const NOTE_LENGTH = 500;
 
@@ -47,7 +47,7 @@ const REASON_KEYS = WRITE_OFF_REASONS.map((id) => `PAGES.BOOK.WRITE_OFF.REASON.$
         ButtonComponent,
     ],
     templateUrl: './write-off-dialog.component.html',
-    styleUrls: ['../_write-dialog.scss', './write-off-dialog.component.scss'],
+    styleUrls: ['../../../../shared/ui/_write-dialog.scss', './write-off-dialog.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class WriteOffDialogComponent {
@@ -73,7 +73,7 @@ export class WriteOffDialogComponent {
 
     protected readonly form = new FormGroup({
         reason: new FormControl<WriteOffReason | null>(null, {validators: Validators.required}),
-        note: new FormControl('', {nonNullable: true, validators: textOfBook(NOTE_LENGTH)}),
+        note: new FormControl('', {nonNullable: true, validators: trimmedText(NOTE_LENGTH)}),
     });
 
     private readonly reason = toSignal(this.form.controls.reason.valueChanges, {initialValue: null});
@@ -93,7 +93,7 @@ export class WriteOffDialogComponent {
         const {reason, note} = this.form.controls;
 
         reason.valueChanges.pipe(takeUntilDestroyed()).subscribe((chosen) => {
-            note.setValidators(textOfBook(NOTE_LENGTH, chosen === 'OTHER'));
+            note.setValidators(trimmedText(NOTE_LENGTH, chosen === 'OTHER'));
             note.updateValueAndValidity();
         });
     }
@@ -133,23 +133,31 @@ export class WriteOffDialogComponent {
                 {reason: reason.value!, note: note.value.trim() || null}),
             () => this.toast.mostrarToast(
                 this.translate.instant('PAGES.BOOK.WRITE_OFF.DONE', {number: unbroken(number)})),
-            (error) => this.refusal(error),
+            (error) => this.refuse(error),
+            (reason, error) => this.toast.mostrarToast(
+                this.translate.instant(this.refusal(error) ?? reason), unbroken(number), 'error'),
         );
     }
 
-    /** The words for a copy that is not as the card showed it; the card is then read again. */
+    /** The words for a copy that is not as the card showed it. */
     private refusal(error: unknown): string | null {
-        const type = problemType(error);
-        let message: string | null = null;
-
         if (error instanceof HttpErrorResponse && error.status === 404) {
-            message = 'PAGES.BOOK.WRITE_OFF.GONE';
-        } else if (type === PROBLEM.copyInUse) {
-            message = 'PAGES.BOOK.WRITE_OFF.IN_USE';
-        } else if (type === PROBLEM.copyWrittenOff) {
-            message = 'PAGES.BOOK.WRITE_OFF.ALREADY';
+            return 'PAGES.BOOK.WRITE_OFF.GONE';
         }
 
+        switch (problemType(error)) {
+            case PROBLEM.copyInUse:
+                return 'PAGES.BOOK.WRITE_OFF.IN_USE';
+            case PROBLEM.copyWrittenOff:
+                return 'PAGES.BOOK.WRITE_OFF.ALREADY';
+            default:
+                return null;
+        }
+    }
+
+    /** A copy that is not as the card showed it leaves nothing but to close; the card is then read again. */
+    private refuse(error: unknown): string | null {
+        const message = this.refusal(error);
         this.refused.set(message !== null);
 
         if (message) {

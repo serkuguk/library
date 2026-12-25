@@ -73,7 +73,7 @@
   <!-- a retry keeps the error until its answer comes -->
   @if (books.error() && !books.isLoading()) {
 
-    <div class="catalog__panel catalog__message" role="alert">
+    <div class="record__panel record__message" role="alert">
       <p>{{ 'PAGES.CATALOG.ERROR' | translate }}</p>
       <app-button [label]="'PAGES.CATALOG.RETRY' | translate" (click)="retry()"></app-button>
     </div>
@@ -82,7 +82,7 @@
 
     @if (!shown.list.items.length) {
 
-      <div class="catalog__panel catalog__message">
+      <div class="record__panel record__message">
         <p>{{ (shown.filtered ? 'PAGES.CATALOG.EMPTY' : 'PAGES.CATALOG.NO_BOOKS') | translate }}</p>
 
         @if (shown.filtered) {
@@ -92,11 +92,11 @@
 
     } @else {
 
-      <div class="catalog__panel">
-        <div class="catalog__scroll">
+      <div class="record__panel">
+        <div class="record__scroll">
           <table
-              class="catalog__table"
-              [class.catalog__table--stale]="books.isLoading()"
+              class="record__table"
+              [class.record__table--stale]="books.isLoading()"
               [attr.aria-busy]="books.isLoading()">
             <caption class="sr-only">{{ 'PAGES.CATALOG.TITLE' | translate }}</caption>
             <thead>
@@ -121,7 +121,7 @@
                     <span class="catalog__isbn">{{ book.isbn }}</span>
                   </td>
                   <td>
-                    <span class="catalog__copies" [class.catalog__copies--none]="!book.availableCopies">
+                    <span class="record__mark" [class.record__mark--none]="!book.availableCopies">
                       {{ (phone() ? 'PAGES.CATALOG.COPIES_SHORT' : 'PAGES.CATALOG.COPIES')
                           | translate: {available: book.availableCopies, total: book.totalCopies} }}
                     </span>
@@ -151,9 +151,9 @@
 
   } @else {
 
-    <div class="catalog__panel catalog__skeleton" aria-hidden="true">
+    <div class="record__panel record__skeleton" aria-hidden="true">
       @for (bar of bars; track bar) {
-        <span class="catalog__bar"></span>
+        <span class="record__bar"></span>
       }
     </div>
 

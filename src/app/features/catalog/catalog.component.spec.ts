@@ -16,7 +16,8 @@ import en from '../../../assets/i18n/en.json';
 import sp from '../../../assets/i18n/sp.json';
 import {book, bookPage, books} from '../../testing/books';
 import {ADMIN, LIBRARIAN, READER, STRANGER} from '../../testing/users';
-import {BookSummary, PageResponse} from './catalog.api';
+import {PageResponse} from '@shared/api/page';
+import {BookSummary} from './catalog.api';
 import {CatalogComponent} from './catalog.component';
 import {FROM_HEADER_SEARCH} from './catalog.navigation';
 
@@ -58,9 +59,9 @@ describe('CatalogComponent', () => {
     const search = (): HTMLInputElement => page().querySelector('.catalog__search input')!;
     // hidden, not removed, while there is nothing to clear: the fields must not move
     const clearLink = (): HTMLButtonElement | null => page().querySelector('.catalog__clear:not(.catalog__clear--hidden)');
-    const panelButton = (): HTMLButtonElement | null => page().querySelector('.catalog__message button');
-    const message = (): string => page().querySelector('.catalog__message p')!.textContent!.trim();
-    const isStale = (): boolean => !!page().querySelector('.catalog__table--stale');
+    const panelButton = (): HTMLButtonElement | null => page().querySelector('.record__message button');
+    const message = (): string => page().querySelector('.record__message p')!.textContent!.trim();
+    const isStale = (): boolean => !!page().querySelector('.record__table--stale');
     const address = (): Record<string, string> => router.parseUrl(router.url).queryParams as Record<string, string>;
     const pageButton = (number: number): HTMLButtonElement => Array
         .from(page().querySelectorAll<HTMLButtonElement>('.p-paginator-page'))
@@ -187,7 +188,7 @@ describe('CatalogComponent', () => {
             expect(cells(0)[0]).toContain('Jorge Luis Borges');
             expect(cells(0).slice(1)).toEqual(
                 [sp.PAGES.LANDING.CATEGORY.FANTASY, '1949', '978-84-9999-010-1', '3 de 5 disponibles']);
-            expect(rows().map((row) => !!row.querySelector('.catalog__copies--none'))).toEqual([false, true, true]);
+            expect(rows().map((row) => !!row.querySelector('.record__mark--none'))).toEqual([false, true, true]);
             expect(cells(2)[4]).toBe('0 de 0 disponibles');
         });
 
@@ -277,7 +278,7 @@ describe('CatalogComponent', () => {
             expect(headings()).toEqual([texts.COL.BOOK, texts.COL.COPIES]);
             expect(Array.from(rows()[0].querySelectorAll<HTMLElement>('td')).filter((td) => !td.hidden))
                 .toHaveLength(2);
-            expect(rows()[0].querySelector('.catalog__copies')!.textContent!.trim()).toBe('3 de 5');
+            expect(rows()[0].querySelector('.record__mark')!.textContent!.trim()).toBe('3 de 5');
         });
 
         it('QA-017 drops the ISBN, then the year, then the category as the page gets narrower', async () => {
@@ -564,7 +565,7 @@ describe('CatalogComponent', () => {
             await go('/catalog');
             const request = http.expectOne(isBooks);
 
-            expect(page().querySelectorAll('.catalog__bar').length).toBeGreaterThan(0);
+            expect(page().querySelectorAll('.record__bar').length).toBeGreaterThan(0);
             expect(page().querySelector('table')).toBeNull();
             expect(search()).not.toBeNull();
             expect(page().querySelectorAll('app-basic-select')).toHaveLength(2);
@@ -573,7 +574,7 @@ describe('CatalogComponent', () => {
 
             request.flush(bookPage(SERVER_BOOKS));
             await settle();
-            expect(page().querySelector('.catalog__bar')).toBeNull();
+            expect(page().querySelector('.record__bar')).toBeNull();
         });
 
         it('QA-019 keeps the rows, paler, while the next answer is on its way', async () => {
@@ -583,7 +584,7 @@ describe('CatalogComponent', () => {
 
             expect(titles()).toEqual(['El Aleph', 'Ángel', 'Zorro']);
             expect(isStale()).toBe(true);
-            expect(page().querySelector('.catalog__bar')).toBeNull();
+            expect(page().querySelector('.record__bar')).toBeNull();
             expect(count()).toBe(found(3));
             expect(announced()).toBe(texts.LOADING);
 
@@ -628,7 +629,7 @@ describe('CatalogComponent', () => {
             await settle();
 
             expect(page().querySelector('[role="alert"]')!.textContent).toContain(texts.ERROR);
-            expect(page().querySelector('.catalog__bar, table')).toBeNull();
+            expect(page().querySelector('.record__bar, table')).toBeNull();
             expect(search().value).toBe('borges');
             expect(page().querySelectorAll('app-basic-select')).toHaveLength(2);
             expect(count()).toBe('');
@@ -636,7 +637,7 @@ describe('CatalogComponent', () => {
             expect(panelButton()!.textContent!.trim()).toBe(texts.RETRY);
 
             await press(panelButton()!);
-            expect(page().querySelector('.catalog__bar')).not.toBeNull();
+            expect(page().querySelector('.record__bar')).not.toBeNull();
             expect(page().querySelector('[role="alert"]')).toBeNull();
             expect(document.activeElement).toBe(search());
 

@@ -41,7 +41,7 @@
   border-bottom: none;
 }
 
-.catalog__table .book__details td {
+.record__table .book__details td {
   padding-top: 0;
   color: var(--color-text-muted);
 }
@@ -76,8 +76,8 @@
 // the columns have to fit a phone without a scroll sideways
 @media (max-width: 768px) {
   .book__copies {
-    .catalog__table th,
-    .catalog__table td {
+    .record__table th,
+    .record__table td {
       min-width: 0;
       padding-inline: 0.5rem;
       font-size: 0.8125rem;
@@ -85,16 +85,16 @@
       overflow-wrap: normal;
     }
 
-    .catalog__table th {
+    .record__table th {
       white-space: normal;
     }
 
     // an explanation is typed by hand and may hold a word longer than the screen
-    .catalog__table .book__details td {
+    .record__table .book__details td {
       overflow-wrap: anywhere;
     }
 
-    .catalog__table .catalog__copies {
+    .record__table .record__mark {
       padding-inline: 0.5rem;
     }
   }

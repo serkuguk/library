@@ -1,0 +1,206 @@
+<div class="reader-form">
+
+  <!-- while the form is sending it leads nowhere, as "cancel" does: the outcome must not be missed -->
+  <a #backLink
+     class="record__back"
+     [class.reader-form__back--off]="sending()"
+     [routerLink]="sending() ? null : backPath()"
+     [info]="fromForm"
+     [attr.role]="sending() ? 'link' : null"
+     [attr.aria-disabled]="sending() ? 'true' : null">
+    <i class="pi pi-angle-left" aria-hidden="true"></i>
+    <span class="record__back-text">
+      {{ (backPath().length > 1 ? 'PAGES.READER_FORM.BACK_READER' : 'PAGES.READER.BACK') | translate }}
+    </span>
+  </a>
+
+  <!-- the region stays, so that what comes into it is announced -->
+  <p class="sr-only" role="status">
+    @if (notFound()) {
+      {{ 'PAGES.READER.NOT_FOUND' | translate }}
+    } @else if (reader.isLoading()) {
+      {{ 'PAGES.READER.LOADING' | translate }}
+    }
+  </p>
+
+  @if (notFound()) {
+
+    <div class="record__panel record__message">
+      <h1>{{ 'PAGES.READER.NOT_FOUND' | translate }}</h1>
+    </div>
+
+  } @else if (loadFailed()) {
+
+    <div class="record__panel record__message" role="alert">
+      <p>{{ 'PAGES.READER.ERROR' | translate }}</p>
+      <app-button [label]="'BUTTON.RETRY' | translate" (click)="retry()"></app-button>
+    </div>
+
+  } @else if (ready()) {
+
+    <header>
+      <h1 class="reader-form__title">
+        {{ (editing ? 'PAGES.READER_FORM.EDIT_TITLE' : 'PAGES.READER_FORM.NEW_TITLE') | translate }}
+      </h1>
+
+      @if (filled(); as current) {
+        <p class="reader-form__ticket">{{ current.ticket }}</p>
+      }
+    </header>
+
+    <form class="reader-form__form" autocomplete="off" [formGroup]="form" (ngSubmit)="save()" novalidate>
+
+      <app-form-field #nameField
+                      data-field="name"
+                      [showLabel]="true"
+                      [isInline]="false"
+                      [required]="true"
+                      [label]="'PAGES.READER_FORM.NAME' | translate"
+                      [field]="form.controls.name"
+                      [errorMessages]="{
+                        required: 'ERRORS.FIELD_REQUIRED' | translate,
+                        maxlength: 'PAGES.BOOK_FORM.ERROR.TOO_LONG' | translate: {max: 200}
+                      }">
+        <app-basic-input formControlName="name"
+                         [floatLabel]="false"
+                         placeholder=""
+                         autocomplete="off"
+                         [spellcheck]="false"
+                         [attr.data-error-reserve]="nameField.errorMessage"></app-basic-input>
+      </app-form-field>
+
+      <div class="reader-form__row">
+        <app-form-field #phoneField
+                        data-field="phone"
+                        [showLabel]="true"
+                        [isInline]="false"
+                        [required]="true"
+                        [label]="'PAGES.READER.PHONE' | translate"
+                        [field]="form.controls.phone"
+                        [errorMessages]="{
+                          required: 'ERRORS.FIELD_REQUIRED' | translate,
+                          phone: 'PAGES.READER_FORM.ERROR.PHONE' | translate
+                        }">
+          <app-basic-input formControlName="phone"
+                           [floatLabel]="false"
+                           placeholder=""
+                           autocomplete="off"
+                           [spellcheck]="false"
+                           [attr.data-error-reserve]="phoneField.errorMessage"></app-basic-input>
+        </app-form-field>
+
+        <app-form-field #birthDateField
+                        data-field="birthDate"
+                        [showLabel]="true"
+                        [isInline]="false"
+                        [label]="'PAGES.READER.BIRTH_DATE' | translate"
+                        [field]="form.controls.birthDate"
+                        [errorMessages]="{birthDate: 'PAGES.READER_FORM.ERROR.BIRTH_DATE' | translate}">
+          <app-basic-input formControlName="birthDate"
+                           [floatLabel]="false"
+                           [placeholder]="'PAGES.READER_FORM.DATE_FORMAT' | translate"
+                           autocomplete="off"
+                           [spellcheck]="false"
+                           [attr.data-error-reserve]="birthDateField.errorMessage"></app-basic-input>
+        </app-form-field>
+      </div>
+
+      <app-form-field #emailField
+                      data-field="email"
+                      [showLabel]="true"
+                      [isInline]="false"
+                      [required]="true"
+                      [label]="'PAGES.READER.EMAIL' | translate"
+                      [field]="form.controls.email"
+                      [errorMessages]="{
+                        required: 'ERRORS.FIELD_REQUIRED' | translate,
+                        email: 'PAGES.READER_FORM.ERROR.EMAIL' | translate,
+                        taken: 'PAGES.READER_FORM.EMAIL_TAKEN' | translate
+                      }">
+        <app-basic-input formControlName="email"
+                         type="email"
+                         [floatLabel]="false"
+                         placeholder=""
+                         autocomplete="off"
+                         autocapitalize="off"
+                         [spellcheck]="false"
+                         [attr.data-error-reserve]="emailField.errorMessage"></app-basic-input>
+      </app-form-field>
+
+      <app-form-field #addressField
+                      data-field="address"
+                      [showLabel]="true"
+                      [isInline]="false"
+                      [label]="'PAGES.READER.ADDRESS' | translate"
+                      [field]="form.controls.address"
+                      [errorMessages]="{maxlength: 'PAGES.BOOK_FORM.ERROR.TOO_LONG' | translate: {max: 500}}">
+        <app-basic-input formControlName="address"
+                         [floatLabel]="false"
+                         placeholder=""
+                         autocomplete="off"
+                         [spellcheck]="false"
+                         [attr.data-error-reserve]="addressField.errorMessage"></app-basic-input>
+      </app-form-field>
+
+      @if (!editing) {
+
+        <app-form-field #rulesField
+                        data-field="rules"
+                        [showLabel]="false"
+                        [isInline]="false"
+                        [required]="true"
+                        [field]="form.controls.rules"
+                        [errorMessages]="{required: 'PAGES.READER_FORM.ERROR.RULES' | translate}">
+          <app-checkbox formControlName="rules"
+                        [label]="'PAGES.READER_FORM.RULES' | translate"
+                        [attr.data-error-reserve]="rulesField.errorMessage"></app-checkbox>
+        </app-form-field>
+
+        <p class="reader-form__hint">{{ 'PAGES.READER_FORM.TICKET_HINT' | translate }}</p>
+
+      }
+
+      <!-- the region stays and interrupts, so that a refusal is announced as soon as it comes -->
+      <div class="reader-form__message" role="alert">
+        @if (message(); as key) {
+          <p>{{ key | translate }}</p>
+        }
+
+        @if (changes().length) {
+
+          <p>{{ 'PAGES.READER_FORM.CURRENT' | translate }}</p>
+          <dl class="record__panel reader-form__changes">
+            @for (change of changes(); track change.label) {
+              <div>
+                <dt>{{ change.label | translate }}</dt>
+                <dd>{{ change.text ?? ('PAGES.BOOK_FORM.EMPTY_VALUE' | translate) }}</dd>
+              </div>
+            }
+          </dl>
+
+        }
+      </div>
+
+      <div class="reader-form__actions">
+        <app-button styleClass="p-button-outlined"
+                    [label]="'BUTTON.CANCEL' | translate"
+                    [disabled]="sending()"
+                    (click)="cancel()"></app-button>
+        <app-button type="submit"
+                    [label]="(editing ? 'BUTTON.SAVE' : 'PAGES.READER_FORM.REGISTER') | translate"
+                    [loading]="sending()"></app-button>
+      </div>
+
+    </form>
+
+  } @else {
+
+    <div class="record__panel record__skeleton" aria-hidden="true">
+      @for (bar of bars; track bar) {
+        <span class="record__bar"></span>
+      }
+    </div>
+
+  }
+
+</div>

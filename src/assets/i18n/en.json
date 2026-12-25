@@ -169,6 +169,71 @@
         "COPIES": "A whole number from 0 to {{max}}"
       }
     },
+    "READERS": {
+      "TITLE": "Readers",
+      "ADD": "Register reader",
+      "FOUND": "Readers found: {{count}}",
+      "SEARCH": "Name or ticket number",
+      "STATUS_ALL": "All",
+      "STATUS_ACTIVE": "Active",
+      "STATUS_BLOCKED": "Blocked",
+      "LOADING": "Loading the readers",
+      "EMPTY": "No readers match these filters",
+      "NO_READERS": "There are no readers yet",
+      "ERROR": "Could not load the readers",
+      "COL": {
+        "NAME": "Name",
+        "TICKET": "Ticket",
+        "STATUS": "Status",
+        "REGISTERED": "Registered"
+      }
+    },
+    "READER": {
+      "BACK": "Back to the readers",
+      "LOADING": "Loading the reader",
+      "NOT_FOUND": "Reader not found",
+      "STALE": "Could not refresh the reader. The data may be out of date.",
+      "ERROR": "Could not load the reader",
+      "ACTIVE": "Active",
+      "BLOCKED": "Blocked",
+      "PHONE": "Phone",
+      "EMAIL": "Email",
+      "BIRTH_DATE": "Date of birth",
+      "ADDRESS": "Address",
+      "REGISTERED": "Registered on",
+      "BLOCK": {
+        "ACTION": "Block",
+        "TITLE": "Block the reader",
+        "WARNING": "No books can be issued to this reader until the staff unblocks them.",
+        "DONE": "Reader blocked"
+      },
+      "UNBLOCK": {
+        "ACTION": "Unblock",
+        "DONE": "Reader unblocked"
+      }
+    },
+    "READER_FORM": {
+      "NEW_TITLE": "New reader",
+      "EDIT_TITLE": "Edit reader",
+      "BACK_READER": "Back to the reader",
+      "NAME": "Full name",
+      "DATE_FORMAT": "DD/MM/YYYY",
+      "RULES": "The reader knows the rules of the library",
+      "TICKET_HINT": "The system assigns the ticket number.",
+      "REGISTER": "Register reader",
+      "REGISTERED": "Reader registered. Ticket {{ticket}}",
+      "EMAIL_TAKEN": "A reader with this email already exists",
+      "CHANGED": "Someone else has changed the data of this reader",
+      "CURRENT": "Now in the library:",
+      "NOT_REGISTERED": "The reader “{{name}}” was not registered",
+      "NOT_SAVED": "The changes to “{{name}}” were not saved",
+      "ERROR": {
+        "PHONE": "At least 6 digits; spaces and + ( ) - . are allowed",
+        "EMAIL": "Not a valid email, for example: name@mail.com",
+        "BIRTH_DATE": "A valid date as DD/MM/YYYY, not in the future",
+        "RULES": "The reader has to know the rules"
+      }
+    },
     "NOT_FOUND": {
       "TITLE": "Page not found",
       "TEXT": "This section does not exist yet, or the address is wrong",

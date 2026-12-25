@@ -1,8 +1,8 @@
 <div class="book">
 
-  <a #backLink class="book__back" routerLink="/catalog" [queryParams]="backParams()">
+  <a #backLink class="record__back" routerLink="/catalog" [queryParams]="backParams()">
     <i class="pi pi-angle-left" aria-hidden="true"></i>
-    <span class="book__back-text">{{ 'PAGES.BOOK.BACK' | translate }}</span>
+    <span class="record__back-text">{{ 'PAGES.BOOK.BACK' | translate }}</span>
   </a>
 
   <!-- the region stays, so that what comes into it is announced -->
@@ -16,7 +16,7 @@
 
   @if (notFound()) {
 
-    <div class="catalog__panel catalog__message">
+    <div class="record__panel record__message">
       <h1>{{ 'PAGES.BOOK.NOT_FOUND' | translate }}</h1>
     </div>
 
@@ -24,7 +24,7 @@
 
     @if (book.error() && !book.isLoading()) {
 
-      <div class="catalog__panel catalog__message book__stale" role="alert">
+      <div class="record__panel record__message book__stale" role="alert">
         <p>{{ 'PAGES.BOOK.STALE' | translate }}</p>
         <app-button [label]="'PAGES.CATALOG.RETRY' | translate" (click)="retry()"></app-button>
       </div>
@@ -46,7 +46,7 @@
       </div>
       <div class="book__byline">
         <p class="book__author">{{ data.author }}</p>
-        <span class="catalog__copies" [class.catalog__copies--none]="!data.availableCopies">
+        <span class="record__mark" [class.record__mark--none]="!data.availableCopies">
           {{ 'PAGES.CATALOG.COPIES' | translate: {available: data.availableCopies, total: data.totalCopies} }}
         </span>
       </div>
@@ -54,7 +54,7 @@
 
     @if (facts().length) {
 
-      <dl class="catalog__panel book__facts">
+      <dl class="record__panel book__facts">
         @for (fact of facts(); track fact.label) {
           <div>
             <dt>{{ fact.label | translate }}</dt>
@@ -78,16 +78,16 @@
 
   } @else if (book.error() && !book.isLoading()) {
 
-    <div class="catalog__panel catalog__message" role="alert">
+    <div class="record__panel record__message" role="alert">
       <p>{{ 'PAGES.BOOK.ERROR' | translate }}</p>
       <app-button [label]="'PAGES.CATALOG.RETRY' | translate" (click)="retry()"></app-button>
     </div>
 
   } @else {
 
-    <div class="catalog__panel catalog__skeleton" aria-hidden="true">
+    <div class="record__panel record__skeleton" aria-hidden="true">
       @for (bar of bars; track bar) {
-        <span class="catalog__bar"></span>
+        <span class="record__bar"></span>
       }
     </div>
 

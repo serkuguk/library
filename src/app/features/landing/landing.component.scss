@@ -6,10 +6,6 @@
   margin: 0 auto;
   padding: 1.5rem;
 
-  &__section {
-    scroll-margin-top: calc(var(--header-height) + 1rem);
-  }
-
   &__section-head {
     display: flex;
     align-items: center;

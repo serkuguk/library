@@ -1,0 +1,126 @@
+// The look that the pages of books and readers share: frames, tables, marks and the way back from a record.
+
+.record__back {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  width: fit-content;
+  color: var(--color-accent);
+  // only the words are underlined, not the icon and the room after it
+  text-decoration: none;
+}
+
+.record__back-text {
+  text-decoration: underline;
+}
+
+.record__panel {
+  min-width: 0;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.record__skeleton,
+.record__message {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1.25rem;
+}
+
+.record__message {
+  align-items: center;
+  padding-block: 3rem;
+  text-align: center;
+}
+
+.record__bar {
+  height: 2.25rem;
+  border-radius: var(--radius-sm);
+  background-color: color-mix(in srgb, var(--color-text-muted) 18%, transparent);
+}
+
+.record__scroll {
+  overflow-x: auto;
+}
+
+.record__table {
+  width: 100%;
+  border-spacing: 0;
+
+  th,
+  td {
+    min-width: 100px;
+    padding: 0.875rem 1.25rem;
+    border-bottom: 1px solid var(--color-border);
+    text-align: start;
+    vertical-align: middle;
+  }
+
+  th {
+    padding-block: 0.6rem;
+    border-top: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  td {
+    font-size: 0.9375rem;
+    overflow-wrap: anywhere;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  tbody tr:hover td {
+    background-color: var(--color-active);
+  }
+
+  // the rows of the previous answer, while the next one is on its way
+  &--stale tbody {
+    opacity: 0.55;
+  }
+}
+
+.record__mark {
+  display: inline-block;
+  padding: 0.125rem 0.75rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.875rem;
+  white-space: nowrap;
+  color: var(--color-available);
+  background-color: var(--color-available-bg);
+
+  &--none {
+    color: var(--color-warm);
+    background-color: var(--color-warm-bg);
+  }
+
+  &--blocked {
+    color: var(--color-danger);
+    background-color: var(--color-danger-bg);
+  }
+}
+
+// the first column holds names, on a wide screen they get more room
+@media (min-width: 769px) {
+  .record__table th:first-child,
+  .record__table td:first-child {
+    min-width: 14rem;
+  }
+}
+
+// a narrow page gives its cells less room at the sides, so that more columns fit;
+// `COLUMN_WIDTHS` of the catalogue count on it
+@container (max-width: 52rem) {
+  .record__table th,
+  .record__table td {
+    padding-inline: 1rem;
+  }
+}

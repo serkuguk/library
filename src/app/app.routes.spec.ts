@@ -18,6 +18,9 @@ import '@pages/catalog/catalog.component';
 import '@pages/home/home.component';
 import '@pages/landing/landing.component';
 import '@pages/notfound-page/notfound-page.component';
+import '@pages/readers/reader-form/reader-form.component';
+import '@pages/readers/reader/reader.component';
+import '@pages/readers/readers.component';
 
 import {checkSession} from '@core/auth/session';
 import {login, loginError, logOut} from '@core/auth/store/user.actions';
@@ -33,6 +36,7 @@ import {environment} from '../environments/environment';
 import sp from '../assets/i18n/sp.json';
 import {routes} from './app.routes';
 import {bookDetails, bookPage} from './testing/books';
+import {readerDetails, readerPage} from './testing/readers';
 import {BROKEN_TOKEN, expiredToken, validToken} from './testing/token';
 import {ADMIN, LIBRARIAN, READER, STRANGER} from './testing/users';
 
@@ -45,6 +49,14 @@ describe('Routes', () => {
     const ME = `${environment.server_url}/auth/me`;
     const BOOKS = ({url}: {url: string}): boolean => url === `${environment.server_url}/books`;
     const BOOK = ({url}: {url: string}): boolean => url.startsWith(`${environment.server_url}/books/`);
+    const READERS = ({url}: {url: string}): boolean => url === `${environment.server_url}/readers`;
+    const ONE_READER = ({url}: {url: string}): boolean => url.startsWith(`${environment.server_url}/readers/`);
+    const READER_PAGES = {
+        '/readers': 'app-readers',
+        '/readers/new': 'app-reader-form',
+        '/readers/7/edit': 'app-reader-form',
+        '/readers/7': 'app-reader',
+    };
     let harness: RouterTestingHarness;
     let http: HttpTestingController;
     let router: Router;
@@ -79,6 +91,8 @@ describe('Routes', () => {
             });
             http.match(BOOKS).forEach((request) => request.flush(bookPage([])));
             http.match(BOOK).forEach((request) => request.flush(bookDetails(7)));
+            http.match(READERS).forEach((request) => request.flush(readerPage([])));
+            http.match(ONE_READER).forEach((request) => request.flush(readerDetails(7)));
         }
     }
 
@@ -161,8 +175,8 @@ describe('Routes', () => {
     });
 
     it.each(NO_SESSION)('QA-001 closed addresses lead %s to /login', async (_, token) => {
-        for (const url of ['/dashboard', '/catalog', '/catalog?q=borges', '/catalog/7?q=borges', '/readers',
-            '/catalog/new', '/catalog/7/edit', '/no-such-page']) {
+        for (const url of ['/dashboard', '/catalog', '/catalog?q=borges', '/catalog/7?q=borges',
+            ...Object.keys(READER_PAGES), '/catalog/new', '/catalog/7/edit', '/no-such-page']) {
             expect(await open(url, token())).toBe('/login');
             expect(page().querySelector('app-home, .dashboard')).toBeNull();
             expect(page().querySelector('app-login')).not.toBeNull();
@@ -197,7 +211,7 @@ describe('Routes', () => {
         expect(await open('/catalog/7', validToken())).toBe('/catalog/7');
 
         expect(page().querySelector('app-book h1')!.textContent!.trim()).toBe('Libro 7');
-        expect(page().querySelector('app-book .book__back')!.getAttribute('href')).toBe('/catalog');
+        expect(page().querySelector('app-book .record__back')!.getAttribute('href')).toBe('/catalog');
     });
 
     it('QA-034 lists `catalog/new` before `catalog/:id`, and checks both pages of the form alike', () => {
@@ -236,6 +250,28 @@ describe('Routes', () => {
         }
     });
 
+    it.each([ADMIN, LIBRARIAN])('opens the pages of the readers to $role', async (user) => {
+        me = user;
+        const token = validToken();
+
+        for (const [url, selector] of Object.entries(READER_PAGES)) {
+            expect(await open(url, token)).toBe(url);
+            expect(page().querySelector(selector)).not.toBeNull();
+        }
+    });
+
+    it.each([READER, STRANGER])('sends $role from the pages of the readers to the catalogue', async (user) => {
+        me = user;
+        const token = validToken();
+
+        for (const url of Object.keys(READER_PAGES)) {
+            expect(await open(url, token)).toBe('/catalog');
+        }
+
+        http.expectNone(READERS);
+        http.expectNone(ONE_READER);
+    });
+
     it.each([ADMIN, LIBRARIAN])('QA-042 opens the dashboard and the other pages to $role', async (user) => {
         me = user;
         const token = validToken();
@@ -243,7 +279,7 @@ describe('Routes', () => {
         expect(await open('/login', token)).toBe('/dashboard');
         expect(page().querySelector('app-home')).not.toBeNull();
         expect(await open('/catalog', token)).toBe('/catalog');
-        expect(await open('/readers', token)).toBe('/readers');
+        expect(await open('/fines', token)).toBe('/fines');
         expect(page().querySelector('app-notfound-page')).not.toBeNull();
         expect(await open('/', token)).toBe('/');
         expect(asked).toHaveLength(1);

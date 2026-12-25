@@ -13,10 +13,11 @@ import {Params, Router, RouterLink} from '@angular/router';
 import {TranslatePipe} from '@ngx-translate/core';
 import {ButtonComponent} from 'springest';
 
+import {isStaff} from '@core/auth/staff';
 import {categoryKey} from '@shared/models/book-category';
-import {isStaff} from '../catalog.access';
+import {toRecordNumber} from '@shared/utils';
 import {BookDetails, bookResource, LANGUAGES} from '../catalog.api';
-import {FROM_BOOK_FORM, toBookNumber} from '../catalog.navigation';
+import {FROM_BOOK_FORM} from '../catalog.navigation';
 import {BookCopiesComponent} from './book-copies/book-copies.component';
 
 /** A line of what is known about the book: a text of the book, or a key of a translation. */
@@ -50,7 +51,7 @@ const factsOf = ({category, year, isbn, publisher, language}: BookDetails): Fact
     selector: 'app-book',
     imports: [RouterLink, TranslatePipe, ButtonComponent, BookCopiesComponent],
     templateUrl: './book.component.html',
-    styleUrls: ['../_catalog-shared.scss', './book.component.scss'],
+    styleUrls: ['../../../shared/ui/_record.scss', './book.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class BookComponent {
@@ -64,7 +65,7 @@ export class BookComponent {
     readonly available = input<string>();
     readonly page = input<string>();
 
-    private readonly number = computed(() => toBookNumber(this.id()));
+    private readonly number = computed(() => toRecordNumber(this.id()));
     protected readonly book = bookResource(this.number);
     /** Only they are offered to change the book and its copies. */
     protected readonly staff = isStaff();
@@ -93,7 +94,7 @@ export class BookComponent {
     protected readonly bars = [1, 2, 3, 4, 5];
 
     constructor() {
-        // a saved form is gone together with what had the focus, the way back takes it
+        // the form is gone together with what had the focus, the way back takes it
         if (inject(Router).currentNavigation()?.extras.info === FROM_BOOK_FORM) {
             afterNextRender(() => this.backLink().nativeElement.focus());
         }

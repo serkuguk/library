@@ -443,7 +443,7 @@ describe('AppComponent (the shell with the real configuration)', () => {
         expect(one('app-book h1')!.textContent!.trim()).toBe('Libro 1');
         expect(one('.sidenav-nav-link.active')!.getAttribute('href')).toBe('/catalog');
 
-        one<HTMLAnchorElement>('app-book .book__back')!.click();
+        one<HTMLAnchorElement>('app-book .record__back')!.click();
         await settle();
 
         expect(router.url).toBe(list);
