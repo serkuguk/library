@@ -1,0 +1,115 @@
+<div class="book">
+
+  <a #backLink class="book__back" routerLink="/catalog" [queryParams]="backParams()">
+    <i class="pi pi-angle-left" aria-hidden="true"></i>
+    <span class="book__back-text">{{ 'PAGES.BOOK.BACK' | translate }}</span>
+  </a>
+
+  <!-- the region stays, so that what comes into it is announced -->
+  <p class="sr-only" role="status">
+    @if (book.isLoading()) {
+      {{ 'PAGES.BOOK.LOADING' | translate }}
+    } @else if (notFound()) {
+      {{ 'PAGES.BOOK.NOT_FOUND' | translate }}
+    }
+  </p>
+
+  @if (notFound()) {
+
+    <div class="catalog__panel catalog__message">
+      <h1>{{ 'PAGES.BOOK.NOT_FOUND' | translate }}</h1>
+    </div>
+
+  } @else if (book.error() && !book.isLoading()) {
+
+    <div class="catalog__panel catalog__message" role="alert">
+      <p>{{ 'PAGES.BOOK.ERROR' | translate }}</p>
+      <app-button [label]="'PAGES.CATALOG.RETRY' | translate" (click)="retry()"></app-button>
+    </div>
+
+  } @else if (shown(); as data) {
+
+    <header class="book__head">
+      <h1 class="book__title">{{ data.title }}</h1>
+      <div class="book__byline">
+        <p class="book__author">{{ data.author }}</p>
+        <span class="catalog__copies" [class.catalog__copies--none]="!data.availableCopies">
+          {{ 'PAGES.CATALOG.COPIES' | translate: {available: data.availableCopies, total: data.totalCopies} }}
+        </span>
+      </div>
+    </header>
+
+    @if (facts().length) {
+
+      <dl class="catalog__panel book__facts">
+        @for (fact of facts(); track fact.label) {
+          <div>
+            <dt>{{ fact.label | translate }}</dt>
+            <dd>{{ fact.key ? (fact.key | translate) : fact.text }}</dd>
+          </div>
+        }
+      </dl>
+
+    }
+
+    @if (data.description) {
+
+      <section class="book__description">
+        <h2>{{ 'PAGES.BOOK.DESCRIPTION' | translate }}</h2>
+        <p>{{ data.description }}</p>
+      </section>
+
+    }
+
+    <section class="book__copies">
+      <h2 id="book-copies">{{ 'PAGES.CATALOG.COL.COPIES' | translate }}</h2>
+
+      @if (!data.copies.length) {
+
+        <div class="catalog__panel catalog__message">
+          <p>{{ 'PAGES.BOOK.NO_COPIES' | translate }}</p>
+        </div>
+
+      } @else {
+
+        <div class="catalog__panel">
+          <div class="catalog__scroll">
+            <table class="catalog__table" aria-labelledby="book-copies">
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'PAGES.BOOK.COL.INVENTORY' | translate }}</th>
+                  <th scope="col">{{ 'PAGES.BOOK.COL.STATUS' | translate }}</th>
+                  <th scope="col">{{ 'PAGES.BOOK.COL.CONDITION' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (copy of data.copies; track copy.inventoryNumber) {
+                  <tr>
+                    <td class="book__number">{{ copy.inventoryNumber }}</td>
+                    <td>
+                      <span class="catalog__copies" [class]="'book__status--' + copy.status.toLowerCase()">
+                        {{ 'PAGES.BOOK.STATUS.' + copy.status | translate }}
+                      </span>
+                    </td>
+                    <td>{{ 'PAGES.BOOK.CONDITION.' + copy.condition | translate }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      }
+    </section>
+
+  } @else {
+
+    <div class="catalog__panel catalog__skeleton" aria-hidden="true">
+      @for (bar of bars; track bar) {
+        <span class="catalog__bar"></span>
+      }
+    </div>
+
+  }
+
+</div>

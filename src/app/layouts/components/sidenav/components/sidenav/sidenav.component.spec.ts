@@ -76,7 +76,7 @@ describe('SidenavComponent', () => {
         await TestBed.configureTestingModule({
             imports: [SidenavComponent],
             providers: [
-                provideRouter(['', 'login', 'dashboard', 'catalog', 'readers']
+                provideRouter(['', 'login', 'dashboard', 'catalog', 'catalog/:id', 'readers']
                     .map((path) => ({path, component: BlankComponent}))),
                 provideTranslateService(),
                 provideMockStore({initialState: {[USERS_FEATURE_KEY]: initialState}}),
@@ -220,6 +220,17 @@ describe('SidenavComponent', () => {
 
         expect(active()).toEqual([name]);
     });
+
+    it.each([ADMIN, LIBRARIAN, READER])('QA-022 keeps the catalogue item marked on the page of a book for $role',
+        async (user) => {
+            await create(1280, true, user);
+
+            await go('/catalog/7?q=garcia');
+
+            expect(active()).toEqual([sp.SIDENAV.CATALOG]);
+            expect(links().find((link) => link.classList.contains('active'))!.getAttribute('aria-current'))
+                .toBe('page');
+        });
 
     it('QA-004 keeps the tooltip of a clicked link off until the pointer really leaves it', async () => {
         await create(1000);

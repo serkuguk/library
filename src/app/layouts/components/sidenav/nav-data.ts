@@ -10,7 +10,9 @@ const HOME: INavbarData = {
 const CATALOG: INavbarData = {
   routerLink: '/catalog',
   icon: 'pi pi-book',
-  label: 'CATALOG'
+  label: 'CATALOG',
+  // the page of a book
+  withSubpages: true
 };
 
 export const guestNavData: INavbarData[] = [

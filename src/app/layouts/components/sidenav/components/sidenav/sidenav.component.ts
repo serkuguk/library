@@ -71,6 +71,8 @@ export class SidenavComponent implements OnInit, OnDestroy {
     matrixParams: 'ignored',
     fragment: this.signedIn() ? 'ignored' : 'exact',
   }));
+  /** For an item that has pages of its own under its address. */
+  public subpageOptions = computed<IsActiveMatchOptions>(() => ({...this.activeOptions(), paths: 'subset'}));
 
   // Floating menu
   public isSubMenuVisible = signal<boolean>(false);

@@ -7,18 +7,19 @@ import {ScannedActionsSubject, Store} from '@ngrx/store';
 import {firstValueFrom} from 'rxjs';
 
 // loaded lazily by the route, compiled here and not inside the time limit of the first test
+import '@pages/catalog/book/book.component';
 import '@pages/catalog/catalog.component';
 
 import {User} from '@core/models/backend/user';
 import {environment} from '../environments/environment';
 import {environment as production} from '../environments/environment.prod';
-import books from '../assets/demo/books.json';
 import en from '../assets/i18n/en.json';
 import sp from '../assets/i18n/sp.json';
 import {AppComponent} from './app.component';
 import {appConfig} from './app.config';
 import {login} from '@core/auth/store/user.actions';
 import {getUserState} from '@core/auth/store/user.selectors';
+import {book, bookDetails, bookPage} from './testing/books';
 import {BROKEN_TOKEN, expiredToken, validToken} from './testing/token';
 import {LIBRARIAN, READER} from './testing/users';
 
@@ -36,6 +37,7 @@ describe('AppComponent (the shell with the real configuration)', () => {
     const menu = (): string[] => Array.from(element().querySelectorAll('.sidenav-nav-link'))
         .map((link) => (link.textContent!.trim() || link.getAttribute('aria-label'))!);
 
+    const isBooks = ({url}: {url: string}): boolean => url === `${environment.server_url}/books`;
     const GUEST_MENU = [sp.SIDENAV.HOME, sp.SIDENAV.CATEGORIES, sp.SIDENAV.BOOKS, sp.SIDENAV.ACCOUNT];
 
     function answerTranslations(): void {
@@ -187,7 +189,7 @@ describe('AppComponent (the shell with the real configuration)', () => {
 
         http.expectOne(`${environment.server_url}/auth/login`).flush(signInAnswer(validToken(), READER));
         await settle();
-        http.expectOne('assets/demo/books.json').flush(books);
+        http.expectOne(isBooks).flush(bookPage([book(1)]));
         await settle();
 
         expect(router.url).toBe('/catalog');
@@ -359,7 +361,9 @@ describe('AppComponent (the shell with the real configuration)', () => {
             expect(one('app-header-search')).not.toBeNull();
 
             await searchInHeader('borges');
-            http.expectOne('assets/demo/books.json').flush(books);
+            const request = http.expectOne(isBooks);
+            expect(request.request.params.get('q')).toBe('borges');
+            request.flush(bookPage([book(1), book(2)]));
             await settle();
 
             expect(router.url).toBe('/catalog?q=borges');
@@ -378,6 +382,61 @@ describe('AppComponent (the shell with the real configuration)', () => {
         expect(one('.sidenav-nav-link.active')!.getAttribute('href')).toBe('/catalog');
         // only the header search hands the focus over to the field of the catalogue
         expect(document.activeElement).not.toBe(one('app-catalog .catalog__search input'));
+    });
+
+    const answerBook = async (): Promise<void> => {
+        http.expectOne(`${environment.server_url}/books/1`).flush(bookDetails(1));
+        await settle();
+    };
+
+    it('QA-022 opens a book from the list, keeps the menu marked and goes back to the same list', async () => {
+        const list = '/catalog?q=borges&category=NOVEL&available=true&page=2';
+        await start(list, validToken());
+        http.expectOne(isBooks).flush(bookPage([book(1)], 11, 2));
+        await settle();
+
+        one<HTMLAnchorElement>('app-catalog .catalog__book')!.click();
+        await settle();
+        await answerBook();
+
+        expect(router.url).toBe('/catalog/1?q=borges&category=NOVEL&available=true&page=2');
+        expect(one('app-book h1')!.textContent!.trim()).toBe('Libro 1');
+        expect(one('.sidenav-nav-link.active')!.getAttribute('href')).toBe('/catalog');
+
+        one<HTMLAnchorElement>('app-book .book__back')!.click();
+        await settle();
+
+        expect(router.url).toBe(list);
+        const request = http.expectOne(isBooks);
+        expect(request.request.params.get('q')).toBe('borges');
+        expect(request.request.params.get('page')).toBe('2');
+        request.flush(bookPage([book(1)], 11, 2));
+        await settle();
+        expect(one<HTMLInputElement>('app-catalog .catalog__search input')!.value).toBe('borges');
+    });
+
+    it.each([1280, 375])(
+        'QA-022 searches from the header of a book at %i px in the catalogue', async (width) => {
+            await start('/catalog/1?q=borges', validToken(), width);
+            await answerBook();
+            expect(one('app-header-search')).not.toBeNull();
+
+            await searchInHeader('aleph');
+            const request = http.expectOne(isBooks);
+            expect(request.request.params.get('q')).toBe('aleph');
+            request.flush(bookPage([book(2)]));
+            await settle();
+
+            expect(router.url).toBe('/catalog?q=aleph');
+            expect(one<HTMLInputElement>('app-catalog .catalog__search input')!.value).toBe('aleph');
+        });
+
+    it('QA-022 leaves the menu of a guest as it was, and leads the guest from a book to /login', async () => {
+        await start('/catalog/1', null);
+
+        expect(router.url).toBe('/login');
+        expectGuestShell();
+        http.expectNone((request) => request.url.startsWith(`${environment.server_url}/books`));
     });
 
     it('runs no view transition for a change of the query alone, so clicks are not swallowed', async () => {
@@ -402,12 +461,14 @@ describe('AppComponent (the shell with the real configuration)', () => {
         await start('/dashboard', validToken());
         await go('/catalog');
         expect(last()).toBe(false);
-        http.expectOne('assets/demo/books.json').flush(books);
+        http.expectOne(isBooks).flush(bookPage([book(1)]));
         await settle();
 
         const input = one<HTMLInputElement>('app-catalog .catalog__search input')!;
         input.value = 'borges';
         input.dispatchEvent(new Event('input', {bubbles: true}));
+        // the address follows the field after a pause
+        await new Promise((resolve) => setTimeout(resolve, 350));
         await settle();
         expect(router.url).toBe('/catalog?q=borges');
         expect(last()).toBe(true);
@@ -429,7 +490,7 @@ describe('AppComponent (the shell with the real configuration)', () => {
 
         expect(router.url).toBe('/login');
         expect(one('app-catalog')).toBeNull();
-        http.expectNone('assets/demo/books.json');
+        http.expectNone(isBooks);
     });
 
     it('QA-004 moves the header, the page and the footer together with the menu', async () => {

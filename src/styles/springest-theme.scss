@@ -194,29 +194,6 @@
   }
 }
 
-// Aura draws the sort marks and the sorted heading in its own greens
-:root app-catalog app-table {
-  --p-datatable-sort-icon-color: var(--color-text-muted);
-  --p-datatable-sort-icon-hover-color: var(--color-accent);
-  --p-datatable-header-cell-selected-color: var(--color-text-primary);
-}
-
-// the library lets a heading break anywhere, which splits "Ejemplares" in the narrow column of a phone
-// and drops its sort mark to a second line
-:root app-catalog app-table .custom-table .p-datatable-thead > tr > th {
-  overflow-wrap: normal;
-  white-space: nowrap;
-}
-
-// a narrow page gives its cells less room at the sides, so that more columns fit;
-// `COLUMN_WIDTHS` of the catalogue count on it
-@container (max-width: 52rem) {
-  :root app-catalog app-table .custom-table .p-datatable-thead > tr > th,
-  :root app-catalog app-table .custom-table .p-datatable-tbody > tr > td {
-    padding-inline: 1rem;
-  }
-}
-
 /* ------------------------------- Select ------------------------------- */
 :root app-basic-select {
   --springest-surface: var(--color-field);
@@ -337,5 +314,24 @@
     .p-paginator-rpp-dropdown {
       display: none;
     }
+  }
+}
+
+/* ----------------------------- Pagination ----------------------------- */
+// under a table that is not an `app-table`, in the same colours as the pages of one
+:root app-pagination {
+  --p-paginator-background: transparent;
+  --p-paginator-nav-button-color: var(--color-text-muted);
+  --p-paginator-nav-button-hover-background: var(--color-active);
+  --p-paginator-nav-button-selected-background: var(--color-accent);
+  --p-paginator-nav-button-selected-color: var(--color-on-accent);
+  --p-paginator-nav-button-focus-ring-color: var(--color-accent);
+  --p-paginator-nav-button-focus-ring-width: 2px;
+
+  display: block;
+  border-top: 1px solid var(--color-border);
+
+  .p-paginator {
+    padding: 0.75rem;
   }
 }

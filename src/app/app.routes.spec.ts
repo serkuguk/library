@@ -1,7 +1,7 @@
 import {provideHttpClient, withInterceptors} from '@angular/common/http';
 import {HttpTestingController, provideHttpClientTesting, TestRequest} from '@angular/common/http/testing';
 import {TestBed} from '@angular/core/testing';
-import {provideRouter, Router} from '@angular/router';
+import {provideRouter, Router, withComponentInputBinding} from '@angular/router';
 import {RouterTestingHarness} from '@angular/router/testing';
 import {JwtHelperService} from '@auth0/angular-jwt';
 import {provideEffects} from '@ngrx/effects';
@@ -12,6 +12,7 @@ import {firstValueFrom} from 'rxjs';
 // The routes load these lazily. Imported here so that they are compiled while the file loads and not
 // inside the time limit of the first test that opens them (a cold Jest cache exceeds 5 s).
 import '@pages/auth/components/login/login.component';
+import '@pages/catalog/book/book.component';
 import '@pages/catalog/catalog.component';
 import '@pages/home/home.component';
 import '@pages/landing/landing.component';
@@ -28,9 +29,9 @@ import {User} from '@core/models/backend/user';
 import {AuthTokenStorageService} from '@core/services/auth-token-storage.service';
 import {ENV} from '@core/tokens/environment.token';
 import {environment} from '../environments/environment';
-import books from '../assets/demo/books.json';
 import sp from '../assets/i18n/sp.json';
 import {routes} from './app.routes';
+import {bookDetails, bookPage} from './testing/books';
 import {BROKEN_TOKEN, expiredToken, validToken} from './testing/token';
 import {ADMIN, LIBRARIAN, READER, STRANGER} from './testing/users';
 
@@ -41,6 +42,8 @@ describe('Routes', () => {
         ['a token that cannot be decoded', () => BROKEN_TOKEN],
     ];
     const ME = `${environment.server_url}/auth/me`;
+    const BOOKS = ({url}: {url: string}): boolean => url === `${environment.server_url}/books`;
+    const BOOK = ({url}: {url: string}): boolean => url.startsWith(`${environment.server_url}/books/`);
     let harness: RouterTestingHarness;
     let http: HttpTestingController;
     let router: Router;
@@ -73,7 +76,8 @@ describe('Routes', () => {
                     answer(request, me);
                 }
             });
-            http.match('assets/demo/books.json').forEach((request) => request.flush(books));
+            http.match(BOOKS).forEach((request) => request.flush(bookPage([])));
+            http.match(BOOK).forEach((request) => request.flush(bookDetails(7)));
         }
     }
 
@@ -103,7 +107,7 @@ describe('Routes', () => {
         asked = [];
         await TestBed.configureTestingModule({
             providers: [
-                provideRouter(routes),
+                provideRouter(routes, withComponentInputBinding()),
                 provideHttpClient(withInterceptors([authInterceptor])),
                 provideHttpClientTesting(),
                 provideStore(),
@@ -156,7 +160,8 @@ describe('Routes', () => {
     });
 
     it.each(NO_SESSION)('QA-001 closed addresses lead %s to /login', async (_, token) => {
-        for (const url of ['/dashboard', '/catalog', '/catalog?q=borges', '/readers', '/no-such-page']) {
+        for (const url of ['/dashboard', '/catalog', '/catalog?q=borges', '/catalog/7?q=borges', '/readers',
+            '/no-such-page']) {
             expect(await open(url, token())).toBe('/login');
             expect(page().querySelector('app-home, .dashboard')).toBeNull();
             expect(page().querySelector('app-login')).not.toBeNull();
@@ -171,6 +176,27 @@ describe('Routes', () => {
         expect(route('catalog').loadComponent).toBeDefined();
         expect(route('catalog').canMatch).toEqual(route('dashboard').canMatch);
         expect(route('catalog').canActivate).toEqual(route('dashboard').canActivate);
+    });
+
+    it('QA-022 loads the two pages of the catalogue apart and checks the sign-in of both alike', async () => {
+        const route = (path: string) => routes.find((candidate) => candidate.path === path)!;
+        const list = route('catalog');
+        const one = route('catalog/:id');
+
+        expect(one.component).toBeUndefined();
+        expect(one.canMatch).toEqual(list.canMatch);
+        expect(one.canActivate).toEqual(list.canActivate);
+        expect(one.data).toBeUndefined();
+        expect(await one.loadComponent!()).not.toBe(await list.loadComponent!());
+    });
+
+    it.each([ADMIN, LIBRARIAN, READER])('QA-022 opens the page of a book directly to $role', async (user) => {
+        me = user;
+
+        expect(await open('/catalog/7', validToken())).toBe('/catalog/7');
+
+        expect(page().querySelector('app-book h1')!.textContent!.trim()).toBe('Libro 7');
+        expect(page().querySelector('app-book .book__back')!.getAttribute('href')).toBe('/catalog');
     });
 
     it.each([ADMIN, LIBRARIAN])('QA-042 opens the dashboard and the other pages to $role', async (user) => {

@@ -69,10 +69,11 @@
       "AVAILABILITY": "Availability",
       "AVAILABILITY_ALL": "All",
       "AVAILABILITY_FREE": "With free copies",
-      "AVAILABILITY_NONE": "All on loan",
+      "AVAILABILITY_NONE": "No free copies",
       "CLEAR": "Clear",
       "LOADING": "Loading the catalog",
       "EMPTY": "No books match these filters",
+      "NO_BOOKS": "The catalog is still empty",
       "ERROR": "The catalog could not be loaded",
       "RETRY": "Try again",
       "COPIES": "{{available}} of {{total}} available",
@@ -83,6 +84,38 @@
         "YEAR": "Year",
         "ISBN": "ISBN",
         "COPIES": "Copies"
+      }
+    },
+    "BOOK": {
+      "BACK": "Back to catalog",
+      "LOADING": "Loading the book",
+      "NOT_FOUND": "Book not found",
+      "ERROR": "The book could not be loaded",
+      "PUBLISHER": "Publisher",
+      "LANGUAGE_LABEL": "Language",
+      "LANGUAGE": {
+        "ES": "Spanish",
+        "EN": "English",
+        "RU": "Russian"
+      },
+      "DESCRIPTION": "Description",
+      "NO_COPIES": "This book has no copies",
+      "COL": {
+        "INVENTORY": "Inventory no.",
+        "STATUS": "Status",
+        "CONDITION": "Condition"
+      },
+      "STATUS": {
+        "AVAILABLE": "Available",
+        "BORROWED": "On loan",
+        "RESERVED": "Reserved",
+        "REPAIR": "In repair",
+        "WRITTEN_OFF": "Written off"
+      },
+      "CONDITION": {
+        "GOOD": "Good",
+        "SATISFACTORY": "Fair",
+        "DAMAGED": "Damaged"
       }
     },
     "NOT_FOUND": {

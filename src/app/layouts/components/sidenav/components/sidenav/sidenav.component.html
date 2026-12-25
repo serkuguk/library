@@ -58,7 +58,7 @@
                  [fragment]="data.fragment"
                  routerLinkActive="active"
                  ariaCurrentWhenActive="page"
-                 [routerLinkActiveOptions]="activeOptions()"
+                 [routerLinkActiveOptions]="data.withSubpages ? subpageOptions() : activeOptions()"
                  [attr.aria-label]="isExpanded() ? null : ('SIDENAV.' + data.label | translate)"
                  [pTooltip]="'SIDENAV.' + data.label | translate"
                  tooltipPosition="right"

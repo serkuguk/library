@@ -82,7 +82,6 @@ describe('authInterceptor', () => {
   it.each([
     `${api}/auth/login`,
     './i18n/sp.json',
-    'assets/demo/books.json',
     'assets/img/banner.svg',
     'http://other.test/api/v1/books',
     'http://api.test/api/v10/books',

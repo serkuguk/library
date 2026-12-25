@@ -69,10 +69,11 @@
       "AVAILABILITY": "Disponibilidad",
       "AVAILABILITY_ALL": "Todos",
       "AVAILABILITY_FREE": "Con ejemplares libres",
-      "AVAILABILITY_NONE": "Todos prestados",
+      "AVAILABILITY_NONE": "Sin ejemplares libres",
       "CLEAR": "Limpiar",
       "LOADING": "Cargando el catálogo",
       "EMPTY": "No hay libros con estos filtros",
+      "NO_BOOKS": "El catálogo todavía está vacío",
       "ERROR": "No se pudo cargar el catálogo",
       "RETRY": "Reintentar",
       "COPIES": "{{available}} de {{total}} disponibles",
@@ -83,6 +84,38 @@
         "YEAR": "Año",
         "ISBN": "ISBN",
         "COPIES": "Ejemplares"
+      }
+    },
+    "BOOK": {
+      "BACK": "Volver al catálogo",
+      "LOADING": "Cargando el libro",
+      "NOT_FOUND": "Libro no encontrado",
+      "ERROR": "No se pudo cargar el libro",
+      "PUBLISHER": "Editorial",
+      "LANGUAGE_LABEL": "Idioma",
+      "LANGUAGE": {
+        "ES": "Español",
+        "EN": "Inglés",
+        "RU": "Ruso"
+      },
+      "DESCRIPTION": "Descripción",
+      "NO_COPIES": "Este libro no tiene ejemplares",
+      "COL": {
+        "INVENTORY": "N.º de inventario",
+        "STATUS": "Estado",
+        "CONDITION": "Conservación"
+      },
+      "STATUS": {
+        "AVAILABLE": "Disponible",
+        "BORROWED": "Prestado",
+        "RESERVED": "Reservado",
+        "REPAIR": "En reparación",
+        "WRITTEN_OFF": "Dado de baja"
+      },
+      "CONDITION": {
+        "GOOD": "Bueno",
+        "SATISFACTORY": "Aceptable",
+        "DAMAGED": "Dañado"
       }
     },
     "NOT_FOUND": {

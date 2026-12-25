@@ -14,9 +14,10 @@ import {ActivatedRoute, NavigationSkipped, Router} from '@angular/router';
 import {TranslatePipe} from '@ngx-translate/core';
 import {filter} from 'rxjs/operators';
 
+import {CategoryId} from '@shared/models/book-category';
 import {BookCardComponent} from './components/book-card/book-card.component';
 import {HeroBannerComponent} from './components/hero-banner/hero-banner.component';
-import {CategoryId, LANDING_BOOKS, LANDING_CATEGORIES} from './landing.mock';
+import {LANDING_BOOKS, LANDING_CATEGORIES} from './landing.mock';
 
 @Component({
     selector: 'app-landing',

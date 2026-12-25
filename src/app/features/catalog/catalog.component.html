@@ -2,11 +2,20 @@
 
   <header>
     <h1 class="catalog__title">{{ 'PAGES.CATALOG.TITLE' | translate }}</h1>
-    <p class="catalog__count" role="status">
+
+    <!-- stays while the next answer is on its way -->
+    <p class="catalog__count" aria-hidden="true">
+      @if (answer(); as shown) {
+        {{ 'PAGES.CATALOG.FOUND' | translate: {count: shown.list.total} }}
+      }
+    </p>
+
+    <!-- every request takes the count away, so that each answer is announced, also with the same number -->
+    <p class="sr-only" role="status">
       @if (books.isLoading()) {
-        <span class="sr-only">{{ 'PAGES.CATALOG.LOADING' | translate }}</span>
-      } @else if (!books.error()) {
-        {{ 'PAGES.CATALOG.FOUND' | translate: {count: found().length} }}
+        {{ 'PAGES.CATALOG.LOADING' | translate }}
+      } @else if (answer(); as shown) {
+        {{ 'PAGES.CATALOG.FOUND' | translate: {count: shown.list.total} }}
       }
     </p>
   </header>
@@ -52,50 +61,92 @@
     </button>
   </div>
 
-  @if (books.isLoading()) {
+  <!-- a retry keeps the error until its answer comes -->
+  @if (books.error() && !books.isLoading()) {
+
+    <div class="catalog__panel catalog__message" role="alert">
+      <p>{{ 'PAGES.CATALOG.ERROR' | translate }}</p>
+      <app-button [label]="'PAGES.CATALOG.RETRY' | translate" (click)="retry()"></app-button>
+    </div>
+
+  } @else if (answer(); as shown) {
+
+    @if (!shown.list.items.length) {
+
+      <div class="catalog__panel catalog__message">
+        <p>{{ (shown.filtered ? 'PAGES.CATALOG.EMPTY' : 'PAGES.CATALOG.NO_BOOKS') | translate }}</p>
+
+        @if (shown.filtered) {
+          <app-button [label]="'PAGES.CATALOG.CLEAR' | translate" (click)="clear()"></app-button>
+        }
+      </div>
+
+    } @else {
+
+      <div class="catalog__panel">
+        <div class="catalog__scroll">
+          <table
+              class="catalog__table"
+              [class.catalog__table--stale]="books.isLoading()"
+              [attr.aria-busy]="books.isLoading()">
+            <caption class="sr-only">{{ 'PAGES.CATALOG.TITLE' | translate }}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{{ 'PAGES.CATALOG.COL.BOOK' | translate }}</th>
+                <th scope="col" [hidden]="!columns().category">{{ 'PAGES.CATALOG.COL.CATEGORY' | translate }}</th>
+                <th scope="col" [hidden]="!columns().year">{{ 'PAGES.CATALOG.COL.YEAR' | translate }}</th>
+                <th scope="col" [hidden]="!columns().isbn">{{ 'PAGES.CATALOG.COL.ISBN' | translate }}</th>
+                <th scope="col">{{ 'PAGES.CATALOG.COL.COPIES' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (book of rows(); track book.id) {
+                <tr>
+                  <td>
+                    <a class="catalog__book" [routerLink]="['/catalog', book.id]" [queryParams]="bookParams()">{{ book.title }}</a>
+                    <span class="catalog__author">{{ book.author }}</span>
+                  </td>
+                  <td [hidden]="!columns().category">{{ book.categoryName }}</td>
+                  <td [hidden]="!columns().year">{{ book.year }}</td>
+                  <td [hidden]="!columns().isbn">
+                    <span class="catalog__isbn">{{ book.isbn }}</span>
+                  </td>
+                  <td>
+                    <span class="catalog__copies" [class.catalog__copies--none]="!book.availableCopies">
+                      {{ (phone() ? 'PAGES.CATALOG.COPIES_SHORT' : 'PAGES.CATALOG.COPIES')
+                          | translate: {available: book.availableCopies, total: book.totalCopies} }}
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (shown.list.total > pageSize) {
+
+          <!-- a new one for every search or filter: its own page must not outlive the list it turned -->
+          @for (search of [shown.search]; track search) {
+            <app-pagination
+                [first]="(markedPage() - 1) * pageSize"
+                [rows]="pageSize"
+                [totalRecords]="shown.list.total"
+                (pageChange)="choosePage($event)"
+            ></app-pagination>
+          }
+
+        }
+      </div>
+
+    }
+
+  } @else {
+
     <div class="catalog__panel catalog__skeleton" aria-hidden="true">
       @for (bar of bars; track bar) {
         <span class="catalog__bar"></span>
       }
     </div>
-  } @else if (books.error()) {
-    <div class="catalog__panel catalog__message" role="alert">
-      <p>{{ 'PAGES.CATALOG.ERROR' | translate }}</p>
-      <app-button [label]="'PAGES.CATALOG.RETRY' | translate" (click)="retry()"></app-button>
-    </div>
-  } @else if (!found().length) {
-    <div class="catalog__panel catalog__message">
-      <p>{{ 'PAGES.CATALOG.EMPTY' | translate }}</p>
-      <app-button [label]="'PAGES.CATALOG.CLEAR' | translate" (click)="clear()"></app-button>
-    </div>
-  } @else {
-
-    @for (instance of [table()]; track instance.key) {
-      <app-table
-          class="catalog__panel"
-          [dataSource]="rows()"
-          [dataSourceColumns]="columns()"
-          [showRowActions]="false"
-          [paginator]="rows().length > 10">
-        <ng-template #customCellTemplate let-book let-col="col">
-          @switch (col.field) {
-            @case ('title') {
-              <span class="catalog__book">{{ book.title }}</span>
-              <span class="catalog__author">{{ book.author }}</span>
-            }
-            @case ('isbn') {
-              <span class="catalog__isbn">{{ book.isbn }}</span>
-            }
-            @case ('available') {
-              <span class="catalog__copies" [class.catalog__copies--none]="!book.available">
-                {{ (phone() ? 'PAGES.CATALOG.COPIES_SHORT' : 'PAGES.CATALOG.COPIES')
-                    | translate: {available: book.available, total: book.copies} }}
-              </span>
-            }
-          }
-        </ng-template>
-      </app-table>
-    }
 
   }
 

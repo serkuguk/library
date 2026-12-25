@@ -1,6 +1,6 @@
-/** Demo data of the start page. Titles and authors are data and are not translated. */
+import {CATEGORY_IDS, CategoryId} from '@shared/models/book-category';
 
-export type CategoryId = 'NOVEL' | 'CLASSICS' | 'FANTASY' | 'POETRY' | 'SCIENCE' | 'CHILDREN' | 'HISTORY';
+/** Demo data of the start page. Titles and authors are data and are not translated. */
 
 export interface LandingCategory {
     id: CategoryId;
@@ -17,15 +17,17 @@ export interface LandingBook {
     cover: 1 | 2 | 3 | 4 | 5 | 6;
 }
 
-export const LANDING_CATEGORIES: LandingCategory[] = [
-    {id: 'NOVEL', icon: 'book'},
-    {id: 'CLASSICS', icon: 'building-columns'},
-    {id: 'FANTASY', icon: 'sparkles'},
-    {id: 'POETRY', icon: 'pencil'},
-    {id: 'SCIENCE', icon: 'lightbulb'},
-    {id: 'CHILDREN', icon: 'face-smile'},
-    {id: 'HISTORY', icon: 'hourglass'},
-];
+const CATEGORY_ICONS: Record<CategoryId, string> = {
+    NOVEL: 'book',
+    CLASSICS: 'building-columns',
+    FANTASY: 'sparkles',
+    POETRY: 'pencil',
+    SCIENCE: 'lightbulb',
+    CHILDREN: 'face-smile',
+    HISTORY: 'hourglass',
+};
+
+export const LANDING_CATEGORIES: LandingCategory[] = CATEGORY_IDS.map((id) => ({id, icon: CATEGORY_ICONS[id]}));
 
 export const LANDING_BOOKS: LandingBook[] = [
     {title: 'Cien años de soledad', author: 'Gabriel García Márquez', category: 'NOVEL', available: true, cover: 1},
