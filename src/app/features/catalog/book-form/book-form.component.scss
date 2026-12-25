@@ -1,0 +1,85 @@
+// one column of 40rem beside the padding
+.book-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  max-width: 43rem;
+  padding: 1.5rem;
+
+  &__back--off {
+    color: var(--color-text-faint);
+  }
+
+  &__title {
+    font-size: 2rem;
+  }
+
+  &__form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  &__row {
+    display: grid;
+    grid-template-columns: 3fr 2fr 3fr;
+    align-items: start;
+    gap: 0.5rem 1rem;
+
+    > * {
+      min-width: 0;
+    }
+
+    &--copies {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  &__hint {
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
+  }
+
+  &__message {
+    overflow-wrap: anywhere;
+    color: var(--color-danger);
+
+  }
+
+  // a name and its value stand together and apart from the next pair, as on the card of the book
+  &__changes {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+    padding: 1rem 1.25rem;
+    color: var(--color-text-primary);
+
+    dt {
+      font-size: 0.875rem;
+      color: var(--color-text-muted);
+    }
+
+    dd {
+      white-space: pre-line;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.75rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .book-form {
+    padding: 1rem;
+
+    &__row {
+      grid-template-columns: 1fr;
+    }
+  }
+}

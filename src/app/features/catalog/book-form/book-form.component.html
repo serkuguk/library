@@ -1,0 +1,253 @@
+<div class="book-form">
+
+  <!-- while the form is sending it leads nowhere, as "cancel" does: the outcome must not be missed -->
+  <a #backLink
+     class="book__back"
+     [class.book-form__back--off]="sending()"
+     [routerLink]="sending() ? null : backPath()"
+     [queryParams]="listParams()"
+     [attr.role]="sending() ? 'link' : null"
+     [attr.aria-disabled]="sending() ? 'true' : null">
+    <i class="pi pi-angle-left" aria-hidden="true"></i>
+    <span class="book__back-text">
+      {{ (backPath().length > 1 ? 'PAGES.BOOK_FORM.BACK_BOOK' : 'PAGES.BOOK.BACK') | translate }}
+    </span>
+  </a>
+
+  <!-- the region stays, so that what comes into it is announced -->
+  <p class="sr-only" role="status">
+    @if (notFound()) {
+      {{ 'PAGES.BOOK.NOT_FOUND' | translate }}
+    } @else if (book.isLoading()) {
+      {{ 'PAGES.BOOK.LOADING' | translate }}
+    }
+  </p>
+
+  @if (notFound()) {
+
+    <div class="catalog__panel catalog__message">
+      <h1>{{ 'PAGES.BOOK.NOT_FOUND' | translate }}</h1>
+    </div>
+
+  } @else if (loadFailed()) {
+
+    <div class="catalog__panel catalog__message" role="alert">
+      <p>{{ 'PAGES.BOOK.ERROR' | translate }}</p>
+      <app-button [label]="'PAGES.CATALOG.RETRY' | translate" (click)="retry()"></app-button>
+    </div>
+
+  } @else if (ready()) {
+
+    <h1 class="book-form__title">
+      {{ (editing ? 'PAGES.BOOK_FORM.EDIT_TITLE' : 'PAGES.BOOK_FORM.NEW_TITLE') | translate }}
+    </h1>
+
+    <form class="book-form__form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+
+      <app-form-field #titleField
+                      data-field="title"
+                      [showLabel]="true"
+                      [isInline]="false"
+                      [required]="true"
+                      [label]="'PAGES.BOOK_FORM.TITLE_LABEL' | translate"
+                      [field]="form.controls.title"
+                      [errorMessages]="{
+                        required: 'ERRORS.FIELD_REQUIRED' | translate,
+                        maxlength: 'PAGES.BOOK_FORM.ERROR.TOO_LONG' | translate: {max: 300}
+                      }">
+        <app-basic-input formControlName="title"
+                         [floatLabel]="false"
+                         placeholder=""
+                         autocomplete="off"
+                         [attr.data-error-reserve]="titleField.errorMessage"></app-basic-input>
+      </app-form-field>
+
+      <app-form-field #authorField
+                      data-field="author"
+                      [showLabel]="true"
+                      [isInline]="false"
+                      [required]="true"
+                      [label]="'PAGES.BOOK_FORM.AUTHOR_LABEL' | translate"
+                      [field]="form.controls.author"
+                      [errorMessages]="{
+                        required: 'ERRORS.FIELD_REQUIRED' | translate,
+                        maxlength: 'PAGES.BOOK_FORM.ERROR.TOO_LONG' | translate: {max: 300}
+                      }">
+        <app-basic-input formControlName="author"
+                         [floatLabel]="false"
+                         placeholder=""
+                         autocomplete="off"
+                         [attr.data-error-reserve]="authorField.errorMessage"></app-basic-input>
+      </app-form-field>
+
+      <div class="book-form__row">
+        <app-form-field data-field="category"
+                        [showLabel]="true"
+                        [isInline]="false"
+                        [label]="'PAGES.CATALOG.COL.CATEGORY' | translate"
+                        [field]="form.controls.category">
+          <app-basic-select formControlName="category"
+                            optionLabel="label"
+                            optionValue="id"
+                            placeholder=""
+                            [items]="categoryOptions()"></app-basic-select>
+        </app-form-field>
+
+        <app-form-field #yearField
+                        data-field="year"
+                        [showLabel]="true"
+                        [isInline]="false"
+                        [label]="'PAGES.CATALOG.COL.YEAR' | translate"
+                        [field]="form.controls.year"
+                        [errorMessages]="{year: 'PAGES.BOOK_FORM.ERROR.YEAR' | translate: {max: maxYear}}">
+          <app-basic-input formControlName="year"
+                           [floatLabel]="false"
+                           placeholder=""
+                           autocomplete="off"
+                           [attr.data-error-reserve]="yearField.errorMessage"></app-basic-input>
+        </app-form-field>
+
+        <app-form-field #languageField
+                        data-field="language"
+                        [showLabel]="true"
+                        [isInline]="false"
+                        [required]="true"
+                        [label]="'PAGES.BOOK.LANGUAGE_LABEL' | translate"
+                        [field]="form.controls.language"
+                        [errorMessages]="{required: 'ERRORS.FIELD_REQUIRED' | translate}">
+          <app-basic-select formControlName="language"
+                            optionLabel="label"
+                            optionValue="id"
+                            placeholder=""
+                            [items]="languageOptions()"
+                            [attr.data-error-reserve]="languageField.errorMessage"></app-basic-select>
+        </app-form-field>
+      </div>
+
+      <app-form-field #isbnField
+                      data-field="isbn"
+                      [showLabel]="true"
+                      [isInline]="false"
+                      [label]="'PAGES.CATALOG.COL.ISBN' | translate"
+                      [field]="form.controls.isbn"
+                      [errorMessages]="{
+                        isbn: 'PAGES.BOOK_FORM.ERROR.ISBN' | translate,
+                        taken: 'PAGES.BOOK_FORM.ISBN_TAKEN' | translate
+                      }">
+        <app-basic-input formControlName="isbn"
+                         [floatLabel]="false"
+                         placeholder=""
+                         autocomplete="off"
+                         [spellcheck]="false"
+                         [attr.data-error-reserve]="isbnField.errorMessage"></app-basic-input>
+      </app-form-field>
+
+      <app-form-field #publisherField
+                      data-field="publisher"
+                      [showLabel]="true"
+                      [isInline]="false"
+                      [label]="'PAGES.BOOK.PUBLISHER' | translate"
+                      [field]="form.controls.publisher"
+                      [errorMessages]="{maxlength: 'PAGES.BOOK_FORM.ERROR.TOO_LONG' | translate: {max: 200}}">
+        <app-basic-input formControlName="publisher"
+                         [floatLabel]="false"
+                         placeholder=""
+                         autocomplete="off"
+                         [attr.data-error-reserve]="publisherField.errorMessage"></app-basic-input>
+      </app-form-field>
+
+      <app-form-field #descriptionField
+                      data-field="description"
+                      [showLabel]="true"
+                      [isInline]="false"
+                      [label]="'PAGES.BOOK.DESCRIPTION' | translate"
+                      [field]="form.controls.description"
+                      [errorMessages]="{maxlength: 'PAGES.BOOK_FORM.ERROR.TOO_LONG' | translate: {max: 5000}}">
+        <app-textarea formControlName="description"
+                      [rows]="4"
+                      [maxLength]="5000"
+                      [attr.data-error-reserve]="descriptionField.errorMessage"></app-textarea>
+      </app-form-field>
+
+      @if (!editing) {
+
+        <div class="book-form__row book-form__row--copies">
+          <app-form-field #copiesField
+                          data-field="initialCopies"
+                          [showLabel]="true"
+                          [isInline]="false"
+                          [required]="true"
+                          [label]="'PAGES.BOOK_FORM.INITIAL_COPIES' | translate"
+                          [field]="form.controls.initialCopies"
+                          [errorMessages]="{
+                            required: 'ERRORS.FIELD_REQUIRED' | translate,
+                            copies: 'PAGES.BOOK_FORM.ERROR.COPIES' | translate: {max: maxCopies}
+                          }">
+            <app-basic-input formControlName="initialCopies"
+                             type="number"
+                             [floatLabel]="false"
+                             placeholder=""
+                             [attr.data-error-reserve]="copiesField.errorMessage"></app-basic-input>
+          </app-form-field>
+
+          <app-form-field data-field="condition"
+                          [showLabel]="true"
+                          [isInline]="false"
+                          [label]="'PAGES.BOOK.COL.CONDITION' | translate"
+                          [field]="form.controls.condition">
+            <app-basic-select formControlName="condition"
+                              optionLabel="label"
+                              optionValue="id"
+                              placeholder=""
+                              [items]="conditionOptions()"></app-basic-select>
+          </app-form-field>
+        </div>
+
+        <p class="book-form__hint">{{ 'PAGES.BOOK_FORM.NUMBERS_HINT' | translate }}</p>
+
+      }
+
+      <!-- the region stays and interrupts, so that a refusal is announced as soon as it comes -->
+      <div class="book-form__message" role="alert">
+        @if (message(); as key) {
+          <p>{{ key | translate }}</p>
+        }
+
+        @if (changes().length) {
+
+          <p>{{ 'PAGES.BOOK_FORM.CURRENT' | translate }}</p>
+          <dl class="catalog__panel book-form__changes">
+            @for (change of changes(); track change.label) {
+              <div>
+                <dt>{{ change.label | translate }}</dt>
+                <dd>{{ change.key ? (change.key | translate) : change.text }}</dd>
+              </div>
+            }
+          </dl>
+
+        }
+      </div>
+
+      <div class="book-form__actions">
+        <app-button styleClass="p-button-outlined"
+                    [label]="'BUTTON.CANCEL' | translate"
+                    [disabled]="sending()"
+                    (click)="cancel()"></app-button>
+        <app-button type="submit"
+                    [label]="(editing ? 'BUTTON.SAVE' : 'PAGES.BOOK_FORM.CREATE') | translate"
+                    [loading]="sending()"></app-button>
+      </div>
+
+    </form>
+
+  } @else {
+
+    <div class="catalog__panel catalog__skeleton" aria-hidden="true">
+      @for (bar of bars; track bar) {
+        <span class="catalog__bar"></span>
+      }
+    </div>
+
+  }
+
+</div>

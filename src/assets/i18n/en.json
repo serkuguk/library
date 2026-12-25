@@ -62,6 +62,7 @@
     },
     "CATALOG": {
       "TITLE": "Catalog",
+      "ADD": "Add book",
       "FOUND": "Books found: {{count}}",
       "SEARCH": "Title, author or ISBN",
       "CATEGORY": "Category",
@@ -90,6 +91,7 @@
       "BACK": "Back to catalog",
       "LOADING": "Loading the book",
       "NOT_FOUND": "Book not found",
+      "STALE": "The book could not be refreshed. What it shows may be out of date.",
       "ERROR": "The book could not be loaded",
       "PUBLISHER": "Publisher",
       "LANGUAGE_LABEL": "Language",
@@ -116,6 +118,55 @@
         "GOOD": "Good",
         "SATISFACTORY": "Fair",
         "DAMAGED": "Damaged"
+      },
+      "ACTIONS": "Actions",
+      "ADD_COPY": {
+        "TITLE": "Add copy",
+        "NUMBER_HINT": "The system assigns the inventory number.",
+        "DONE": "Copy added: {{number}}"
+      },
+      "WRITE_OFF": {
+        "ACTION": "Write off",
+        "TITLE": "Write off the copy",
+        "WARNING": "The copy will leave the collection for good. This cannot be undone.",
+        "REASON_LABEL": "Reason",
+        "NOTE_LABEL": "Explanation",
+        "REASON": {
+          "IRREPARABLE": "Irreparable damage",
+          "LOST": "Lost",
+          "WORN": "Wear",
+          "OBSOLETE": "Outdated edition",
+          "OTHER": "Other reason"
+        },
+        "IN_USE": "It is on loan or reserved. Register the return or cancel the reservation first.",
+        "ALREADY": "This copy is already written off.",
+        "GONE": "This copy no longer exists",
+        "DONE": "Copy written off: {{number}}"
+      }
+    },
+    "BOOK_FORM": {
+      "NEW_TITLE": "New book",
+      "EDIT_TITLE": "Edit book",
+      "BACK_BOOK": "Back to the book",
+      "TITLE_LABEL": "Title",
+      "AUTHOR_LABEL": "Author",
+      "NO_CATEGORY": "No category",
+      "INITIAL_COPIES": "Initial copies",
+      "NUMBERS_HINT": "The system assigns the inventory numbers.",
+      "CREATE": "Create book",
+      "CREATED": "Book added to the catalog",
+      "UPDATED": "Changes saved",
+      "ISBN_TAKEN": "There is already a book with this ISBN",
+      "CHANGED": "Someone else has changed this book",
+      "CURRENT": "Now in the catalog:",
+      "EMPTY_VALUE": "(empty)",
+      "NOT_CREATED": "The book “{{title}}” was not added",
+      "NOT_SAVED": "The changes to “{{title}}” were not saved",
+      "ERROR": {
+        "TOO_LONG": "No more than {{max}} characters",
+        "ISBN": "Invalid ISBN: 10 or 13 characters with a correct check digit",
+        "YEAR": "A year from 0 to {{max}}, in digits",
+        "COPIES": "A whole number from 0 to {{max}}"
       }
     },
     "NOT_FOUND": {
@@ -187,7 +238,12 @@
       "SP": "Spanish"
     },
     "LOGIN": "Log in",
-    "RETRY": "Try again"
+    "RETRY": "Try again",
+    "CANCEL": "Cancel",
+    "SAVE": "Save",
+    "ADD": "Add",
+    "EDIT": "Edit",
+    "CLOSE": "Close"
   },
   "FORMS": {
     "FORM_TYPE": {
@@ -211,7 +267,11 @@
     "FIELD_REQUIRED": "This field is required",
     "LOGIN_CREDENTIALS": "Incorrect user or password",
     "SERVER_UNAVAILABLE": "The server is unavailable. Try again later",
-    "OFFLINE": "No connection to the server. You are still signed in."
+    "OFFLINE": "No connection to the server. You are still signed in.",
+    "SAVE_INVALID": "Check the data: the server did not accept it.",
+    "SAVE_FORBIDDEN": "You are not allowed to do this.",
+    "SAVE_NO_ANSWER": "The server is not answering. The change may have been saved: check before trying again.",
+    "SAVE_FAILED": "Could not save. Try again."
   },
   "APP": {
     "NAME": "Library"

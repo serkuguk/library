@@ -62,6 +62,7 @@
     },
     "CATALOG": {
       "TITLE": "Catálogo",
+      "ADD": "Añadir libro",
       "FOUND": "Libros encontrados: {{count}}",
       "SEARCH": "Título, autor o ISBN",
       "CATEGORY": "Categoría",
@@ -90,6 +91,7 @@
       "BACK": "Volver al catálogo",
       "LOADING": "Cargando el libro",
       "NOT_FOUND": "Libro no encontrado",
+      "STALE": "No se ha podido actualizar el libro. Los datos pueden estar anticuados.",
       "ERROR": "No se pudo cargar el libro",
       "PUBLISHER": "Editorial",
       "LANGUAGE_LABEL": "Idioma",
@@ -116,6 +118,55 @@
         "GOOD": "Bueno",
         "SATISFACTORY": "Aceptable",
         "DAMAGED": "Dañado"
+      },
+      "ACTIONS": "Acciones",
+      "ADD_COPY": {
+        "TITLE": "Añadir ejemplar",
+        "NUMBER_HINT": "El sistema asigna el número de inventario.",
+        "DONE": "Ejemplar añadido: {{number}}"
+      },
+      "WRITE_OFF": {
+        "ACTION": "Dar de baja",
+        "TITLE": "Dar de baja el ejemplar",
+        "WARNING": "El ejemplar saldrá del fondo para siempre. No se puede deshacer.",
+        "REASON_LABEL": "Motivo",
+        "NOTE_LABEL": "Explicación",
+        "REASON": {
+          "IRREPARABLE": "Daño irreparable",
+          "LOST": "Extraviado",
+          "WORN": "Desgaste",
+          "OBSOLETE": "Edición obsoleta",
+          "OTHER": "Otro motivo"
+        },
+        "IN_USE": "Está prestado o reservado. Registra antes la devolución o anula la reserva.",
+        "ALREADY": "Este ejemplar ya está dado de baja.",
+        "GONE": "Este ejemplar ya no existe",
+        "DONE": "Ejemplar dado de baja: {{number}}"
+      }
+    },
+    "BOOK_FORM": {
+      "NEW_TITLE": "Nuevo libro",
+      "EDIT_TITLE": "Editar libro",
+      "BACK_BOOK": "Volver al libro",
+      "TITLE_LABEL": "Título",
+      "AUTHOR_LABEL": "Autor",
+      "NO_CATEGORY": "Sin categoría",
+      "INITIAL_COPIES": "Ejemplares iniciales",
+      "NUMBERS_HINT": "El sistema asigna los números de inventario.",
+      "CREATE": "Crear libro",
+      "CREATED": "Libro añadido al catálogo",
+      "UPDATED": "Cambios guardados",
+      "ISBN_TAKEN": "Ya existe un libro con este ISBN",
+      "CHANGED": "Otra persona ha cambiado este libro",
+      "CURRENT": "Ahora en el catálogo:",
+      "EMPTY_VALUE": "(vacío)",
+      "NOT_CREATED": "No se ha añadido el libro «{{title}}»",
+      "NOT_SAVED": "No se han guardado los cambios de «{{title}}»",
+      "ERROR": {
+        "TOO_LONG": "Como máximo {{max}} caracteres",
+        "ISBN": "ISBN no válido: 10 o 13 cifras con su dígito de control",
+        "YEAR": "Un año de 0 a {{max}}, en cifras",
+        "COPIES": "Un número entero de 0 a {{max}}"
       }
     },
     "NOT_FOUND": {
@@ -187,7 +238,12 @@
       "SP": "Español"
     },
     "LOGIN": "Entrar",
-    "RETRY": "Reintentar"
+    "RETRY": "Reintentar",
+    "CANCEL": "Cancelar",
+    "SAVE": "Guardar",
+    "ADD": "Añadir",
+    "EDIT": "Editar",
+    "CLOSE": "Cerrar"
   },
   "FORMS": {
     "FORM_TYPE": {
@@ -211,7 +267,11 @@
     "FIELD_REQUIRED": "Este campo es obligatorio",
     "LOGIN_CREDENTIALS": "Usuario o contraseña incorrectos",
     "SERVER_UNAVAILABLE": "El servidor no está disponible. Inténtalo más tarde",
-    "OFFLINE": "Sin conexión con el servidor. Tu sesión sigue abierta."
+    "OFFLINE": "Sin conexión con el servidor. Tu sesión sigue abierta.",
+    "SAVE_INVALID": "Revisa los datos: el servidor no los ha aceptado.",
+    "SAVE_FORBIDDEN": "No tienes permiso para esta acción.",
+    "SAVE_NO_ANSWER": "El servidor no responde. Puede que el cambio se haya guardado: compruébalo antes de repetir.",
+    "SAVE_FAILED": "No se ha podido guardar. Inténtalo de nuevo."
   },
   "APP": {
     "NAME": "Biblioteca"

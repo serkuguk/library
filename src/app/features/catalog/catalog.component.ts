@@ -21,6 +21,7 @@ import {map} from 'rxjs/operators';
 import {BasicInputComponent, BasicSelectComponent, ButtonComponent, PaginationComponent} from 'springest';
 
 import {CATEGORY_IDS, CategoryId, categoryKey} from '@shared/models/book-category';
+import {isStaff} from './catalog.access';
 import {Availability, BookQuery, BookSummary, booksResource, PAGE_SIZE, PageResponse} from './catalog.api';
 import {FROM_HEADER_SEARCH} from './catalog.navigation';
 
@@ -126,6 +127,8 @@ export class CatalogComponent {
             list === undefined ? previous?.value ?? null : list && {list, ...asked},
     });
 
+    /** Only they are offered to add a book. */
+    protected readonly staff = isStaff();
     protected readonly pageSize = PAGE_SIZE;
     /**
      * The page the pages bar marks: the asked one while it is on its way, then the one of the rows.

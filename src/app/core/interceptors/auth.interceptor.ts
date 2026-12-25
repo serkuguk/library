@@ -1,9 +1,10 @@
 import {inject} from '@angular/core'
-import {HttpErrorResponse, HttpHandlerFn, HttpInterceptorFn, HttpRequest} from '@angular/common/http'
+import {HttpErrorResponse, HttpHandlerFn, HttpInterceptorFn, HttpRequest, HttpResponse} from '@angular/common/http'
 import {Router} from '@angular/router';
 import {Store} from '@ngrx/store';
-import {catchError, throwError} from "rxjs";
-import {endSession} from '@core/auth/session';
+import {catchError, tap, throwError} from "rxjs";
+import {checkSession, endSession} from '@core/auth/session';
+import {getStatus} from '@core/auth/store/user.selectors';
 import {EnvironmentInterface} from '@core/interfaces/environment.interface';
 import {ENV} from '@core/tokens/environment.token';
 import {AuthTokenStorageService} from '../services/auth-token-storage.service';
@@ -27,6 +28,14 @@ export const authInterceptor: HttpInterceptorFn = (req: HttpRequest<unknown>, ne
     const router = inject(Router);
 
     return next(req.clone({setHeaders: {Authorization: `Bearer ${token}`}})).pipe(
+      tap((event) => {
+        // the API has answered, so the session that could not be checked is asked about again;
+        // not after `me` itself, which is that question
+        if (event instanceof HttpResponse && req.url !== `${api}/auth/me`
+          && store.selectSignal(getStatus)() === 'unavailable' && !checkSession(store, storage)) {
+          void router.navigate(['/login']);
+        }
+      }),
       catchError((error: HttpErrorResponse) => {
         // a refused token that is no longer the current one says nothing about the current session
         if (error.status === 401 && storage.getToken('access_token') === token) {

@@ -1,7 +1,16 @@
 <div #frame class="catalog">
 
-  <header>
+  <header class="catalog__header">
     <h1 class="catalog__title">{{ 'PAGES.CATALOG.TITLE' | translate }}</h1>
+
+    @if (staff()) {
+
+      <a class="pill-link" routerLink="/catalog/new" [queryParams]="bookParams()">
+        <i class="pi pi-plus" aria-hidden="true"></i>
+        {{ 'PAGES.CATALOG.ADD' | translate }}
+      </a>
+
+    }
 
     <!-- stays while the next answer is on its way -->
     <p class="catalog__count" aria-hidden="true">

@@ -1,0 +1,29 @@
+// The look that the two windows of the copies share.
+
+.write-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  overflow-wrap: anywhere;
+
+  &__book {
+    font-weight: 600;
+  }
+
+  &__hint {
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
+  }
+
+  &__message {
+    color: var(--color-danger);
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.75rem;
+  }
+}

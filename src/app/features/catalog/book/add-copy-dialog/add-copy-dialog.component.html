@@ -1,0 +1,43 @@
+<app-dialog [visible]="visible()"
+            (visibleChange)="$event || close()"
+            [header]="'PAGES.BOOK.ADD_COPY.TITLE' | translate"
+            [closeAriaLabel]="'BUTTON.CLOSE' | translate"
+            [closable]="!sending()"
+            [closeOnEscape]="!sending()">
+
+  <form class="write-dialog" [formGroup]="form">
+    <p class="write-dialog__book">{{ book().title }}</p>
+
+    <app-form-field [showLabel]="true"
+                    [isInline]="false"
+                    [label]="'PAGES.BOOK.COL.CONDITION' | translate"
+                    [field]="form.controls.condition">
+      <app-basic-select formControlName="condition"
+                        optionLabel="label"
+                        optionValue="id"
+                        placeholder=""
+                        [items]="conditionOptions()"></app-basic-select>
+    </app-form-field>
+
+    <p class="write-dialog__hint">{{ 'PAGES.BOOK.ADD_COPY.NUMBER_HINT' | translate }}</p>
+
+    <!-- the region stays and interrupts, so that a refusal is announced as soon as it comes -->
+    <div class="write-dialog__message" role="alert">
+      @if (message(); as key) {
+        <p>{{ key | translate }}</p>
+      }
+    </div>
+  </form>
+
+  <div class="write-dialog__actions" dialogActions>
+    <app-button data-action="cancel"
+                styleClass="p-button-outlined"
+                [label]="'BUTTON.CANCEL' | translate"
+                [disabled]="sending()"
+                (click)="close()"></app-button>
+    <app-button data-action="save"
+                [label]="'BUTTON.ADD' | translate"
+                [loading]="sending()"
+                (click)="save()"></app-button>
+  </div>
+</app-dialog>

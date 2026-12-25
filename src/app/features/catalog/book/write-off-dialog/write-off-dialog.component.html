@@ -1,0 +1,72 @@
+<app-dialog [visible]="visible()"
+            (visibleChange)="$event || close()"
+            [header]="'PAGES.BOOK.WRITE_OFF.TITLE' | translate"
+            [closeAriaLabel]="'BUTTON.CLOSE' | translate"
+            [closable]="!sending()"
+            [closeOnEscape]="!sending()">
+
+  <form class="write-dialog" [formGroup]="form">
+    <div>
+      <p class="write-dialog__book">{{ book().title }}</p>
+      <p class="write-off__number">{{ copy()?.inventoryNumber }}</p>
+    </div>
+
+    <p class="write-off__warning">{{ 'PAGES.BOOK.WRITE_OFF.WARNING' | translate }}</p>
+
+    <app-form-field #reasonField
+                    data-field="reason"
+                    [showLabel]="true"
+                    [isInline]="false"
+                    [required]="true"
+                    [label]="'PAGES.BOOK.WRITE_OFF.REASON_LABEL' | translate"
+                    [field]="form.controls.reason"
+                    [errorMessages]="{required: 'ERRORS.FIELD_REQUIRED' | translate}">
+      <app-segmented-control formControlName="reason"
+                             variant="cards"
+                             [items]="reasonOptions()"
+                             [attr.data-error-reserve]="reasonField.errorMessage"></app-segmented-control>
+    </app-form-field>
+
+    <app-form-field #noteField
+                    data-field="note"
+                    [showLabel]="true"
+                    [isInline]="false"
+                    [required]="noteRequired()"
+                    [label]="'PAGES.BOOK.WRITE_OFF.NOTE_LABEL' | translate"
+                    [field]="form.controls.note"
+                    [errorMessages]="{
+                      required: 'ERRORS.FIELD_REQUIRED' | translate,
+                      maxlength: 'PAGES.BOOK_FORM.ERROR.TOO_LONG' | translate: {max: maxNote}
+                    }">
+      <app-textarea formControlName="note"
+                    [rows]="3"
+                    [maxLength]="maxNote"
+                    [attr.data-error-reserve]="noteField.errorMessage"></app-textarea>
+    </app-form-field>
+
+    <!-- the region stays and interrupts, so that a refusal is announced as soon as it comes -->
+    <div class="write-dialog__message" role="alert">
+      @if (message(); as key) {
+        <p>{{ key | translate }}</p>
+      }
+    </div>
+  </form>
+
+  <div class="write-dialog__actions" dialogActions>
+    <app-button data-action="cancel"
+                styleClass="p-button-outlined"
+                [label]="(refused() ? 'BUTTON.CLOSE' : 'BUTTON.CANCEL') | translate"
+                [disabled]="sending()"
+                (click)="close()"></app-button>
+
+    @if (!refused()) {
+
+      <app-button class="button-danger"
+                  data-action="save"
+                  [label]="'PAGES.BOOK.WRITE_OFF.ACTION' | translate"
+                  [loading]="sending()"
+                  (click)="save()"></app-button>
+
+    }
+  </div>
+</app-dialog>

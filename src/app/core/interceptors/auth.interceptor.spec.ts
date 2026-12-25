@@ -6,12 +6,13 @@ import {JwtHelperService} from '@auth0/angular-jwt';
 import {provideState, provideStore, Store} from '@ngrx/store';
 import {firstValueFrom} from 'rxjs';
 
-import {loginSuccess, sessionEnded} from '@core/auth/store/user.actions';
+import {init, initUnavailable, loginSuccess, sessionEnded} from '@core/auth/store/user.actions';
 import {loginFeature} from '@core/auth/store/user.reducer';
 import {getUserState} from '@core/auth/store/user.selectors';
 import {EnvironmentInterface} from '@core/interfaces/environment.interface';
 import {AuthTokenStorageService} from '@core/services/auth-token-storage.service';
 import {ENV} from '@core/tokens/environment.token';
+import {expiredToken, validToken} from '../../testing/token';
 import {LIBRARIAN, READER} from '../../testing/users';
 import {authInterceptor} from './auth.interceptor';
 
@@ -29,6 +30,7 @@ describe('authInterceptor', () => {
   let navigate: jest.SpyInstance;
   let errors: HttpErrorResponse[];
   let ended: number;
+  let asked: number;
 
   const get = (url: string) => http.get(url).subscribe({error: (error: HttpErrorResponse) => errors.push(error)});
   const state = () => firstValueFrom(store.select(getUserState));
@@ -37,6 +39,7 @@ describe('authInterceptor', () => {
     localStorage.clear();
     errors = [];
     ended = 0;
+    asked = 0;
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -58,6 +61,7 @@ describe('authInterceptor', () => {
     const dispatch = store.dispatch.bind(store);
     jest.spyOn(store, 'dispatch').mockImplementation(((action: {type: string}) => {
       ended += action.type === sessionEnded.type ? 1 : 0;
+      asked += action.type === init.type ? 1 : 0;
 
       return dispatch(action);
     }) as typeof store.dispatch);
@@ -163,5 +167,68 @@ describe('authInterceptor', () => {
     expect(navigate).not.toHaveBeenCalled();
     // no second try and no renewal of the token
     httpMock.expectNone(() => true);
+  });
+
+  describe('a session nobody could ask the server about', () => {
+    const answer = (url: string) => {
+      get(url);
+      httpMock.expectOne(url).flush({});
+    };
+
+    beforeEach(() => {
+      localStorage.setItem('access_token', validToken());
+      // the state of a page opened while the server did not answer
+      store.dispatch(sessionEnded());
+      store.dispatch(initUnavailable());
+      ended = 0;
+    });
+
+    it('QA-035 is checked once, when the API answers again', async () => {
+      answer(`${api}/books`);
+      answer(`${api}/books/7`);
+
+      expect(asked).toBe(1);
+      expect((await state()).status).toBe('checking');
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('QA-035 is not checked after the answer of `me` itself', async () => {
+      answer(`${api}/auth/me`);
+
+      expect(asked).toBe(0);
+      expect((await state()).status).toBe('unavailable');
+    });
+
+    it.each([403, 500, 0])('QA-035 is not checked after a failed request (%i)', async (status) => {
+      get(`${api}/books`);
+      const request = httpMock.expectOne(`${api}/books`);
+
+      if (status) {
+        request.flush(null, {status, statusText: 'Error'});
+      } else {
+        request.error(new ProgressEvent('error'));
+      }
+
+      expect(asked).toBe(0);
+      expect((await state()).status).toBe('unavailable');
+      httpMock.expectNone(() => true);
+    });
+
+    it('QA-035 ends like the button of the banner does when the token has expired meanwhile', async () => {
+      localStorage.setItem('access_token', expiredToken());
+
+      answer(`${api}/books`);
+
+      expect(ended).toBe(1);
+      expect(asked).toBe(0);
+      expect(navigate).toHaveBeenCalledWith(['/login']);
+    });
+  });
+
+  it('QA-035 asks nothing after an answer while the session is as usual', () => {
+    get(`${api}/books`);
+    httpMock.expectOne(`${api}/books`).flush({});
+
+    expect(asked).toBe(0);
   });
 });

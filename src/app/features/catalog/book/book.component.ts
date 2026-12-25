@@ -1,13 +1,23 @@
-import {ChangeDetectionStrategy, Component, computed, ElementRef, input, viewChild} from '@angular/core';
-import {Params, RouterLink} from '@angular/router';
+import {
+    afterNextRender,
+    ChangeDetectionStrategy,
+    Component,
+    computed,
+    ElementRef,
+    inject,
+    input,
+    linkedSignal,
+    viewChild,
+} from '@angular/core';
+import {Params, Router, RouterLink} from '@angular/router';
 import {TranslatePipe} from '@ngx-translate/core';
 import {ButtonComponent} from 'springest';
 
 import {categoryKey} from '@shared/models/book-category';
-import {BookDetails, bookResource} from '../catalog.api';
-
-/** The languages that are written out; another one is shown as it came. */
-const LANGUAGES = ['ES', 'EN', 'RU'];
+import {isStaff} from '../catalog.access';
+import {BookDetails, bookResource, LANGUAGES} from '../catalog.api';
+import {FROM_BOOK_FORM, toBookNumber} from '../catalog.navigation';
+import {BookCopiesComponent} from './book-copies/book-copies.component';
 
 /** A line of what is known about the book: a text of the book, or a key of a translation. */
 interface Fact {
@@ -16,29 +26,29 @@ interface Fact {
     text?: string | number;
 }
 
-/** The address is written by hand too: anything but a whole number names no book. */
-const toBookNumber = (value: string | undefined): number | undefined => {
-    const number = value && /^\d+$/.test(value) ? Number(value) : NaN;
+/** A text of the book, or nothing when the field holds none: empty, or only spaces. */
+const written = (value: string | null): string | undefined => value?.trim() || undefined;
 
-    return Number.isSafeInteger(number) ? number : undefined;
+const factsOf = ({category, year, isbn, publisher, language}: BookDetails): Fact[] => {
+    const code = written(language);
+
+    return [
+        {label: 'PAGES.CATALOG.COL.CATEGORY', key: category ? categoryKey(category) : undefined},
+        {label: 'PAGES.CATALOG.COL.YEAR', text: year ?? undefined},
+        {label: 'PAGES.CATALOG.COL.ISBN', text: written(isbn)},
+        {label: 'PAGES.BOOK.PUBLISHER', text: written(publisher)},
+        {
+            label: 'PAGES.BOOK.LANGUAGE_LABEL',
+            ...(code && (LANGUAGES as readonly string[]).includes(code)
+                ? {key: `PAGES.BOOK.LANGUAGE.${code}`}
+                : {text: code}),
+        },
+    ].filter((fact) => fact.key || fact.text !== undefined);
 };
-
-const factsOf = ({category, year, isbn, publisher, language}: BookDetails): Fact[] => [
-    {label: 'PAGES.CATALOG.COL.CATEGORY', key: category ? categoryKey(category) : undefined},
-    {label: 'PAGES.CATALOG.COL.YEAR', text: year ?? undefined},
-    {label: 'PAGES.CATALOG.COL.ISBN', text: isbn ?? undefined},
-    {label: 'PAGES.BOOK.PUBLISHER', text: publisher ?? undefined},
-    {
-        label: 'PAGES.BOOK.LANGUAGE_LABEL',
-        ...(language && LANGUAGES.includes(language)
-            ? {key: `PAGES.BOOK.LANGUAGE.${language}`}
-            : {text: language ?? undefined}),
-    },
-].filter((fact) => fact.key || fact.text !== undefined);
 
 @Component({
     selector: 'app-book',
-    imports: [RouterLink, TranslatePipe, ButtonComponent],
+    imports: [RouterLink, TranslatePipe, ButtonComponent, BookCopiesComponent],
     templateUrl: './book.component.html',
     styleUrls: ['../_catalog-shared.scss', './book.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush
@@ -56,7 +66,14 @@ export class BookComponent {
 
     private readonly number = computed(() => toBookNumber(this.id()));
     protected readonly book = bookResource(this.number);
-    protected readonly shown = computed(() => this.book.hasValue() ? this.book.value() : null);
+    /** Only they are offered to change the book and its copies. */
+    protected readonly staff = isStaff();
+    /** The card that was read last: it stays, with its open window, while a reread of it fails. */
+    protected readonly shown = linkedSignal<{number: number | undefined; read: BookDetails | null}, BookDetails | null>({
+        source: () => ({number: this.number(), read: this.book.hasValue() ? this.book.value() : null}),
+        computation: ({number, read}, previous) =>
+            read ?? (previous && previous.source.number === number ? previous.value : null),
+    });
     /** A number the server refuses or does not know: asking again would not help. */
     protected readonly notFound = computed(() =>
         this.number() === undefined || this.book.statusCode() === 400 || this.book.statusCode() === 404);
@@ -74,6 +91,13 @@ export class BookComponent {
 
     /** Grey bars that stand for the page while the book loads. */
     protected readonly bars = [1, 2, 3, 4, 5];
+
+    constructor() {
+        // a saved form is gone together with what had the focus, the way back takes it
+        if (inject(Router).currentNavigation()?.extras.info === FROM_BOOK_FORM) {
+            afterNextRender(() => this.backLink().nativeElement.focus());
+        }
+    }
 
     protected retry(): void {
         this.book.reload();

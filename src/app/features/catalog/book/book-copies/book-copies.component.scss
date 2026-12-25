@@ -1,0 +1,101 @@
+.book__copies {
+  overflow-wrap: anywhere;
+
+  h2 {
+    font-size: 1.5rem;
+  }
+}
+
+.book__copies-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.book__number {
+  white-space: nowrap;
+}
+
+.book__condition {
+  display: block;
+  color: var(--color-text-muted);
+}
+
+.book__write-off {
+  min-height: 2.75rem;
+  padding: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: inherit;
+  color: var(--color-danger);
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
+// the reason of a written-off copy belongs to the row above it
+.book__row:has(+ .book__details) td {
+  border-bottom: none;
+}
+
+.catalog__table .book__details td {
+  padding-top: 0;
+  color: var(--color-text-muted);
+}
+
+.book__note {
+  white-space: pre-line;
+}
+
+.book__status {
+  &--borrowed {
+    color: var(--color-warm);
+    background-color: var(--color-warm-bg);
+  }
+
+  &--reserved {
+    color: var(--color-warning);
+    background-color: var(--color-warning-bg);
+  }
+
+  &--repair {
+    color: var(--color-danger);
+    background-color: var(--color-danger-bg);
+  }
+
+  &--written_off {
+    color: var(--color-text-muted);
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--color-field-border);
+  }
+}
+
+// the columns have to fit a phone without a scroll sideways
+@media (max-width: 768px) {
+  .book__copies {
+    .catalog__table th,
+    .catalog__table td {
+      min-width: 0;
+      padding-inline: 0.5rem;
+      font-size: 0.8125rem;
+      // words stay whole, the number of a copy stays on one line
+      overflow-wrap: normal;
+    }
+
+    .catalog__table th {
+      white-space: normal;
+    }
+
+    // an explanation is typed by hand and may hold a word longer than the screen
+    .catalog__table .book__details td {
+      overflow-wrap: anywhere;
+    }
+
+    .catalog__table .catalog__copies {
+      padding-inline: 0.5rem;
+    }
+  }
+}

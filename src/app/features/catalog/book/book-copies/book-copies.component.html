@@ -1,0 +1,108 @@
+<section class="book__copies">
+  <div class="book__copies-head">
+    <h2 #heading id="book-copies" tabindex="-1">{{ 'PAGES.CATALOG.COL.COPIES' | translate }}</h2>
+
+    @if (staff()) {
+
+      <app-button icon="pi pi-plus"
+                  [label]="'PAGES.BOOK.ADD_COPY.TITLE' | translate"
+                  (click)="addCopy($event)"></app-button>
+
+    }
+  </div>
+
+  @if (!copies().length) {
+
+    <div class="catalog__panel catalog__message">
+      <p>{{ 'PAGES.BOOK.NO_COPIES' | translate }}</p>
+    </div>
+
+  } @else {
+
+    <div class="catalog__panel">
+      <div class="catalog__scroll">
+        <table class="catalog__table" aria-labelledby="book-copies">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'PAGES.BOOK.COL.INVENTORY' | translate }}</th>
+              <th scope="col">{{ 'PAGES.BOOK.COL.STATUS' | translate }}</th>
+
+              @if (!staff() || !phone()) {
+                <th scope="col">{{ 'PAGES.BOOK.COL.CONDITION' | translate }}</th>
+              }
+
+              @if (staff()) {
+                <th scope="col">
+                  <span class="sr-only">{{ 'PAGES.BOOK.ACTIONS' | translate }}</span>
+                </th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (copy of copies(); track copy.inventoryNumber) {
+              <tr class="book__row">
+                <td>
+                  <span class="book__number" [id]="'copy-' + copy.inventoryNumber">{{ copy.inventoryNumber }}</span>
+
+                  <!-- on a phone the column of the buttons takes the place of this one -->
+                  @if (staff() && phone()) {
+                    <span class="book__condition">
+                      {{ 'PAGES.BOOK.CONDITION.' + copy.condition | translate }}
+                    </span>
+                  }
+                </td>
+                <td>
+                  <span class="catalog__copies" [class]="'book__status--' + copy.status.toLowerCase()">
+                    {{ 'PAGES.BOOK.STATUS.' + copy.status | translate }}
+                  </span>
+                </td>
+
+                @if (!staff() || !phone()) {
+                  <td>{{ 'PAGES.BOOK.CONDITION.' + copy.condition | translate }}</td>
+                }
+
+                @if (staff()) {
+                  <td class="book__actions">
+                    @if (copy.canBeWrittenOff) {
+
+                      <button type="button"
+                              class="book__write-off"
+                              [attr.aria-describedby]="'copy-' + copy.inventoryNumber"
+                              (click)="writeOff(copy, $event)">
+                        {{ 'PAGES.BOOK.WRITE_OFF.ACTION' | translate }}
+                      </button>
+
+                    }
+                  </td>
+                }
+              </tr>
+
+              @if (copy.writeOff; as writeOff) {
+
+                <tr class="book__details">
+                  <td></td>
+                  <td [attr.colspan]="staff() && !phone() ? 3 : 2">
+                    <p>{{ 'PAGES.BOOK.WRITE_OFF.REASON.' + writeOff.reason | translate }}, {{ copy.writtenOffOn }}</p>
+
+                    @if (writeOff.note) {
+                      <p class="book__note">{{ writeOff.note }}</p>
+                    }
+                  </td>
+                </tr>
+
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  }
+
+  @if (staff()) {
+
+    <app-add-copy-dialog #addDialog [book]="book()" (changed)="changed.emit()"></app-add-copy-dialog>
+    <app-write-off-dialog #writeOffDialog [book]="book()" (changed)="changed.emit()"></app-write-off-dialog>
+
+  }
+</section>

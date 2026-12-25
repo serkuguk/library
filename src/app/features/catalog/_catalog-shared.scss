@@ -1,4 +1,18 @@
-// The look of the frames, tables and marks that the catalogue and the page of a book share.
+// The look that the pages of the catalogue share: frames, tables, marks and the way back from a book.
+
+.book__back {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  width: fit-content;
+  color: var(--color-accent);
+  // only the words are underlined, not the icon and the room after it
+  text-decoration: none;
+}
+
+.book__back-text {
+  text-decoration: underline;
+}
 
 .catalog__panel {
   min-width: 0;

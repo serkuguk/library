@@ -29,6 +29,7 @@ import {FooterComponent} from "@layouts/components/footer/footer.component";
 import {SidenavComponent} from "@layouts/components/sidenav/components/sidenav/sidenav.component";
 import {filter} from "rxjs/operators";
 import {NavigationEnd, NavigationSkipped, Router, Scroll} from "@angular/router";
+import {ToastComponent} from "springest/toast";
 
 @Component({
     selector: 'app-root',
@@ -38,6 +39,7 @@ import {NavigationEnd, NavigationSkipped, Router, Scroll} from "@angular/router"
         OfflineBannerComponent,
         BodyComponent,
         FooterComponent,
+        ToastComponent,
     ],
     templateUrl: './app.component.html',
     styleUrls: ['./app.component.scss'],

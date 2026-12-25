@@ -20,17 +20,30 @@
       <h1>{{ 'PAGES.BOOK.NOT_FOUND' | translate }}</h1>
     </div>
 
-  } @else if (book.error() && !book.isLoading()) {
-
-    <div class="catalog__panel catalog__message" role="alert">
-      <p>{{ 'PAGES.BOOK.ERROR' | translate }}</p>
-      <app-button [label]="'PAGES.CATALOG.RETRY' | translate" (click)="retry()"></app-button>
-    </div>
-
   } @else if (shown(); as data) {
 
+    @if (book.error() && !book.isLoading()) {
+
+      <div class="catalog__panel catalog__message book__stale" role="alert">
+        <p>{{ 'PAGES.BOOK.STALE' | translate }}</p>
+        <app-button [label]="'PAGES.CATALOG.RETRY' | translate" (click)="retry()"></app-button>
+      </div>
+
+    }
+
     <header class="book__head">
-      <h1 class="book__title">{{ data.title }}</h1>
+      <div class="book__heading">
+        <h1 class="book__title">{{ data.title }}</h1>
+
+        @if (staff()) {
+
+          <a class="pill-link" [routerLink]="['/catalog', data.id, 'edit']" [queryParams]="backParams()">
+            <i class="pi pi-pencil" aria-hidden="true"></i>
+            {{ 'BUTTON.EDIT' | translate }}
+          </a>
+
+        }
+      </div>
       <div class="book__byline">
         <p class="book__author">{{ data.author }}</p>
         <span class="catalog__copies" [class.catalog__copies--none]="!data.availableCopies">
@@ -61,46 +74,14 @@
 
     }
 
-    <section class="book__copies">
-      <h2 id="book-copies">{{ 'PAGES.CATALOG.COL.COPIES' | translate }}</h2>
+    <app-book-copies [book]="data" [staff]="staff()" (changed)="book.reload()"></app-book-copies>
 
-      @if (!data.copies.length) {
+  } @else if (book.error() && !book.isLoading()) {
 
-        <div class="catalog__panel catalog__message">
-          <p>{{ 'PAGES.BOOK.NO_COPIES' | translate }}</p>
-        </div>
-
-      } @else {
-
-        <div class="catalog__panel">
-          <div class="catalog__scroll">
-            <table class="catalog__table" aria-labelledby="book-copies">
-              <thead>
-                <tr>
-                  <th scope="col">{{ 'PAGES.BOOK.COL.INVENTORY' | translate }}</th>
-                  <th scope="col">{{ 'PAGES.BOOK.COL.STATUS' | translate }}</th>
-                  <th scope="col">{{ 'PAGES.BOOK.COL.CONDITION' | translate }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (copy of data.copies; track copy.inventoryNumber) {
-                  <tr>
-                    <td class="book__number">{{ copy.inventoryNumber }}</td>
-                    <td>
-                      <span class="catalog__copies" [class]="'book__status--' + copy.status.toLowerCase()">
-                        {{ 'PAGES.BOOK.STATUS.' + copy.status | translate }}
-                      </span>
-                    </td>
-                    <td>{{ 'PAGES.BOOK.CONDITION.' + copy.condition | translate }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-      }
-    </section>
+    <div class="catalog__panel catalog__message" role="alert">
+      <p>{{ 'PAGES.BOOK.ERROR' | translate }}</p>
+      <app-button [label]="'PAGES.CATALOG.RETRY' | translate" (click)="retry()"></app-button>
+    </div>
 
   } @else {
 

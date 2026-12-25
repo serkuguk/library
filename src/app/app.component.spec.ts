@@ -7,6 +7,7 @@ import {ScannedActionsSubject, Store} from '@ngrx/store';
 import {firstValueFrom} from 'rxjs';
 
 // loaded lazily by the route, compiled here and not inside the time limit of the first test
+import '@pages/catalog/book-form/book-form.component';
 import '@pages/catalog/book/book.component';
 import '@pages/catalog/catalog.component';
 
@@ -292,6 +293,45 @@ describe('AppComponent (the shell with the real configuration)', () => {
         expect(router.url).toBe('/dashboard');
         expectSignedShell();
         expect(one('.user-trigger__name')!.textContent!.trim()).toBe(LIBRARIAN.name);
+    });
+
+    it('QA-035 takes the banner down as soon as another request reaches the server', async () => {
+        me = 500;
+        await start('/', null);
+        localStorage.setItem('access_token', validToken());
+        await go('/catalog');
+        expect(one('.offline-banner')).not.toBeNull();
+        const before = meRequests.length;
+
+        me = LIBRARIAN;
+        http.expectOne(isBooks).flush(bookPage([book(1)]));
+        await settle();
+
+        expect(meRequests).toHaveLength(before + 1);
+        expect(one('.offline-banner')).toBeNull();
+        expectSignedShell();
+    });
+
+    it('QA-027 says that a new book was added, on the page of that book', async () => {
+        await start('/catalog/new', validToken());
+        const type = (field: string, value: string) => {
+            const input = one<HTMLInputElement>(`[data-field="${field}"] input`)!;
+            input.value = value;
+            input.dispatchEvent(new Event('input'));
+        };
+
+        type('title', 'Ficciones');
+        type('author', 'Jorge Luis Borges');
+        await settle();
+        one<HTMLButtonElement>('app-book-form button[type="submit"]')!.click();
+        await settle();
+        http.expectOne(`${environment.server_url}/books`).flush(bookDetails(31), {status: 201, statusText: 'Created'});
+        await settle();
+        http.expectOne(`${environment.server_url}/books/31`).flush(bookDetails(31));
+        await settle();
+
+        expect(router.url).toBe('/catalog/31');
+        expect(one('app-toast')!.textContent).toContain(sp.PAGES.BOOK_FORM.CREATED);
     });
 
     it('ends the session when `me` refuses the token after a reload', async () => {

@@ -12,6 +12,7 @@ import {firstValueFrom} from 'rxjs';
 // The routes load these lazily. Imported here so that they are compiled while the file loads and not
 // inside the time limit of the first test that opens them (a cold Jest cache exceeds 5 s).
 import '@pages/auth/components/login/login.component';
+import '@pages/catalog/book-form/book-form.component';
 import '@pages/catalog/book/book.component';
 import '@pages/catalog/catalog.component';
 import '@pages/home/home.component';
@@ -161,7 +162,7 @@ describe('Routes', () => {
 
     it.each(NO_SESSION)('QA-001 closed addresses lead %s to /login', async (_, token) => {
         for (const url of ['/dashboard', '/catalog', '/catalog?q=borges', '/catalog/7?q=borges', '/readers',
-            '/no-such-page']) {
+            '/catalog/new', '/catalog/7/edit', '/no-such-page']) {
             expect(await open(url, token())).toBe('/login');
             expect(page().querySelector('app-home, .dashboard')).toBeNull();
             expect(page().querySelector('app-login')).not.toBeNull();
@@ -197,6 +198,42 @@ describe('Routes', () => {
 
         expect(page().querySelector('app-book h1')!.textContent!.trim()).toBe('Libro 7');
         expect(page().querySelector('app-book .book__back')!.getAttribute('href')).toBe('/catalog');
+    });
+
+    it('QA-034 lists `catalog/new` before `catalog/:id`, and checks both pages of the form alike', () => {
+        const paths = routes.map((route) => route.path);
+        const route = (path: string) => routes[paths.indexOf(path)];
+
+        expect(paths.indexOf('catalog/new')).toBeLessThan(paths.indexOf('catalog/:id'));
+        for (const path of ['catalog/new', 'catalog/:id/edit']) {
+            expect(route(path).loadComponent).toBeDefined();
+            expect(route(path).canMatch).toEqual(route('catalog').canMatch);
+            expect(route(path).canActivate).toEqual(route('catalog').canActivate);
+            expect(route(path).data).toEqual({roles: [ADMIN.role, LIBRARIAN.role]});
+        }
+    });
+
+    it.each([ADMIN, LIBRARIAN])('QA-034 opens both pages of the form to $role', async (user) => {
+        me = user;
+        const token = validToken();
+
+        expect(await open('/catalog/new', token)).toBe('/catalog/new');
+        expect(page().querySelector('app-book-form h1')!.textContent!.trim()).toBe(sp.PAGES.BOOK_FORM.NEW_TITLE);
+        // "new" is not taken for the number of a book
+        expect(page().querySelector('app-book')).toBeNull();
+
+        expect(await open('/catalog/7/edit', token)).toBe('/catalog/7/edit');
+        expect(page().querySelector('app-book-form h1')!.textContent!.trim()).toBe(sp.PAGES.BOOK_FORM.EDIT_TITLE);
+    });
+
+    it.each([READER, STRANGER])('QA-034 sends $role from both pages of the form to the catalogue', async (user) => {
+        me = user;
+        const token = validToken();
+
+        for (const url of ['/catalog/new', '/catalog/7/edit']) {
+            expect(await open(url, token)).toBe('/catalog');
+            expect(page().querySelector('app-book-form')).toBeNull();
+        }
     });
 
     it.each([ADMIN, LIBRARIAN])('QA-042 opens the dashboard and the other pages to $role', async (user) => {
@@ -364,18 +401,19 @@ describe('Routes', () => {
         expect(page().querySelector('app-home')).not.toBeNull();
         expect(await open('/catalog', token)).toBe('/catalog');
         expect(page().querySelector('app-catalog')).not.toBeNull();
-        // every transition asks again
-        expect(asked).toHaveLength(2);
+        // every transition asks again, and so does the answer of the API the catalogue gets
+        expect(asked).toHaveLength(3);
     });
 
-    it('QA-043 leads /login to the catalogue while `me` is unavailable, asking once', async () => {
+    it('QA-043 leads /login to the catalogue while `me` is unavailable, asking once on the way', async () => {
         me = 500;
 
         expect(await open('/login', validToken())).toBe('/catalog');
 
         expect(page().querySelector('app-catalog')).not.toBeNull();
         expect(page().querySelector('app-login')).toBeNull();
-        expect(asked).toHaveLength(1);
+        // one on the way; the second follows the books, which the API did answer
+        expect(asked).toHaveLength(2);
     });
 
     it('QA-043 does not wait for `me` on /', async () => {

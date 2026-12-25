@@ -33,14 +33,24 @@ describe('HeaderSearchComponent', () => {
     const element = (): HTMLElement => fixture.nativeElement;
     const input = (): HTMLInputElement => element().querySelector('input')!;
 
-    it('is a single springest field with a magnifier on the left, without a label or a placeholder', () => {
+    it('is a single springest field with a magnifier on the left, without a label', () => {
         expect(element().querySelectorAll('app-basic-input input')).toHaveLength(1);
         expect(element().querySelectorAll('input')).toHaveLength(1);
         expect(input().type).toBe('text');
         expect(element().querySelector('.basic-input_icon-left .pi.pi-search')).not.toBeNull();
         expect(element().querySelector('.basic-input_plain')).not.toBeNull();
         expect(element().querySelector('label')).toBeNull();
-        expect(input().getAttribute('placeholder')).toBeNull();
+    });
+
+    it('QA-049 shows as a hint the same word that names the field, in the current language', async () => {
+        const words = () => [input().getAttribute('placeholder'), input().getAttribute('aria-label')];
+
+        expect(words()).toEqual(['Buscar', 'Buscar']);
+
+        translate.use('en');
+        await fixture.whenStable();
+
+        expect(words()).toEqual(['Search', 'Search']);
     });
 
     it('names the field in the current language', async () => {

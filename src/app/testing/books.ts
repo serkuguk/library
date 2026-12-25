@@ -28,6 +28,7 @@ export function bookDetails(id: number, data: Partial<BookDetails> = {}): BookDe
         publisher: 'Editorial de prueba',
         language: 'ES',
         description: 'Una historia de prueba.',
+        version: 0,
         copies: [{inventoryNumber: 'INV-2026-0001', status: 'AVAILABLE', condition: 'GOOD'}],
         ...data,
     };

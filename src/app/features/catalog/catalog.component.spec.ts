@@ -4,13 +4,18 @@ import {Component} from '@angular/core';
 import {TestBed} from '@angular/core/testing';
 import {provideRouter, Router, withComponentInputBinding} from '@angular/router';
 import {RouterTestingHarness} from '@angular/router/testing';
+import {provideState, provideStore, Store} from '@ngrx/store';
 import {provideTranslateService, TranslateService} from '@ngx-translate/core';
 
+import {loginSuccess} from '@core/auth/store/user.actions';
+import {loginFeature} from '@core/auth/store/user.reducer';
+import {User} from '@core/models/backend/user';
 import {ENV} from '@core/tokens/environment.token';
 import {environment} from '../../../environments/environment';
 import en from '../../../assets/i18n/en.json';
 import sp from '../../../assets/i18n/sp.json';
 import {book, bookPage, books} from '../../testing/books';
+import {ADMIN, LIBRARIAN, READER, STRANGER} from '../../testing/users';
 import {BookSummary, PageResponse} from './catalog.api';
 import {CatalogComponent} from './catalog.component';
 import {FROM_HEADER_SEARCH} from './catalog.navigation';
@@ -147,6 +152,8 @@ describe('CatalogComponent', () => {
                 ], withComponentInputBinding()),
                 provideHttpClient(),
                 provideHttpClientTesting(),
+                provideStore(),
+                provideState(loginFeature),
                 provideTranslateService(),
                 {provide: ENV, useValue: environment},
             ],
@@ -656,5 +663,43 @@ describe('CatalogComponent', () => {
         expect(sent).toEqual({...FIRST, page: '2147483647'});
         expect(address()).toEqual({});
         await answer();
+    });
+
+    describe('the way to a new book', () => {
+        const add = (): HTMLAnchorElement | null => page().querySelector('a[href^="/catalog/new"]');
+
+        async function signIn(user: User): Promise<void> {
+            TestBed.inject(Store).dispatch(loginSuccess({user}));
+            await settle();
+        }
+
+        it.each([ADMIN, LIBRARIAN])('QA-033 is offered to $role under the title of the page', async (user) => {
+            await open();
+            await signIn(user);
+
+            expect(add()!.textContent!.trim()).toBe(texts.ADD);
+            expect(add()!.getAttribute('href')).toBe('/catalog/new');
+            expect(add()!.parentElement!.querySelector('h1')!.textContent!.trim()).toBe(texts.TITLE);
+        });
+
+        it.each([READER, STRANGER])('QA-033 is not offered to $role', async (user) => {
+            await open();
+            await signIn(user);
+
+            expect(add()).toBeNull();
+        });
+
+        it('QA-033 is not offered while the role is unknown', async () => {
+            await open();
+
+            expect(add()).toBeNull();
+        });
+
+        it('QA-028 keeps the search, the filters and the page for the way back from the form', async () => {
+            await open('/catalog?q=borges&category=NOVEL&available=true&page=2', bookPage(books(1, 11), 11, 2));
+            await signIn(LIBRARIAN);
+
+            expect(add()!.getAttribute('href')).toBe('/catalog/new?q=borges&category=NOVEL&available=true&page=2');
+        });
     });
 });
