@@ -160,6 +160,98 @@
   }
 }
 
+/* --------------------------- Catalog filters -------------------------- */
+// the padding of the field rule above would put the text under the magnifier
+:root app-catalog app-basic-input .basic-input.basic-input_icon-left {
+  .app-input.p-inputtext {
+    padding-left: 2.75rem;
+  }
+
+  .basic-input__icon {
+    left: 1rem;
+  }
+}
+
+// the browser's own cross is blue
+:root app-catalog app-basic-input input[type='search']::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+// the name of a list stands above its field, on the border the line cuts its letters
+:root app-catalog app-basic-select {
+  --p-floatlabel-over-active-top: -1.25rem;
+}
+
+// the focus sits on the text inside the list, the ring goes around the whole field
+:root app-catalog app-basic-select .select_wrapper .p-select {
+  &:has(.p-select-label:focus-visible) {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  .p-select-label:focus-visible {
+    outline: none;
+  }
+}
+
+// Aura draws the sort marks and the sorted heading in its own greens
+:root app-catalog app-table {
+  --p-datatable-sort-icon-color: var(--color-text-muted);
+  --p-datatable-sort-icon-hover-color: var(--color-accent);
+  --p-datatable-header-cell-selected-color: var(--color-text-primary);
+}
+
+// the library lets a heading break anywhere, which splits "Ejemplares" in the narrow column of a phone
+// and drops its sort mark to a second line
+:root app-catalog app-table .custom-table .p-datatable-thead > tr > th {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+
+// a narrow page gives its cells less room at the sides, so that more columns fit;
+// `COLUMN_WIDTHS` of the catalogue count on it
+@container (max-width: 52rem) {
+  :root app-catalog app-table .custom-table .p-datatable-thead > tr > th,
+  :root app-catalog app-table .custom-table .p-datatable-tbody > tr > td {
+    padding-inline: 1rem;
+  }
+}
+
+/* ------------------------------- Select ------------------------------- */
+:root app-basic-select {
+  --springest-surface: var(--color-field);
+  --springest-text: var(--color-text-primary);
+  --springest-text-muted: var(--color-text-muted);
+  --springest-border: var(--color-field-border);
+  --springest-border-hover: var(--color-text-muted);
+  --springest-border-focus: var(--color-accent);
+  --springest-focus-ring: var(--color-accent-bg);
+  // the list of options and the floating name are not covered by the library's variables
+  --p-select-overlay-background: var(--color-field);
+  --p-select-overlay-border-color: var(--color-border);
+  --p-select-overlay-color: var(--color-text-primary);
+  --p-select-option-color: var(--color-text-primary);
+  --p-select-option-focus-background: var(--color-surface);
+  --p-select-option-focus-color: var(--color-text-primary);
+  --p-select-option-selected-background: var(--color-active);
+  --p-select-option-selected-color: var(--color-text-primary);
+  --p-select-option-selected-focus-background: var(--color-active);
+  --p-select-option-selected-focus-color: var(--color-text-primary);
+  --p-floatlabel-color: var(--color-text-muted);
+  --p-floatlabel-focus-color: var(--color-accent);
+  --p-floatlabel-active-color: var(--color-text-muted);
+  --p-floatlabel-over-active-top: -0.6rem;
+
+  display: block;
+
+  .select_wrapper .p-select {
+    min-height: 3rem;
+    align-items: center;
+    border: 1.5px solid var(--springest-border);
+    border-radius: var(--radius-md);
+  }
+}
+
 /* ----------------------------- Form field ----------------------------- */
 // springest renders the error block only when the error is shown. Its space is kept here,
 // so that showing an error does not move the form.
@@ -196,6 +288,13 @@
   --p-datatable-header-cell-focus-ring-color: var(--color-accent);
   --p-datatable-header-cell-focus-ring-width: 2px;
   --p-datatable-resize-indicator-color: var(--color-accent);
+  --p-datatable-paginator-bottom-border-width: 0;
+  --p-paginator-background: transparent;
+  --p-paginator-nav-button-hover-background: var(--color-active);
+  --p-paginator-nav-button-selected-background: var(--color-accent);
+  --p-paginator-nav-button-selected-color: var(--color-on-accent);
+  --p-paginator-nav-button-focus-ring-color: var(--color-accent);
+  --p-paginator-nav-button-focus-ring-width: 2px;
 
   .custom-table {
     .p-datatable-table-container {
@@ -223,6 +322,20 @@
 
     .p-datatable-tbody > tr:last-child > td {
       border-bottom: none;
+    }
+
+    .p-paginator {
+      padding: 0.75rem;
+      border-top: 1px solid var(--color-border);
+    }
+
+    .p-paginator-page.p-paginator-page-selected {
+      color: var(--color-on-accent);
+    }
+
+    // the screens show ten rows a page, there is nothing to choose
+    .p-paginator-rpp-dropdown {
+      display: none;
     }
   }
 }

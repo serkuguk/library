@@ -69,6 +69,21 @@ describe('HeaderSearchComponent', () => {
         TestBed.inject(HttpTestingController).expectNone(() => true);
     });
 
+    it('QA-006 hands over the trimmed text on Enter only', async () => {
+        const submitted = jest.fn();
+        fixture.componentInstance.submitted.subscribe(submitted);
+
+        input().value = '  borges ';
+        input().dispatchEvent(new Event('input'));
+        input().dispatchEvent(new KeyboardEvent('keydown', {key: 'a', bubbles: true}));
+        await fixture.whenStable();
+        expect(submitted).not.toHaveBeenCalled();
+
+        input().dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}));
+
+        expect(submitted.mock.calls).toEqual([['borges']]);
+    });
+
     it('shows the value set in the control from code', async () => {
         control.setValue('Ficciones');
         await fixture.whenStable();

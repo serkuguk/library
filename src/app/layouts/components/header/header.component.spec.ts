@@ -1,6 +1,6 @@
 import {provideHttpClient} from '@angular/common/http';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {provideRouter} from '@angular/router';
+import {provideRouter, Router} from '@angular/router';
 import {provideMockStore} from '@ngrx/store/testing';
 import {provideTranslateService, TranslateService} from '@ngx-translate/core';
 
@@ -8,6 +8,7 @@ import {initialState, USERS_FEATURE_KEY} from '@pages/auth/store/user.reducer';
 import en from '../../../../assets/i18n/en.json';
 import sp from '../../../../assets/i18n/sp.json';
 import {HeaderComponent} from './header.component';
+import {FROM_HEADER_SEARCH} from '@pages/catalog/catalog.navigation';
 
 /** Every key of the two files before this redesign. */
 const KEPT_KEYS = [
@@ -122,6 +123,31 @@ describe('HeaderComponent', () => {
         expect(element().querySelector('.hamburger-btn')!.getAttribute('aria-label')).toBe(en.HEADER.OPEN_MENU);
         expect(element().querySelector('.header-container__logo')!.textContent!.trim()).toBe(en.APP.NAME);
         expect(element().querySelector('.header-search--row app-header-search')).not.toBeNull();
+    });
+
+    it.each([
+        ['the desktop field', 1280],
+        ['the row of a phone', 375],
+    ])('QA-006 opens the catalogue with the text of %s on Enter and empties it', async (_, width) => {
+        const navigate = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+        fixture.componentRef.setInput('screenWidth', width);
+        await fixture.whenStable();
+        const input = (): HTMLInputElement => element().querySelector('app-header-search input')!;
+        const enter = async (text: string): Promise<void> => {
+            input().value = text;
+            input().dispatchEvent(new Event('input'));
+            // a person cannot press Enter before the typed text is rendered
+            await fixture.whenStable();
+            input().dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}));
+            await fixture.whenStable();
+        };
+
+        await enter('borges');
+        expect(navigate).toHaveBeenLastCalledWith(['/catalog'], {queryParams: {q: 'borges'}, info: FROM_HEADER_SEARCH});
+        expect(input().value).toBe('');
+
+        await enter('   ');
+        expect(navigate).toHaveBeenLastCalledWith(['/catalog'], {queryParams: {q: null}, info: FROM_HEADER_SEARCH});
     });
 
     it('QA-005 has the same keys in both languages and keeps the old ones', () => {

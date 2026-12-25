@@ -23,6 +23,12 @@ export const routes: Routes = [
     canActivate: [loggedGuard]
   },
   {
+    path: 'catalog',
+    loadComponent: () => import('@pages/catalog/catalog.component').then(c => c.CatalogComponent),
+    canMatch: [isAuthCanMatch],
+    canActivate: [loggedGuard]
+  },
+  {
     path: '**',
     canActivate: [loggedGuard],
     loadComponent: () => import('@pages/notfound-page/notfound-page.component').then(c => c.NotfoundPageComponent)

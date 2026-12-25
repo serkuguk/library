@@ -1,0 +1,137 @@
+.catalog {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 1.5rem;
+  container-type: inline-size;
+
+  &__title {
+    font-size: 2rem;
+  }
+
+  &__count {
+    min-height: 1.5rem;
+    color: var(--color-text-muted);
+  }
+
+  &__filters {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    // the names of the lists stand above their fields
+    gap: 1.5rem 0.75rem;
+  }
+
+  &__search {
+    flex: 1 1 16rem;
+  }
+
+  &__category,
+  &__availability {
+    width: 15rem;
+  }
+
+  &__clear {
+    min-height: 2.75rem;
+    padding: 0 0.5rem;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--color-accent);
+    text-decoration: underline;
+
+    &--hidden {
+      visibility: hidden;
+    }
+  }
+
+  &__panel {
+    min-width: 0;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+  }
+
+  &__skeleton,
+  &__message {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    padding: 1.25rem;
+  }
+
+  &__message {
+    align-items: center;
+    padding-block: 3rem;
+    text-align: center;
+  }
+
+  &__bar {
+    height: 2.25rem;
+    border-radius: var(--radius-sm);
+    background-color: color-mix(in srgb, var(--color-text-muted) 18%, transparent);
+  }
+
+  &__book {
+    display: block;
+    font-weight: 600;
+  }
+
+  &__author {
+    display: block;
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
+  }
+
+  &__isbn {
+    white-space: nowrap;
+  }
+
+  &__copies {
+    display: inline-block;
+    padding: 0.125rem 0.75rem;
+    border-radius: var(--radius-pill);
+    font-size: 0.875rem;
+    white-space: nowrap;
+    color: var(--color-available);
+    background-color: var(--color-available-bg);
+
+    &--none {
+      color: var(--color-warm);
+      background-color: var(--color-warm-bg);
+    }
+  }
+}
+
+// the three fields and the link do not fit on one line: the link stands on the line of the found
+// count, where it takes no room of its own and leaves no empty row while hidden
+@container (max-width: 52rem) {
+  .catalog__clear {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 0.875rem);
+  }
+}
+
+@media (max-width: 768px) {
+  .catalog {
+    padding: 1rem;
+
+    &__filters {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    &__search {
+      flex-basis: auto;
+    }
+
+    &__category,
+    &__availability {
+      width: auto;
+    }
+  }
+}

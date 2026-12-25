@@ -60,8 +60,12 @@ export class AppComponent implements OnInit {
     /** The one sign-in flag of the shell, the same check the closed routes use. */
     public signedIn = signal<boolean>(hasValidToken(this.tokenStorage));
     private readonly url = signal<string>(this.router.url);
-    /** A guest gets no search on the sign-in page. */
-    public showSearch = computed(() => this.signedIn() || !this.url().startsWith('/login'));
+    /** A guest gets no search on the sign-in page, and the catalogue has a search of its own. */
+    public showSearch = computed(() => {
+        const path = this.url().split(/[?#]/)[0];
+
+        return path !== '/catalog' && (this.signedIn() || !path.startsWith('/login'));
+    });
 
     @HostListener('window:resize')
     public onWindowResize(): void {

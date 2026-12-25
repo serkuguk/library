@@ -13,10 +13,11 @@ import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {CommonModule, DOCUMENT} from '@angular/common';
 import {FormControl} from '@angular/forms';
 import {Title} from '@angular/platform-browser';
-import {RouterLink} from '@angular/router';
+import {Router, RouterLink} from '@angular/router';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {UserPanelComponent} from "@layouts/components/user-panel/user-panel.component";
 import {HeaderSearchComponent} from "@layouts/components/header-search/header-search.component";
+import {FROM_HEADER_SEARCH} from "@pages/catalog/catalog.navigation";
 
 @Component({
     selector: 'app-header',
@@ -40,6 +41,7 @@ export class HeaderComponent {
     private readonly menuButton = viewChild<ElementRef<HTMLButtonElement>>('menuButton');
 
     public searchControl = new FormControl('');
+    private readonly router = inject(Router);
     public readonly translate = inject(TranslateService);
     public readonly languages = [
         {code: 'sp', label: 'ES'},
@@ -62,6 +64,13 @@ export class HeaderComponent {
 
     public focusMenuButton(): void {
         this.menuButton()?.nativeElement.focus({preventScroll: true});
+    }
+
+    /** A guest is sent on to the sign-in page by the guard of the catalogue. */
+    public openCatalog(text: string): void {
+        // the field must not keep the text for the next page
+        this.searchControl.setValue('');
+        void this.router.navigate(['/catalog'], {queryParams: {q: text || null}, info: FROM_HEADER_SEARCH});
     }
 
     public getHeadClass(): string {

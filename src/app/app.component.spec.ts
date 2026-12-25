@@ -4,7 +4,11 @@ import {APP_BOOTSTRAP_LISTENER, ApplicationRef} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {Router} from '@angular/router';
 
+// loaded lazily by the route, compiled here and not inside the time limit of the first test
+import '@pages/catalog/catalog.component';
+
 import {environment} from '../environments/environment';
+import books from '../assets/demo/books.json';
 import en from '../assets/i18n/en.json';
 import sp from '../assets/i18n/sp.json';
 import {AppComponent} from './app.component';
@@ -181,6 +185,93 @@ describe('AppComponent (the shell with the real configuration)', () => {
         await go('/login');
 
         expect(one('app-header-search')).toBeNull();
+    });
+
+    async function searchInHeader(text: string): Promise<void> {
+        const input = one<HTMLInputElement>('app-header-search input')!;
+        input.value = text;
+        input.dispatchEvent(new Event('input', {bubbles: true}));
+        input.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}));
+        await settle();
+    }
+
+    it.each([1280, 375])(
+        'QA-006 opens the catalogue from the header search at %i px and hides that search there', async (width) => {
+            await start('/dashboard', validToken(), width);
+            expect(one('app-header-search')).not.toBeNull();
+
+            await searchInHeader('borges');
+            http.expectOne('assets/demo/books.json').flush(books);
+            await settle();
+
+            expect(router.url).toBe('/catalog?q=borges');
+            expect(one('app-header-search')).toBeNull();
+            expect(one<HTMLInputElement>('app-catalog .catalog__search input')!.value).toBe('borges');
+            expect(element().querySelectorAll('app-catalog tbody tr')).toHaveLength(2);
+            expect(document.activeElement).toBe(one('app-catalog .catalog__search input'));
+
+            await go('/readers');
+            expect(one<HTMLInputElement>('app-header-search input')!.value).toBe('');
+        });
+
+    it('QA-006 keeps the catalogue item of the menu marked with a search in the address', async () => {
+        await start('/catalog?q=borges', validToken());
+
+        expect(one('.sidenav-nav-link.active')!.getAttribute('href')).toBe('/catalog');
+        // only the header search hands the focus over to the field of the catalogue
+        expect(document.activeElement).not.toBe(one('app-catalog .catalog__search input'));
+    });
+
+    it('runs no view transition for a change of the query alone, so clicks are not swallowed', async () => {
+        const skipped: boolean[] = [];
+        // jsdom has no view transitions
+        Object.defineProperty(document, 'startViewTransition', {
+            configurable: true,
+            value: (update: () => Promise<void>) => {
+                const index = skipped.push(false) - 1;
+                const done = update();
+
+                return {
+                    ready: Promise.resolve(),
+                    finished: done,
+                    updateCallbackDone: done,
+                    skipTransition: () => skipped[index] = true,
+                };
+            },
+        });
+        const last = (): boolean => skipped[skipped.length - 1];
+
+        await start('/dashboard', validToken());
+        await go('/catalog');
+        expect(last()).toBe(false);
+        http.expectOne('assets/demo/books.json').flush(books);
+        await settle();
+
+        const input = one<HTMLInputElement>('app-catalog .catalog__search input')!;
+        input.value = 'borges';
+        input.dispatchEvent(new Event('input', {bubbles: true}));
+        await settle();
+        expect(router.url).toBe('/catalog?q=borges');
+        expect(last()).toBe(true);
+
+        await go('/dashboard');
+        expect(last()).toBe(false);
+
+        // an anchor of the start page is animated as before
+        await go('/');
+        await go('/#books');
+        expect(last()).toBe(false);
+        delete (document as {startViewTransition?: unknown}).startViewTransition;
+    });
+
+    it('QA-008 sends a guest who searches in the header to /login', async () => {
+        await start('/', null);
+
+        await searchInHeader('borges');
+
+        expect(router.url).toBe('/login');
+        expect(one('app-catalog')).toBeNull();
+        http.expectNone('assets/demo/books.json');
     });
 
     it('QA-004 moves the header, the page and the footer together with the menu', async () => {

@@ -60,6 +60,31 @@
         "HISTORY": "History"
       }
     },
+    "CATALOG": {
+      "TITLE": "Catalog",
+      "FOUND": "Books found: {{count}}",
+      "SEARCH": "Title, author or ISBN",
+      "CATEGORY": "Category",
+      "ALL_CATEGORIES": "All categories",
+      "AVAILABILITY": "Availability",
+      "AVAILABILITY_ALL": "All",
+      "AVAILABILITY_FREE": "With free copies",
+      "AVAILABILITY_NONE": "All on loan",
+      "CLEAR": "Clear",
+      "LOADING": "Loading the catalog",
+      "EMPTY": "No books match these filters",
+      "ERROR": "The catalog could not be loaded",
+      "RETRY": "Try again",
+      "COPIES": "{{available}} of {{total}} available",
+      "COPIES_SHORT": "{{available}} of {{total}}",
+      "COL": {
+        "BOOK": "Book",
+        "CATEGORY": "Category",
+        "YEAR": "Year",
+        "ISBN": "ISBN",
+        "COPIES": "Copies"
+      }
+    },
     "NOT_FOUND": {
       "TITLE": "Page not found",
       "TEXT": "This section does not exist yet, or the address is wrong",

@@ -8,7 +8,7 @@
       <span class="header-container__logo">{{ 'APP.NAME' | translate }}</span>
     } @else if (showSearch()) {
       <div class="header-search">
-        <app-header-search [control]="searchControl"></app-header-search>
+        <app-header-search [control]="searchControl" (submitted)="openCatalog($event)"></app-header-search>
       </div>
     }
 
@@ -36,6 +36,6 @@
 
 @if (isMobile() && showSearch()) {
   <div class="header-search header-search--row">
-    <app-header-search [control]="searchControl"></app-header-search>
+    <app-header-search [control]="searchControl" (submitted)="openCatalog($event)"></app-header-search>
   </div>
 }

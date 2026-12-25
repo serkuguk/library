@@ -10,6 +10,7 @@ import {provideTranslateService, TranslateService} from '@ngx-translate/core';
 // The routes load these lazily. Imported here so that they are compiled while the file loads and not
 // inside the time limit of the first test that opens them (a cold Jest cache exceeds 5 s).
 import '@pages/auth/components/login/login.component';
+import '@pages/catalog/catalog.component';
 import '@pages/home/home.component';
 import '@pages/landing/landing.component';
 import '@pages/notfound-page/notfound-page.component';
@@ -90,11 +91,19 @@ describe('Routes', () => {
     });
 
     it.each(NO_SESSION)('QA-001 closed addresses lead %s to /login', async (_, token) => {
-        for (const url of ['/dashboard', '/readers', '/no-such-page']) {
+        for (const url of ['/dashboard', '/catalog', '/catalog?q=borges', '/readers', '/no-such-page']) {
             expect(await open(url, token())).toBe('/login');
             expect(page().querySelector('app-home, .dashboard')).toBeNull();
             expect(page().querySelector('app-login')).not.toBeNull();
         }
+    });
+
+    it('QA-008 checks the sign-in of the catalogue like that of the dashboard', () => {
+        const route = (path: string) => routes.find((candidate) => candidate.path === path)!;
+
+        expect(route('catalog').loadComponent).toBeDefined();
+        expect(route('catalog').canMatch).toEqual(route('dashboard').canMatch);
+        expect(route('catalog').canActivate).toEqual(route('dashboard').canActivate);
     });
 
     it('QA-001 a signed-in user gets the dashboard instead of /login and "not found" for unknown addresses', async () => {

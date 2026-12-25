@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, input} from '@angular/core';
+import {ChangeDetectionStrategy, Component, input, output} from '@angular/core';
 import {FormControl, ReactiveFormsModule} from '@angular/forms';
 import {TranslatePipe} from '@ngx-translate/core';
 import {BasicInputComponent} from 'springest';
@@ -12,4 +12,10 @@ import {BasicInputComponent} from 'springest';
 })
 export class HeaderSearchComponent {
     readonly control = input.required<FormControl<string | null>>();
+    /** The text of the field, on Enter. */
+    readonly submitted = output<string>();
+
+    protected submit(): void {
+        this.submitted.emit(this.control().value?.trim() ?? '');
+    }
 }

@@ -60,6 +60,31 @@
         "HISTORY": "Historia"
       }
     },
+    "CATALOG": {
+      "TITLE": "Catálogo",
+      "FOUND": "Libros encontrados: {{count}}",
+      "SEARCH": "Título, autor o ISBN",
+      "CATEGORY": "Categoría",
+      "ALL_CATEGORIES": "Todas las categorías",
+      "AVAILABILITY": "Disponibilidad",
+      "AVAILABILITY_ALL": "Todos",
+      "AVAILABILITY_FREE": "Con ejemplares libres",
+      "AVAILABILITY_NONE": "Todos prestados",
+      "CLEAR": "Limpiar",
+      "LOADING": "Cargando el catálogo",
+      "EMPTY": "No hay libros con estos filtros",
+      "ERROR": "No se pudo cargar el catálogo",
+      "RETRY": "Reintentar",
+      "COPIES": "{{available}} de {{total}} disponibles",
+      "COPIES_SHORT": "{{available}} de {{total}}",
+      "COL": {
+        "BOOK": "Libro",
+        "CATEGORY": "Categoría",
+        "YEAR": "Año",
+        "ISBN": "ISBN",
+        "COPIES": "Ejemplares"
+      }
+    },
     "NOT_FOUND": {
       "TITLE": "Página no encontrada",
       "TEXT": "Esta sección todavía no existe o la dirección es incorrecta",

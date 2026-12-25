@@ -5,7 +5,8 @@ import {
     withComponentInputBinding,
     withEnabledBlockingInitialNavigation,
     withInMemoryScrolling,
-    withViewTransitions
+    withViewTransitions,
+    ViewTransitionInfo
 } from "@angular/router";
 import {authInterceptor} from "@core/interceptors/auth.interceptor";
 import {routes as appRotes} from "./app.routes";
@@ -35,6 +36,16 @@ const jwtAllowedDomains = environment.jwtAllowedDomains ?? ['localhost:4200'];
 export function JwtTokenGetter() {
     const token = inject(AuthTokenStorageService).getToken('access_token');
     return token ?? '';
+}
+
+/**
+ * A change of the query alone, such as the search and the filters of the catalogue, is not animated:
+ * a running view transition covers the page and swallows the clicks made right after typing.
+ */
+export function skipTransitionWithinPage({transition, from, to}: ViewTransitionInfo): void {
+    if (from.firstChild?.routeConfig === to.firstChild?.routeConfig && from.fragment === to.fragment) {
+        transition.skipTransition();
+    }
 }
 
 // ---------- Core services ----------
@@ -86,7 +97,7 @@ const ANGULAR_PROVIDERS = [
 const ROUTER_PROVIDERS = [
     provideRouter(appRotes,
         withComponentInputBinding(),
-        withViewTransitions(),
+        withViewTransitions({onViewTransitionCreated: skipTransitionWithinPage}),
         withEnabledBlockingInitialNavigation(),
         // scrolls nothing by itself: its `Scroll` events tell the shell where "back" has to return
         withInMemoryScrolling(),
