@@ -88,7 +88,8 @@
     "NOT_FOUND": {
       "TITLE": "Page not found",
       "TEXT": "This section does not exist yet, or the address is wrong",
-      "BACK": "Back to dashboard"
+      "BACK": "Back to dashboard",
+      "BACK_CATALOG": "Back to catalog"
     }
   },
   "SIDENAV": {
@@ -152,7 +153,8 @@
       "EN": "English",
       "SP": "Spanish"
     },
-    "LOGIN": "Log in"
+    "LOGIN": "Log in",
+    "RETRY": "Try again"
   },
   "FORMS": {
     "FORM_TYPE": {
@@ -173,7 +175,10 @@
     "USER_MENU": "User menu"
   },
   "ERRORS": {
-    "FIELD_REQUIRED": "This field is required"
+    "FIELD_REQUIRED": "This field is required",
+    "LOGIN_CREDENTIALS": "Incorrect user or password",
+    "SERVER_UNAVAILABLE": "The server is unavailable. Try again later",
+    "OFFLINE": "No connection to the server. You are still signed in."
   },
   "APP": {
     "NAME": "Library"

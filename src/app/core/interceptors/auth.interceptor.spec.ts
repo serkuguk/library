@@ -1,134 +1,168 @@
-import { HttpClient, HttpErrorResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
-import { of, Subject } from 'rxjs';
-import { AuthService } from '@core/auth/auth.service';
-import { AuthTokenStorageService } from '@core/services/auth-token-storage.service';
-import { authInterceptor } from './auth.interceptor';
+import {HttpClient, HttpErrorResponse, provideHttpClient, withInterceptors} from '@angular/common/http';
+import {HttpTestingController, provideHttpClientTesting} from '@angular/common/http/testing';
+import {TestBed} from '@angular/core/testing';
+import {provideRouter, Router} from '@angular/router';
+import {JwtHelperService} from '@auth0/angular-jwt';
+import {provideState, provideStore, Store} from '@ngrx/store';
+import {firstValueFrom} from 'rxjs';
 
-type AuthRefreshResponse = { access_token: string; refresh_token: string };
+import {loginSuccess, sessionEnded} from '@core/auth/store/user.actions';
+import {loginFeature} from '@core/auth/store/user.reducer';
+import {getUserState} from '@core/auth/store/user.selectors';
+import {EnvironmentInterface} from '@core/interfaces/environment.interface';
+import {AuthTokenStorageService} from '@core/services/auth-token-storage.service';
+import {ENV} from '@core/tokens/environment.token';
+import {LIBRARIAN, READER} from '../../testing/users';
+import {authInterceptor} from './auth.interceptor';
 
 describe('authInterceptor', () => {
+  const env: EnvironmentInterface = {
+    production: false,
+    token_header_key: 'Authorization',
+    server_url: 'http://api.test/api/v1',
+  };
+  const api = env.server_url;
+  const UNAUTHORIZED = {status: 401, statusText: 'Unauthorized'};
   let http: HttpClient;
   let httpMock: HttpTestingController;
-  let storage: jest.Mocked<Pick<AuthTokenStorageService, 'getToken' | 'logOut'>>;
-  let authService: jest.Mocked<Pick<AuthService, 'refreshAccessToken'>>;
+  let store: Store;
+  let navigate: jest.SpyInstance;
+  let errors: HttpErrorResponse[];
+  let ended: number;
+
+  const get = (url: string) => http.get(url).subscribe({error: (error: HttpErrorResponse) => errors.push(error)});
+  const state = () => firstValueFrom(store.select(getUserState));
 
   beforeEach(() => {
-    storage = {
-      getToken: jest.fn(),
-      logOut: jest.fn(),
-    };
-
-    authService = {
-      refreshAccessToken: jest.fn(),
-    };
-
+    localStorage.clear();
+    errors = [];
+    ended = 0;
     TestBed.configureTestingModule({
       providers: [
+        provideRouter([]),
         provideHttpClient(withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
-        { provide: AuthTokenStorageService, useValue: storage },
-        { provide: AuthService, useValue: authService },
+        provideStore(),
+        provideState(loginFeature),
+        {provide: ENV, useValue: env},
+        {provide: JwtHelperService, useFactory: () => new JwtHelperService()},
+        AuthTokenStorageService,
       ],
     });
 
     http = TestBed.inject(HttpClient);
     httpMock = TestBed.inject(HttpTestingController);
+    store = TestBed.inject(Store);
+    navigate = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    const dispatch = store.dispatch.bind(store);
+    jest.spyOn(store, 'dispatch').mockImplementation(((action: {type: string}) => {
+      ended += action.type === sessionEnded.type ? 1 : 0;
+
+      return dispatch(action);
+    }) as typeof store.dispatch);
+
+    localStorage.setItem('access_token', 'access-token');
+    store.dispatch(loginSuccess({user: LIBRARIAN}));
   });
 
   afterEach(() => {
     httpMock.verify();
   });
 
-  it('passes request unchanged when access token is missing', () => {
-    storage.getToken.mockReturnValue(null);
+  it.each([`${api}/books`, `${api}/auth/me`, `${api}/books?q=borges`])(
+    'QA-036 adds the token once to %s', (url) => {
+      get(url);
 
-    http.get('/public').subscribe();
-
-    const req = httpMock.expectOne('/public');
-    expect(req.request.headers.has('Authorization')).toBe(false);
-    req.flush({});
-  });
-
-  it('adds Authorization header when token exists', () => {
-    storage.getToken.mockReturnValue('access-token');
-
-    http.get('/secure').subscribe();
-
-    const req = httpMock.expectOne('/secure');
-    expect(req.request.headers.get('Authorization')).toBe('Bearer access-token');
-    req.flush({});
-  });
-
-  it('logs out on 401 responses', (done) => {
-    storage.getToken.mockReturnValue('access-token');
-
-    http.get('/secure').subscribe({
-      next: () => done.fail('expected an error'),
-      error: () => {
-        expect(storage.logOut).toHaveBeenCalledTimes(1);
-        done();
-      },
+      const request = httpMock.expectOne(url);
+      expect(request.request.headers.getAll('Authorization')).toEqual(['Bearer access-token']);
+      request.flush({});
     });
 
-    const req = httpMock.expectOne('/secure');
-    req.flush({ message: 'Unauthorized' }, { status: 401, statusText: 'Unauthorized' });
+  it.each([
+    `${api}/auth/login`,
+    './i18n/sp.json',
+    'assets/demo/books.json',
+    'assets/img/banner.svg',
+    'http://other.test/api/v1/books',
+    'http://api.test/api/v10/books',
+  ])('QA-036 adds no token to %s', (url) => {
+    get(url);
+
+    const request = httpMock.expectOne(url);
+    expect(request.request.headers.has('Authorization')).toBe(false);
+    request.flush({});
   });
 
-  it('refreshes token on 403 and retries original request', (done) => {
-    storage.getToken.mockReturnValue('access-token');
-    authService.refreshAccessToken.mockReturnValue(
-      of({ access_token: 'new-token', refresh_token: 'new-refresh' }),
-    );
+  it('QA-036 sends the request unchanged without a token', () => {
+    localStorage.removeItem('access_token');
 
-    http.get('/secure').subscribe({
-      next: (response: unknown) => {
-        expect(response).toEqual({ ok: true });
-        expect(authService.refreshAccessToken).toHaveBeenCalledTimes(1);
-        done();
-      },
-      error: (error: HttpErrorResponse) => done.fail(error),
-    });
+    get(`${api}/books`);
 
-    const initial = httpMock.expectOne('/secure');
-    expect(initial.request.headers.get('Authorization')).toBe('Bearer access-token');
-    initial.flush({ message: 'Forbidden' }, { status: 403, statusText: 'Forbidden' });
-
-    const retried = httpMock.expectOne('/secure');
-    expect(retried.request.headers.get('Authorization')).toBe('Bearer new-token');
-    retried.flush({ ok: true });
+    const request = httpMock.expectOne(`${api}/books`);
+    expect(request.request.headers.has('Authorization')).toBe(false);
+    request.flush({});
   });
 
-  it('queues concurrent 403 requests while token refresh is in progress', () => {
-    storage.getToken.mockReturnValue('access-token');
-    const refresh$ = new Subject<AuthRefreshResponse>();
-    authService.refreshAccessToken.mockReturnValue(refresh$.asObservable());
-    const resolved: string[] = [];
+  it('QA-037 ends the session once when several requests of the current token get 401', async () => {
+    ['a', 'b', 'c'].forEach((path) => get(`${api}/${path}`));
+    const requests = ['a', 'b', 'c'].map((path) => httpMock.expectOne(`${api}/${path}`));
 
-    http.get<{ ok: string }>('/secure-a').subscribe((response) => resolved.push(response.ok));
-    http.get<{ ok: string }>('/secure-b').subscribe((response) => resolved.push(response.ok));
+    requests[0].flush(null, UNAUTHORIZED);
+    requests[1].flush({type: 'about:blank', status: 401}, UNAUTHORIZED);
+    requests[2].flush('', UNAUTHORIZED);
 
-    const first = httpMock.expectOne('/secure-a');
-    const second = httpMock.expectOne('/secure-b');
-    first.flush({ message: 'Forbidden' }, { status: 403, statusText: 'Forbidden' });
-    second.flush({ message: 'Forbidden' }, { status: 403, statusText: 'Forbidden' });
+    expect(errors.map((error) => error.status)).toEqual([401, 401, 401]);
+    expect(ended).toBe(1);
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith(['/login']);
+    expect(localStorage.getItem('access_token')).toBeNull();
+    expect(await state()).toMatchObject({status: 'anonymous', user: null});
 
-    expect(authService.refreshAccessToken).toHaveBeenCalledTimes(1);
+    // nothing waits for a new token
+    let completed = false;
+    http.get(`${api}/d`).subscribe({complete: () => completed = true});
+    httpMock.expectOne(`${api}/d`).flush({});
+    expect(completed).toBe(true);
+  });
 
-    refresh$.next({ access_token: 'new-token', refresh_token: 'new-refresh' });
-    refresh$.complete();
+  it('QA-038 leaves a new session alone when a request of the old token gets 401', async () => {
+    get(`${api}/books`);
+    const old = httpMock.expectOne(`${api}/books`);
+    localStorage.setItem('access_token', 'newer-token');
+    store.dispatch(loginSuccess({user: READER}));
 
-    const firstRetried = httpMock.expectOne('/secure-a');
-    firstRetried.flush({ ok: 'a' });
+    old.flush(null, UNAUTHORIZED);
 
-    const secondRetriedRequests = httpMock.match('/secure-b');
-    expect(secondRetriedRequests.length).toBeGreaterThanOrEqual(1);
-    secondRetriedRequests
-      .filter((request) => !request.cancelled)
-      .forEach((request) => request.flush({ ok: 'b' }));
+    expect(errors.map((error) => error.status)).toEqual([401]);
+    expect(localStorage.getItem('access_token')).toBe('newer-token');
+    expect(await state()).toMatchObject({status: 'known', user: READER});
+    expect(ended).toBe(0);
+    expect(navigate).not.toHaveBeenCalled();
+  });
 
-    expect(resolved).toContain('a');
-    expect(resolved).toContain('b');
+  it.each([403, 500, 0])('QA-039 hands a %i over as it is and keeps the session', async (status) => {
+    get(`${api}/books`);
+    const request = httpMock.expectOne(`${api}/books`);
+
+    if (status === 0) {
+      request.error(new ProgressEvent('error'));
+    } else {
+      request.flush({detail: 'server text'}, {status, statusText: 'Error'});
+    }
+
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toBeInstanceOf(HttpErrorResponse);
+    expect(errors[0].status).toBe(status);
+
+    if (status !== 0) {
+      expect(errors[0].error).toEqual({detail: 'server text'});
+    }
+
+    expect(localStorage.getItem('access_token')).toBe('access-token');
+    expect(await state()).toMatchObject({status: 'known', user: LIBRARIAN});
+    expect(navigate).not.toHaveBeenCalled();
+    // no second try and no renewal of the token
+    httpMock.expectNone(() => true);
   });
 });

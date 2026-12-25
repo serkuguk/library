@@ -28,9 +28,9 @@
     font-size: 2rem;
   }
 
-  // keeps the line of a server error, so that the button does not move
+  // keeps two lines for a server error, which a phone needs, so that the button does not move
   &__error {
-    min-height: 2.5rem;
+    min-height: calc(3em + 1rem);
     padding: 0.5rem 0;
     font-size: 0.875rem;
     color: var(--color-danger);

@@ -3,33 +3,22 @@ import {USERS_FEATURE_KEY, UserState} from './user.reducer';
 
 export const getUserState = createFeatureSelector<UserState>(USERS_FEATURE_KEY);
 
-export const getToken = createSelector(
+export const getStatus = createSelector(
   getUserState,
-  (state) => state.access_token
+  (state: UserState) => state.status
 );
 
 export const getUser = createSelector(
   getUserState,
-  (state) => state.user
+  (state: UserState) => state.user
 );
 
 export const getLoading = createSelector(
   getUserState,
-  (state: UserState) => state.loading
+  (state: UserState) => state.loginPending
 )
 
 export const getLoadingError = createSelector(
   getUserState,
-  (state: UserState) => state.error
-)
-
-export const getIsAuthenticated = createSelector(
-  getUserState,
-  (state: UserState) => !!state.access_token
-)
-
-export const getRoleId = createSelector(
-  getUserState,
-  getUser,
-  (state, user) => state.user && user?.roles
+  (state: UserState) => state.loginError
 )

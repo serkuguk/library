@@ -1,0 +1,15 @@
+@if (visible()) {
+  <div class="offline-banner" role="alert" [class.offline-banner--beside-wide-menu]="collapsed()">
+    <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+    <p class="offline-banner__text">{{ 'ERRORS.OFFLINE' | translate }}</p>
+    <button type="button" class="pill-link offline-banner__retry" (click)="retry()"
+            [disabled]="retrying()"
+            [attr.aria-busy]="retrying() || null">
+      @if (retrying()) {
+        <i class="pi pi-spinner pi-spin" aria-hidden="true"></i>
+      }
+
+      {{ 'BUTTON.RETRY' | translate }}
+    </button>
+  </div>
+}

@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { toSignal } from '@angular/core/rxjs-interop';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -15,9 +16,11 @@ import {
   afterRenderEffect
 } from '@angular/core';
 import { IsActiveMatchOptions, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { Store } from '@ngrx/store';
+import { getUser } from '@core/auth/store/user.selectors';
 import {SublevelMenuComponent} from "@app/layouts";
 import {ISideNavToggle} from "@layouts/components/sidenav/interfaces/side-nav-toggle.interface";
-import {guestNavData, navabarData} from "@layouts/components/sidenav/nav-data";
+import {guestNavData, signedInNavData} from "@layouts/components/sidenav/nav-data";
 import {INavbarData} from "@layouts/components/sidenav/interfaces/nav-bar-data.interface";
 import {TranslatePipe} from "@ngx-translate/core";
 import {Tooltip} from "@openng/optimus-ui/tooltip";
@@ -52,7 +55,8 @@ export class SidenavComponent implements OnInit, OnDestroy {
   public screenWidth = signal<number>(window.innerWidth);
   /** `true` is the wide menu with labels; the shell reads it under the same name. */
   public collapsed = computed(() => this.userChoice() ?? this.screenWidth() >= EXPANDED_FROM_WIDTH);
-  public navData = computed<INavbarData[]>(() => this.signedIn() ? navabarData : guestNavData);
+  private readonly user = toSignal(inject(Store).select(getUser), {requireSync: true});
+  public navData = computed<INavbarData[]>(() => this.signedIn() ? signedInNavData(this.user()?.role) : guestNavData);
   public multiple: boolean = false;
 
   public router: Router = inject(Router);

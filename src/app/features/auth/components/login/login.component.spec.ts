@@ -1,8 +1,8 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {MockStore, provideMockStore} from '@ngrx/store/testing';
 import {provideTranslateService, TranslateService} from '@ngx-translate/core';
-import * as fromLoginAction from '@pages/auth/store/user.actions';
-import {initialState, USERS_FEATURE_KEY} from '@pages/auth/store/user.reducer';
+import * as fromLoginAction from '@core/auth/store/user.actions';
+import {initialState, USERS_FEATURE_KEY} from '@core/auth/store/user.reducer';
 import en from '../../../../../assets/i18n/en.json';
 import sp from '../../../../../assets/i18n/sp.json';
 
@@ -56,8 +56,22 @@ describe('LoginComponent', () => {
         await fixture.whenStable();
     }
 
+    const button = (): HTMLButtonElement => element().querySelector('app-button button')!;
+    const serverError = (): HTMLElement => element().querySelector('.login__error')!;
+
     async function submit(): Promise<void> {
-        element().querySelector<HTMLButtonElement>('app-button button')!.click();
+        button().click();
+        await fixture.whenStable();
+    }
+
+    /** What the browser does when Enter is pressed in a field of a form with a submit button. */
+    async function pressEnter(): Promise<void> {
+        element().querySelector('form')!.requestSubmit();
+        await fixture.whenStable();
+    }
+
+    async function session(state: Partial<typeof initialState>): Promise<void> {
+        TestBed.inject(MockStore).setState({[USERS_FEATURE_KEY]: {...initialState, ...state}});
         await fixture.whenStable();
     }
 
@@ -82,12 +96,10 @@ describe('LoginComponent', () => {
         expect(errors()).toEqual([undefined, undefined]);
     });
 
-    it.each([
-        ['empty fields', '', sp.ERRORS.FIELD_REQUIRED],
-        ['values of 2 characters', 'ab', 'At least 3 characters'],
-    ])('reserves the text of the error shown next for %s', async (_, value, message) => {
-        await type(0, value);
-        await type(1, value);
+    it('reserves the text of the error shown next for empty fields', async () => {
+        const message = sp.ERRORS.FIELD_REQUIRED;
+        await type(0, '');
+        await type(1, '');
 
         expect(errors()).toEqual([undefined, undefined]);
         expect(reserved()).toEqual([message, message]);
@@ -97,29 +109,90 @@ describe('LoginComponent', () => {
         expect(errors()).toEqual(reserved());
     });
 
-    it('does not log in with an empty form and asks for both fields', async () => {
-        await submit();
+    it.each([
+        ['the button', submit],
+        ['Enter', pressEnter],
+    ])('QA-046 does not send an empty form with %s and asks for both fields', async (_, send) => {
+        await send();
 
         expect(logins()).toEqual([]);
         expect(errors()).toEqual([sp.ERRORS.FIELD_REQUIRED, sp.ERRORS.FIELD_REQUIRED]);
     });
 
-    it('does not log in with values of 2 characters', async () => {
-        await type(0, 'ab');
-        await type(1, 'ab');
+    it('QA-046 counts a login of spaces as empty', async () => {
+        await type(0, '   ');
+        await type(1, 'x');
         await submit();
 
         expect(logins()).toEqual([]);
-        expect(errors()).toEqual(['At least 3 characters', 'At least 3 characters']);
+        expect(errors()).toEqual([sp.ERRORS.FIELD_REQUIRED, undefined]);
     });
 
-    it('logs in once with both values of 3 characters', async () => {
-        await type(0, 'abc');
-        await type(1, 'xyz');
+    it.each(['a', 'ab'])('QA-046 sends the short values "%s" as they are typed', async (value) => {
+        await type(0, value);
+        await type(1, value);
         await submit();
 
-        expect(logins()).toEqual([fromLoginAction.login({username: 'abc', password: 'xyz'})]);
+        expect(logins()).toEqual([fromLoginAction.login({login: value, password: value})]);
         expect(errors()).toEqual([undefined, undefined]);
+    });
+
+    it.each([
+        ['the button', submit],
+        ['Enter', pressEnter],
+    ])('QA-046 logs in once with %s', async (_, send) => {
+        await type(0, 'abc');
+        await type(1, 'xyz');
+        await send();
+
+        expect(logins()).toEqual([fromLoginAction.login({login: 'abc', password: 'xyz'})]);
+    });
+
+    it('QA-046 submits the form with its own button, so that Enter and a click are one way', () => {
+        expect(button().type).toBe('submit');
+        expect(button().form).toBe(element().querySelector('form'));
+        // Enter presses the first submit button of a form, nothing else may be one
+        expect(element().querySelectorAll('form button[type="submit"], form button:not([type])')).toHaveLength(1);
+    });
+
+    it('QA-046 sends nothing more until the answer arrives', async () => {
+        await type(0, 'abc');
+        await type(1, 'xyz');
+        await session({loginPending: true});
+
+        await submit();
+        await pressEnter();
+
+        expect(logins()).toEqual([]);
+    });
+
+    it('shows the waiting on the button, which cannot be pressed', async () => {
+        expect(button().disabled).toBe(false);
+        expect(button().getAttribute('aria-busy')).toBeNull();
+
+        await session({loginPending: true});
+
+        expect(button().disabled).toBe(true);
+        expect(button().getAttribute('aria-busy')).toBe('true');
+    });
+
+    it.each([
+        ['credentials', 'LOGIN_CREDENTIALS'],
+        ['unavailable', 'SERVER_UNAVAILABLE'],
+    ] as const)('shows the text of a sign-in refused as %s in the current language', async (loginError, key) => {
+        // the place is there before there is anything to tell, so a screen reader hears the change
+        expect(serverError().getAttribute('aria-live')).toBe('polite');
+        expect(serverError().textContent!.trim()).toBe('');
+
+        await session({loginError});
+        expect(serverError().textContent!.trim()).toBe(sp.ERRORS[key]);
+
+        translate.use('en');
+        await fixture.whenStable();
+        expect(serverError().textContent!.trim()).toBe(en.ERRORS[key]);
+
+        await session({loginPending: true});
+        expect(serverError().textContent!.trim()).toBe('');
     });
 
     it('shows the error of the field that lost focus', async () => {
@@ -127,10 +200,9 @@ describe('LoginComponent', () => {
 
         expect(errors()).toEqual([sp.ERRORS.FIELD_REQUIRED, undefined]);
 
-        await type(1, 'ab');
         await blur(1);
 
-        expect(errors()).toEqual([sp.ERRORS.FIELD_REQUIRED, 'At least 3 characters']);
+        expect(errors()).toEqual([sp.ERRORS.FIELD_REQUIRED, sp.ERRORS.FIELD_REQUIRED]);
     });
 
     it('translates a visible required error after the language changes', async () => {

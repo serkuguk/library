@@ -1,4 +1,4 @@
 export interface LoginRequestInterface {
-  username: string;
+  login: string;
   password: string;
 }

@@ -33,7 +33,7 @@ app/
 - `enums/` - Enumeraciones globales de la aplicación
 - `helpers/` - Funciones de utilidad auxiliares
 - `interceptors/` - Interceptores HTTP
-  - `auth.interceptor.ts` - Manejo automático de tokens JWT y refresh en errores 403
+  - `auth.interceptor.ts` - Añade el token JWT a las peticiones a la API y cierra la sesión ante un 401
 - `interfaces/` - Interfaces TypeScript globales
 - `models/` - Modelos de datos
   - `backend/` - DTOs del backend
@@ -54,7 +54,7 @@ app/
 - **ApiBaseService:** Clase base para servicios HTTP con configuración común
 - **ErrorParserService:** Parsing y manejo centralizado de errores
 - **GlobalStoreService:** Almacenamiento persistente con soporte de RxJS Observables
-- **authInterceptor:** Añade automáticamente el token Bearer a las peticiones y refresca tokens expirados
+- **authInterceptor:** Añade automáticamente el token Bearer a las peticiones a la API (salvo el login) y cierra la sesión ante un 401
 
 **⚠️ IMPORTANTE:** Los servicios de core son **singleton** y no deben importarse en módulos lazy-loaded.
 
@@ -201,7 +201,7 @@ shared/
 El proyecto utiliza **NgRx** siguiendo el modelo Redux para gestión de estado:
 
 **Organización del Store:**
-- Cada página/feature tiene su propio **NgRx feature store** en `pages/<feature>/store/`
+- Cada página/feature tiene su propio **NgRx feature store** en `pages/<feature>/store/`; el de la sesión, que usa toda la app, está en `core/auth/store/`
 - **No hay carpeta store/ global** - el estado está distribuido por features
 - Estructura de cada store:
   - `actionTypes.ts` - Tipos de acciones
@@ -217,7 +217,7 @@ El proyecto utiliza **NgRx** siguiendo el modelo Redux para gestión de estado:
 - Redux DevTools habilitado en desarrollo
 
 **Ejemplo:**
-- Store de login: `pages/auth/store/user.{actions,effects,reducer,selectors}.ts`
+- Store de la sesión: `core/auth/store/user.{actions,effects,reducer,selectors}.ts`
 - Store de ejemplos: `pages/basic-example/store/basic-example.{actions,effects,reducer,selectors}.ts`
 
 ## Aliases de Rutas (Path Aliases)
@@ -226,7 +226,7 @@ El proyecto utiliza aliases de TypeScript para imports limpios (definidos en `ts
 
 ```typescript
 import { AuthService } from '@core/services';        // en lugar de '../../../core/services'
-import { LoginComponent } from '@pages/auth';        // en lugar de '../../pages/auth'
+import { LoginComponent } from '@pages/auth/components/login/login.component'; // en lugar de una ruta relativa
 import { AutoMapper } from '@shared/utils';          // en lugar de '../../../shared/utils'
 ```
 
@@ -283,16 +283,16 @@ this.translate.get('MESSAGES.SUCCESS').subscribe(text => ...)
 ### Autenticación
 
 **@auth0/angular-jwt** - https://www.npmjs.com/package/@auth0/angular-jwt
-- Manejo automático de tokens JWT
+- Solo lee la caducidad del token (`JwtHelperService`); no añade nada a las peticiones
 - Almacenamiento vía `AuthTokenStorageService`
 - Interceptor `authInterceptor` añade Bearer token automáticamente
-- Refresh automático de tokens en errores 403
+- Sin refresh token: cuando el token deja de valer hay que volver a iniciar sesión
 
 **Flujo de autenticación:**
-1. Login → Obtención de access y refresh tokens
-2. Tokens almacenados en localStorage (via `AuthTokenStorageService`)
-3. `authInterceptor` añade token a cada request HTTP
-4. En error 403 → Refresh automático del access token usando refresh token
+1. Login (`POST /auth/login`) → access token y usuario (`login`, `name`, `role`)
+2. Solo el access token se guarda en localStorage (via `AuthTokenStorageService`); tras recargar, el usuario se pide con `GET /auth/me`
+3. `authInterceptor` añade el token a las peticiones a la API (`server_url`), salvo el login
+4. Un 401 cierra la sesión y lleva a `/login`; un 403 llega al llamador. Cerrar sesión no llama a la API
 5. Guards protegen rutas:
    - `loggedGuard` - Protege rutas autenticadas
    - `redirectLoggedInGuard` - Redirige usuarios autenticados desde /login
@@ -466,6 +466,6 @@ globalStore.updateStore('cart', cart => [...cart, newItem]);
 ### Seguridad
 
 - Tokens JWT almacenados de forma segura
-- Refresh automático de tokens
+- Sin refresh token: un 401 cierra la sesión
 - Guards en rutas protegidas
 - Validación de inputs con directivas personalizadas

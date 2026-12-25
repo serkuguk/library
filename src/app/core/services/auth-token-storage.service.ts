@@ -13,11 +13,6 @@ export class AuthTokenStorageService {
       localStorage.setItem('access_token', token);
   }
 
-  public refreshToken(token: string | null): void {
-    if (typeof token === "string")
-      localStorage.setItem('refresh_token', token);
-  }
-
   public getToken(token: string): string | null {
     return localStorage.getItem(token);
   }
@@ -27,12 +22,9 @@ export class AuthTokenStorageService {
     return token ? !this.jwtHelper.isTokenExpired(token) : false;
   }
 
-  public decodeToken(): any | null {
-    const token: string | null = localStorage.getItem('access_token');
-    return  token ? this.jwtHelper.decodeToken(token) : null;
-  }
-
   public logOut(): void {
-    localStorage.clear();
+    localStorage.removeItem('access_token');
+    // left behind by the version that renewed its tokens
+    localStorage.removeItem('refresh_token');
   }
 }

@@ -86,6 +86,11 @@
   }
 }
 
+// the banner of a lost connection comes right after the header and has no space of its own above
+:host-context(header:has(+ app-offline-banner .offline-banner)) .header-search--row {
+  padding-bottom: 0.75rem;
+}
+
 .hamburger-btn {
   width: 2.75rem;
   height: 2.75rem;

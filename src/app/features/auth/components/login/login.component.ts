@@ -1,4 +1,5 @@
-import {Component, OnInit, inject, signal, ChangeDetectionStrategy} from '@angular/core';
+import {Component, OnInit, computed, inject, signal, ChangeDetectionStrategy} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {
   FormBuilder,
   FormControl,
@@ -7,25 +8,25 @@ import {
   ReactiveFormsModule,
   Validators
 } from '@angular/forms';
-import {select, Store} from '@ngrx/store'
+import {Store} from '@ngrx/store'
 import { markFormGroupTouched, regexErrors } from '@shared/utils';
-import {LoginRequestInterface} from '@core/interfaces/auth/login-request.interface';
 
-import * as fromAuth from '@pages/auth';
-import * as fromLoginAction from '@pages/auth/store/user.actions';
-import * as fromLoginSelectors from '@pages/auth/store/user.selectors';
+import * as fromLoginAction from '@core/auth/store/user.actions';
+import * as fromLoginSelectors from '@core/auth/store/user.selectors';
+import {LoginError} from '@core/auth/store/user.models';
+import {requiredText} from '../../validators/authValidator';
 
-import {Observable} from "rxjs";
-import {CommonModule} from "@angular/common";
-import {AuthTokenStorageService} from "@core/services/auth-token-storage.service";
 import {TranslatePipe} from "@ngx-translate/core";
 import {BasicInputComponent, ButtonComponent, FormFieldComponent, PasswordInputComponent} from "springest";
 
+const ERROR_KEY: Record<LoginError, string> = {
+  credentials: 'ERRORS.LOGIN_CREDENTIALS',
+  unavailable: 'ERRORS.SERVER_UNAVAILABLE',
+};
+
 @Component({
   selector: 'app-login',
-  providers: [AuthTokenStorageService],
   imports: [
-    CommonModule,
     FormsModule,
     ReactiveFormsModule,
     TranslatePipe,
@@ -46,46 +47,42 @@ export class LoginComponent implements OnInit {
   }>
   public isInline: boolean = false;
   public regexErrors = regexErrors
-  public loading$: Observable<boolean | null> | undefined;
-  public loadingError$: Observable<string | null> | undefined;
   /** A picture that did not load is removed instead of leaving a broken icon. */
   readonly pictureFailed = signal(false);
 
   private readonly fb = inject(FormBuilder);
-  private readonly store: Store<fromAuth.State> = inject(Store);
+  private readonly store: Store = inject(Store);
+
+  readonly loading = toSignal(this.store.select(fromLoginSelectors.getLoading), {requireSync: true});
+  private readonly error = toSignal(this.store.select(fromLoginSelectors.getLoadingError), {requireSync: true});
+  /** The text of the last refusal; the state keeps only why it was refused. */
+  readonly errorKey = computed(() => {
+    const error = this.error();
+
+    return error ? ERROR_KEY[error] : null;
+  });
 
   ngOnInit(): void {
-    this.loading$ = this.store.pipe(select(fromLoginSelectors.getLoading));
-    this.store.dispatch(fromLoginAction.init());
-
     this.loginForm = this.fb.group({
-        username: this.fb.control<string | null>(null, {
-            validators: [
-              Validators.required,
-              Validators.minLength(3),
-              //passwordValidators,
-              //passwordWithParamsValidators('secret')
-            ]
-        }),
-        password: this.fb.control<string | null>(null, {
-          validators: [
-            Validators.required,
-            Validators.minLength(3),
-            //passwordWithParamsValidators('secret')
-          ]
-        })
+        username: this.fb.control<string | null>(null, {validators: [requiredText]}),
+        password: this.fb.control<string | null>(null, {validators: [Validators.required]})
     })
   }
 
   login(): void {
+    // the answer to the previous attempt is still on its way
+    if (this.loading()) {
+      return;
+    }
+
     if (!this.loginForm.valid) {
-      this.loadingError$ = this.store.pipe(select(fromLoginSelectors.getLoadingError));
       markFormGroupTouched(this.loginForm);
       return;
     }
 
     // both fields are required, so a valid form holds strings
-    this.store.dispatch(fromLoginAction.login(this.loginForm.value as LoginRequestInterface));
+    const {username, password} = this.loginForm.value;
+    this.store.dispatch(fromLoginAction.login({login: username!, password: password!}));
 
   }
 }

@@ -3,24 +3,33 @@ import {Location} from '@angular/common';
 import {APP_BOOTSTRAP_LISTENER, ApplicationRef} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {Router} from '@angular/router';
+import {ScannedActionsSubject, Store} from '@ngrx/store';
+import {firstValueFrom} from 'rxjs';
 
 // loaded lazily by the route, compiled here and not inside the time limit of the first test
 import '@pages/catalog/catalog.component';
 
+import {User} from '@core/models/backend/user';
 import {environment} from '../environments/environment';
+import {environment as production} from '../environments/environment.prod';
 import books from '../assets/demo/books.json';
 import en from '../assets/i18n/en.json';
 import sp from '../assets/i18n/sp.json';
 import {AppComponent} from './app.component';
 import {appConfig} from './app.config';
-import {login} from '@features/auth/store/user.actions';
+import {login} from '@core/auth/store/user.actions';
+import {getUserState} from '@core/auth/store/user.selectors';
 import {BROKEN_TOKEN, expiredToken, validToken} from './testing/token';
+import {LIBRARIAN, READER} from './testing/users';
 
 describe('AppComponent (the shell with the real configuration)', () => {
     let fixture: ComponentFixture<AppComponent>;
     let http: HttpTestingController;
     let router: Router;
     let languageRequests: string[];
+    /** How `me` answers: with a user, or with a status. */
+    let me: User | number;
+    let meRequests: TestRequest[];
 
     const element = (): HTMLElement => fixture.nativeElement;
     const one = <T extends HTMLElement = HTMLElement>(selector: string): T | null => element().querySelector<T>(selector);
@@ -36,17 +45,33 @@ describe('AppComponent (the shell with the real configuration)', () => {
         });
     }
 
-    // `whenStable()` would wait for the sign-in and sign-out requests the test answers itself,
+    function answerMe(): void {
+        http.match(`${environment.server_url}/auth/me`).forEach((request: TestRequest) => {
+            meRequests.push(request);
+
+            if (typeof me === 'number') {
+                request.flush(null, {status: me, statusText: 'Error'});
+            } else {
+                request.flush(me);
+            }
+        });
+    }
+
+    // `whenStable()` would wait for the sign-in requests the test answers itself,
     // so this lets the scheduled change detection run instead
     async function settle(): Promise<void> {
         for (let turn = 0; turn < 3; turn++) {
             answerTranslations();
+            answerMe();
             await new Promise((resolve) => setTimeout(resolve, 20));
         }
     }
 
+    // a closed page opens only after `me`, so the navigation is answered before it is awaited
     async function go(url: string): Promise<void> {
-        await router.navigateByUrl(url);
+        const done = router.navigateByUrl(url);
+        await settle();
+        await done;
         await settle();
     }
 
@@ -87,16 +112,30 @@ describe('AppComponent (the shell with the real configuration)', () => {
         expect(menu()).not.toContain(sp.SIDENAV.ACCOUNT);
     }
 
-    async function signOut(): Promise<TestRequest> {
+    async function signOut(): Promise<void> {
         one<HTMLButtonElement>('.user-trigger')!.click();
         await settle();
         one<HTMLButtonElement>('.user-dropdown__action')!.click();
-
-        return http.expectOne(`${environment.server_url}/auth/signout`);
+        await settle();
     }
+
+    async function typeCredentials(name: string, password: string): Promise<void> {
+        const inputs = Array.from(element().querySelectorAll<HTMLInputElement>('app-login input'));
+        [name, password].forEach((value, index) => {
+            inputs[index].value = value;
+            inputs[index].dispatchEvent(new Event('input', {bubbles: true}));
+        });
+        await settle();
+        one<HTMLButtonElement>('app-login app-button button')!.click();
+    }
+
+    const signInAnswer = (accessToken: string, user: User) =>
+        ({accessToken, expiresAt: '2030-01-01T00:00:00Z', user});
 
     beforeEach(() => {
         languageRequests = [];
+        me = LIBRARIAN;
+        meRequests = [];
         Element.prototype.scrollIntoView = jest.fn();
         window.scrollTo = jest.fn();
         setScrollY(0);
@@ -114,47 +153,166 @@ describe('AppComponent (the shell with the real configuration)', () => {
         expect(document.title).toBe(sp.APP.NAME);
     });
 
-    it('QA-003 opens /dashboard after sign-in, with the request unchanged', async () => {
+    it('QA-020 signs in at the API of both builds with login and password alone', async () => {
+        const address = 'http://localhost:8080/api/v1';
+        expect(environment.server_url).toBe(address);
+        expect(production.server_url).toBe(address);
+        expect(environment).not.toHaveProperty('jwtAllowedDomains');
+        expect(production).not.toHaveProperty('jwtAllowedDomains');
+
         await start('/login', null);
         expectGuestShell();
+        await typeCredentials('librarian', 'test-value');
 
-        const inputs = Array.from(element().querySelectorAll<HTMLInputElement>('app-login input'));
-        ['reader', 'test-value'].forEach((value, index) => {
-            inputs[index].value = value;
-            inputs[index].dispatchEvent(new Event('input', {bubbles: true}));
-        });
-        await settle();
-        one<HTMLButtonElement>('app-login app-button button')!.click();
-
-        const request = http.expectOne(`${environment.server_url}/auth/signin`);
+        const request = http.expectOne(`${address}/auth/login`);
         expect(request.request.method).toBe('POST');
-        // the effect hands the whole action over, so its type goes along, as it did before the redesign
-        expect(request.request.body).toEqual({username: 'reader', password: 'test-value', type: login.type});
+        expect(request.request.body).toEqual({login: 'librarian', password: 'test-value'});
         expect(request.request.headers.has('Authorization')).toBe(false);
         const access = validToken();
-        request.flush({access_token: access, refresh_token: 'new-refresh'});
+        request.flush(signInAnswer(access, LIBRARIAN));
         await settle();
 
         expect(router.url).toBe('/dashboard');
         expect(localStorage.getItem('access_token')).toBe(access);
-        expect(localStorage.getItem('refresh_token')).toBe('new-refresh');
+        expect(localStorage.getItem('refresh_token')).toBeNull();
+        expectSignedShell();
+        expect(one('.user-trigger__name')!.textContent!.trim()).toBe(LIBRARIAN.name);
+        // the answer of the sign-in names the user, nobody else is asked
+        expect(meRequests).toEqual([]);
+    });
+
+    it('opens the catalogue after the sign-in of a reader', async () => {
+        await start('/login', null);
+        await typeCredentials('reader', 'test-value');
+
+        http.expectOne(`${environment.server_url}/auth/login`).flush(signInAnswer(validToken(), READER));
+        await settle();
+        http.expectOne('assets/demo/books.json').flush(books);
+        await settle();
+
+        expect(router.url).toBe('/catalog');
+        expect(one('.user-trigger__role')!.textContent!.trim()).toBe(sp.USER_PANEL.ROLE.READER);
+    });
+
+    it('QA-035 keeps the password and the token out of the state, the logs and the storage', async () => {
+        const sent: unknown[] = [];
+        const actions: {type: string}[] = [];
+        const logged = ['log', 'info', 'warn', 'error', 'debug']
+            .map((method) => jest.spyOn(console, method as 'log'));
+        // what the developer tools of the browser receive
+        const send = (...message: unknown[]) => sent.push(message);
+        Object.defineProperty(window, '__REDUX_DEVTOOLS_EXTENSION__', {
+            configurable: true,
+            value: {
+                send,
+                connect: () => ({
+                    init: jest.fn(),
+                    send,
+                    error: jest.fn(),
+                    unsubscribe: jest.fn(),
+                    subscribe: (listener: (change: {type: string}) => void) => {
+                        setTimeout(() => listener({type: 'START'}));
+
+                        return jest.fn();
+                    },
+                }),
+            },
+        });
+
+        await start('/login', null);
+        TestBed.inject(ScannedActionsSubject).subscribe((action) => actions.push(action));
+        await typeCredentials('librarian', 'secret-of-the-test');
+        const access = validToken();
+        http.expectOne(`${environment.server_url}/auth/login`).flush(signInAnswer(access, LIBRARIAN));
+        await settle();
+
+        const toTools = JSON.stringify(sent);
+        expect(toTools).toContain(login.type);
+        expect(toTools).toContain('***');
+        expect(toTools).not.toContain('secret-of-the-test');
+        expect(toTools).not.toContain(access);
+        // the sign-in itself needs the password, no other action holds it
+        expect(JSON.stringify(actions.filter((action) => action.type !== login.type))).not.toContain('secret-of-the-test');
+        expect(JSON.stringify(actions)).not.toContain(access);
+        const state = JSON.stringify(await firstValueFrom(TestBed.inject(Store).select(getUserState)));
+        expect(state).not.toContain('secret-of-the-test');
+        expect(state).not.toContain(access);
+        expect(JSON.stringify(logged.flatMap((spy) => spy.mock.calls))).not.toContain('secret-of-the-test');
+        expect(JSON.stringify(logged.flatMap((spy) => spy.mock.calls))).not.toContain(access);
+        expect(Object.keys(localStorage)).toEqual(['access_token']);
+
+        delete (window as {__REDUX_DEVTOOLS_EXTENSION__?: unknown}).__REDUX_DEVTOOLS_EXTENSION__;
+        logged.forEach((spy) => spy.mockRestore());
+    });
+
+    it('asks `me` once after a reload of a closed page, with one token, and none for the translations', async () => {
+        await start('/', null);
+        const access = validToken();
+        localStorage.setItem('access_token', access);
+
+        await go('/dashboard');
+
+        expect(meRequests).toHaveLength(1);
+        expect(meRequests[0].request.headers.getAll('Authorization')).toEqual([`Bearer ${access}`]);
         expectSignedShell();
     });
 
+    it.each(['/', '/dashboard'])('asks `me` once on %s while the server is unavailable', async (address) => {
+        me = 500;
+        await start('/', null);
+        localStorage.setItem('access_token', validToken());
+
+        await go(address);
+
+        expect(router.url).toBe(address);
+        expect(meRequests).toHaveLength(1);
+        expect(one('app-user-panel')).not.toBeNull();
+    });
+
+    it('shows the banner of a lost connection until "retry" reaches the server', async () => {
+        me = 500;
+        await start('/', null);
+        localStorage.setItem('access_token', validToken());
+        await go('/dashboard');
+
+        expect(router.url).toBe('/dashboard');
+        expect(one('app-offline-banner')!.textContent).toContain(sp.ERRORS.OFFLINE);
+        // below the header, above the page
+        expect(one('.global-container > header + app-offline-banner + main')).not.toBeNull();
+        expect(menu()).toEqual([sp.SIDENAV.HOME, sp.SIDENAV.CATALOG]);
+        expect(one('.user-trigger__role')!.textContent!.trim()).toBe('');
+
+        me = LIBRARIAN;
+        one<HTMLButtonElement>('app-offline-banner button')!.click();
+        await settle();
+
+        expect(one('.offline-banner')).toBeNull();
+        expect(router.url).toBe('/dashboard');
+        expectSignedShell();
+        expect(one('.user-trigger__name')!.textContent!.trim()).toBe(LIBRARIAN.name);
+    });
+
+    it('ends the session when `me` refuses the token after a reload', async () => {
+        await start('/', null);
+        me = 401;
+        localStorage.setItem('access_token', validToken());
+
+        await go('/dashboard');
+
+        expect(router.url).toBe('/login');
+        expect(localStorage.getItem('access_token')).toBeNull();
+        expectGuestShell();
+    });
+
     it.each(['/dashboard', '/'])('QA-003 signing out on %s opens / with the guest shell', async (from) => {
-        const access = validToken();
-        await start(from, access);
+        await start(from, validToken());
         expectSignedShell();
 
-        const request = await signOut();
-        expect(request.request.method).toBe('POST');
-        expect(request.request.body).toBeNull();
-        expect(request.request.headers.get('Authorization')).toBe(`Bearer ${access}`);
-        request.flush({});
-        await settle();
+        await signOut();
 
         expect(router.url).toBe('/');
         expect(localStorage.length).toBe(0);
+        http.expectNone((request) => request.url.startsWith(environment.server_url));
         expectGuestShell();
     });
 

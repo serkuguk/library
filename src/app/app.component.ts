@@ -18,13 +18,13 @@ import {ISideNavToggle} from '@layouts/components/sidenav/interfaces/side-nav-to
 
 //Store
 import {Store} from "@ngrx/store";
-import * as fromAuth from "@features/auth";
-import * as fromLoginAction from "@features/auth/store/user.actions";
 import {loggedGuard} from "@core/auth/auth.guard";
 import {hasValidToken} from "@core/auth/has-valid-token";
+import {checkSession} from "@core/auth/session";
 import {AuthTokenStorageService} from "@core/services/auth-token-storage.service";
 import {BodyComponent} from "@layouts/components/body/body.component";
 import {HeaderComponent} from "@layouts/components/header/header.component";
+import {OfflineBannerComponent} from "@layouts/components/offline-banner/offline-banner.component";
 import {FooterComponent} from "@layouts/components/footer/footer.component";
 import {SidenavComponent} from "@layouts/components/sidenav/components/sidenav/sidenav.component";
 import {filter} from "rxjs/operators";
@@ -35,6 +35,7 @@ import {NavigationEnd, NavigationSkipped, Router, Scroll} from "@angular/router"
     imports: [
         SidenavComponent,
         HeaderComponent,
+        OfflineBannerComponent,
         BodyComponent,
         FooterComponent,
     ],
@@ -43,7 +44,7 @@ import {NavigationEnd, NavigationSkipped, Router, Scroll} from "@angular/router"
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AppComponent implements OnInit {
-    public store: Store<fromAuth.State> = inject(Store);
+    public store: Store = inject(Store);
     public router: Router = inject(Router);
     private readonly renderer = inject(Renderer2);
     private readonly tokenStorage = inject(AuthTokenStorageService);
@@ -85,9 +86,13 @@ export class AppComponent implements OnInit {
                 this.resetScroll();
             }
 
+            // the guard of a page has checked the session already; a skipped navigation runs no guard
+            if (event instanceof NavigationSkipped || !this.isGuardedPage()) {
+                checkSession(this.store, this.tokenStorage);
+            }
+
             this.signedIn.set(hasValidToken(this.tokenStorage));
             this.url.set(this.router.url);
-            this.store.dispatch(fromLoginAction.init());
 
             // the same address again runs no guard, so a closed page would stay on a dead session
             if (event instanceof NavigationSkipped && !this.signedIn() && this.isClosedPage()) {
@@ -121,6 +126,10 @@ export class AppComponent implements OnInit {
                 this.header().focusMenuButton();
             }
         }, {injector: this.injector});
+    }
+
+    private isGuardedPage(): boolean {
+        return !!this.router.routerState.snapshot.root.firstChild?.routeConfig?.canActivate?.length;
     }
 
     private isClosedPage(): boolean {

@@ -1,11 +1,13 @@
-import {provideHttpClient} from '@angular/common/http';
-import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {provideHttpClient, withInterceptors} from '@angular/common/http';
+import {HttpTestingController, provideHttpClientTesting, TestRequest} from '@angular/common/http/testing';
 import {TestBed} from '@angular/core/testing';
 import {provideRouter, Router} from '@angular/router';
 import {RouterTestingHarness} from '@angular/router/testing';
-import {JWT_OPTIONS, JwtHelperService} from '@auth0/angular-jwt';
-import {provideMockStore} from '@ngrx/store/testing';
+import {JwtHelperService} from '@auth0/angular-jwt';
+import {provideEffects} from '@ngrx/effects';
+import {provideState, provideStore, Store} from '@ngrx/store';
 import {provideTranslateService, TranslateService} from '@ngx-translate/core';
+import {firstValueFrom} from 'rxjs';
 
 // The routes load these lazily. Imported here so that they are compiled while the file loads and not
 // inside the time limit of the first test that opens them (a cold Jest cache exceeds 5 s).
@@ -15,11 +17,22 @@ import '@pages/home/home.component';
 import '@pages/landing/landing.component';
 import '@pages/notfound-page/notfound-page.component';
 
+import {checkSession} from '@core/auth/session';
+import {login, loginError, logOut} from '@core/auth/store/user.actions';
+import * as userEffects from '@core/auth/store/user.effects';
+import {loginFeature, UserState} from '@core/auth/store/user.reducer';
+import {getUserState} from '@core/auth/store/user.selectors';
+import {AuthService} from '@core/auth/auth.service';
+import {authInterceptor} from '@core/interceptors/auth.interceptor';
+import {User} from '@core/models/backend/user';
 import {AuthTokenStorageService} from '@core/services/auth-token-storage.service';
-import {initialState, USERS_FEATURE_KEY} from '@pages/auth/store/user.reducer';
+import {ENV} from '@core/tokens/environment.token';
+import {environment} from '../environments/environment';
+import books from '../assets/demo/books.json';
 import sp from '../assets/i18n/sp.json';
 import {routes} from './app.routes';
 import {BROKEN_TOKEN, expiredToken, validToken} from './testing/token';
+import {ADMIN, LIBRARIAN, READER, STRANGER} from './testing/users';
 
 describe('Routes', () => {
     const NO_SESSION: [string, () => string | null][] = [
@@ -27,35 +40,80 @@ describe('Routes', () => {
         ['an expired token', expiredToken],
         ['a token that cannot be decoded', () => BROKEN_TOKEN],
     ];
+    const ME = `${environment.server_url}/auth/me`;
     let harness: RouterTestingHarness;
+    let http: HttpTestingController;
+    let router: Router;
+    let store: Store;
+    /** How `me` answers: with a user, with a status, or not until the test does it. */
+    let me: User | number | null;
+    let asked: TestRequest[];
+
+    const page = (): HTMLElement => harness.fixture.nativeElement;
+    const state = (): Promise<UserState> => firstValueFrom(store.select(getUserState));
+
+    function answer(request: TestRequest, reply: User | number): void {
+        if (typeof reply !== 'number') {
+            request.flush(reply);
+        } else if (reply === 0) {
+            request.error(new ProgressEvent('error'));
+        } else {
+            request.flush(null, {status: reply, statusText: 'Error'});
+        }
+    }
+
+    /** Lets the router and the effects run, answering what the pages ask for on the way. */
+    async function settle(): Promise<void> {
+        for (let turn = 0; turn < 5; turn++) {
+            await new Promise((resolve) => setTimeout(resolve));
+            http.match(ME).forEach((request) => {
+                asked.push(request);
+
+                if (me !== null) {
+                    answer(request, me);
+                }
+            });
+            http.match('assets/demo/books.json').forEach((request) => request.flush(books));
+        }
+    }
+
+    async function go(url: string): Promise<string> {
+        const done = router.navigateByUrl(url);
+        await settle();
+        await done;
+        await settle();
+        await harness.fixture.whenStable();
+
+        return router.url;
+    }
 
     async function open(url: string, token: string | null): Promise<string> {
         localStorage.clear();
 
-        if (token) {
+        if (token !== null) {
             localStorage.setItem('access_token', token);
         }
 
-        await harness.navigateByUrl(url);
-        await harness.fixture.whenStable();
-
-        return TestBed.inject(Router).url;
+        return go(url);
     }
-
-    const page = (): HTMLElement => harness.fixture.nativeElement;
 
     beforeEach(async () => {
         localStorage.clear();
+        me = LIBRARIAN;
+        asked = [];
         await TestBed.configureTestingModule({
             providers: [
                 provideRouter(routes),
-                provideHttpClient(),
+                provideHttpClient(withInterceptors([authInterceptor])),
                 provideHttpClientTesting(),
-                provideMockStore({initialState: {[USERS_FEATURE_KEY]: initialState}}),
+                provideStore(),
+                provideState(loginFeature),
+                provideEffects(userEffects),
                 provideTranslateService(),
+                {provide: ENV, useValue: environment},
+                {provide: JwtHelperService, useFactory: () => new JwtHelperService()},
                 AuthTokenStorageService,
-                JwtHelperService,
-                {provide: JWT_OPTIONS, useValue: {}},
+                AuthService,
             ],
         }).compileComponents();
 
@@ -63,7 +121,14 @@ describe('Routes', () => {
         translate.setTranslation('sp', sp);
         translate.use('sp');
 
+        http = TestBed.inject(HttpTestingController);
+        router = TestBed.inject(Router);
+        store = TestBed.inject(Store);
         harness = await RouterTestingHarness.create();
+    });
+
+    afterEach(() => {
+        jest.useRealTimers();
     });
 
     it('QA-001 `/` is a lazy page without a sign-in check', () => {
@@ -96,6 +161,8 @@ describe('Routes', () => {
             expect(page().querySelector('app-home, .dashboard')).toBeNull();
             expect(page().querySelector('app-login')).not.toBeNull();
         }
+
+        expect(asked).toEqual([]);
     });
 
     it('QA-008 checks the sign-in of the catalogue like that of the dashboard', () => {
@@ -106,13 +173,237 @@ describe('Routes', () => {
         expect(route('catalog').canActivate).toEqual(route('dashboard').canActivate);
     });
 
-    it('QA-001 a signed-in user gets the dashboard instead of /login and "not found" for unknown addresses', async () => {
+    it.each([ADMIN, LIBRARIAN])('QA-042 opens the dashboard and the other pages to $role', async (user) => {
+        me = user;
         const token = validToken();
 
         expect(await open('/login', token)).toBe('/dashboard');
         expect(page().querySelector('app-home')).not.toBeNull();
-
+        expect(await open('/catalog', token)).toBe('/catalog');
         expect(await open('/readers', token)).toBe('/readers');
         expect(page().querySelector('app-notfound-page')).not.toBeNull();
+        expect(await open('/', token)).toBe('/');
+        expect(asked).toHaveLength(1);
+    });
+
+    it.each([READER, STRANGER])('QA-042 sends $role from the dashboard and /login to the catalogue', async (user) => {
+        me = user;
+        const token = validToken();
+
+        expect(await open('/dashboard', token)).toBe('/catalog');
+        expect(page().querySelector('app-catalog')).not.toBeNull();
+        expect(page().querySelector('app-home')).toBeNull();
+        expect(await open('/', token)).toBe('/');
+        expect(await open('/login', token)).toBe('/catalog');
+        expect(await open('/dashboard', token)).toBe('/catalog');
+        expect(asked).toHaveLength(1);
+    });
+
+    it('QA-030 shares one `me` between the checks made while it is on its way', async () => {
+        me = null;
+        const token = validToken();
+        localStorage.setItem('access_token', token);
+
+        const done = router.navigateByUrl('/dashboard');
+        await settle();
+        expect((await state()).status).toBe('checking');
+        checkSession(store, TestBed.inject(AuthTokenStorageService));
+        checkSession(store, TestBed.inject(AuthTokenStorageService));
+        await settle();
+
+        expect(asked).toHaveLength(1);
+        expect(asked[0].request.headers.get('Authorization')).toBe(`Bearer ${token}`);
+        asked[0].flush({...LIBRARIAN, somethingElse: 'not kept'});
+        await done;
+
+        expect(router.url).toBe('/dashboard');
+        expect(await state()).toEqual({status: 'known', user: LIBRARIAN, loginPending: false, loginError: null});
+        expect(JSON.stringify(await state())).not.toContain(token);
+    });
+
+    it.each([
+        ['an empty token', ''],
+        ['a token that cannot be decoded', BROKEN_TOKEN],
+        ['an expired token', expiredToken()],
+    ])('QA-031 drops %s, asks no `me` and lets the user sign in', async (_, token) => {
+        expect(await open('/dashboard', token)).toBe('/login');
+
+        expect(localStorage.getItem('access_token')).toBeNull();
+        expect(asked).toEqual([]);
+        expect((await state()).status).toBe('anonymous');
+
+        const inputs = Array.from(page().querySelectorAll<HTMLInputElement>('app-login input'));
+        ['librarian', 'test-value'].forEach((value, index) => {
+            inputs[index].value = value;
+            inputs[index].dispatchEvent(new Event('input', {bubbles: true}));
+        });
+        await settle();
+        page().querySelector<HTMLButtonElement>('app-login app-button button')!.click();
+
+        const request = http.expectOne(`${environment.server_url}/auth/login`);
+        expect(request.request.headers.has('Authorization')).toBe(false);
+        request.flush({accessToken: validToken(), expiresAt: '2030-01-01T00:00:00Z', user: LIBRARIAN});
+        await settle();
+
+        expect(router.url).toBe('/dashboard');
+        expect(asked).toEqual([]);
+    });
+
+    it.each([0, 500, 400, 403, 404])('QA-032 keeps the session and the page when `me` answers %i', async (status) => {
+        me = status;
+        const token = validToken();
+
+        expect(await open('/dashboard', token)).toBe('/dashboard');
+
+        expect(page().querySelector('app-home')).not.toBeNull();
+        expect(await state()).toMatchObject({status: 'unavailable', user: null});
+        expect(localStorage.getItem('access_token')).toBe(token);
+    });
+
+    it('QA-032 waits for `me` no longer than 5 seconds', async () => {
+        const token = validToken();
+        localStorage.setItem('access_token', token);
+        jest.useFakeTimers();
+
+        const done = router.navigateByUrl('/dashboard');
+        await jest.advanceTimersByTimeAsync(0);
+        const request = http.expectOne(ME);
+        await jest.advanceTimersByTimeAsync(4900);
+        expect((await state()).status).toBe('checking');
+        expect(router.url).not.toBe('/dashboard');
+
+        await jest.advanceTimersByTimeAsync(100);
+        await done;
+
+        expect(request.cancelled).toBe(true);
+        expect(router.url).toBe('/dashboard');
+        expect((await state()).status).toBe('unavailable');
+        expect(localStorage.getItem('access_token')).toBe(token);
+    });
+
+    it('QA-034 throws away the answer of a `me` that was asked before the sign-out', async () => {
+        me = null;
+        localStorage.setItem('access_token', validToken());
+        const done = router.navigateByUrl('/dashboard');
+        await settle();
+
+        store.dispatch(logOut());
+        await settle();
+
+        // a cancelled request can bring no user back
+        expect(asked[0].cancelled).toBe(true);
+        await done;
+        expect(router.url).toBe('/');
+        expect(await state()).toMatchObject({status: 'anonymous', user: null});
+        expect(localStorage.getItem('access_token')).toBeNull();
+
+        me = READER;
+        expect(await open('/catalog', validToken())).toBe('/catalog');
+        expect((await state()).user).toEqual(READER);
+    });
+
+    it('QA-034 shows nothing of the previous user while another one signs in', async () => {
+        await open('/catalog', validToken());
+
+        store.dispatch(login({login: 'reader', password: 'test-value'}));
+
+        expect(await state()).toMatchObject({status: 'anonymous', user: null});
+        http.expectOne(`${environment.server_url}/auth/login`)
+            .flush({accessToken: validToken(), expiresAt: '2030-01-01T00:00:00Z', user: READER});
+        await settle();
+        expect((await state()).user).toEqual(READER);
+        expect(router.url).toBe('/catalog');
+    });
+
+    it('QA-047 forgets the error of a sign-in when the page is left', async () => {
+        const error = () => page().querySelector('app-login .login__error')!.textContent!.trim();
+        await open('/login', null);
+        store.dispatch(loginError({error: 'credentials'}));
+        await settle();
+        await harness.fixture.whenStable();
+        expect(error()).toBe(sp.ERRORS.LOGIN_CREDENTIALS);
+
+        await go('/');
+        await go('/login');
+
+        expect(error()).toBe('');
+        expect((await state()).loginError).toBeNull();
+    });
+
+    it('QA-043 opens the pages without a change of address while `me` is unavailable', async () => {
+        me = 500;
+        const token = validToken();
+
+        expect(await open('/dashboard', token)).toBe('/dashboard');
+        expect(page().querySelector('app-home')).not.toBeNull();
+        expect(await open('/catalog', token)).toBe('/catalog');
+        expect(page().querySelector('app-catalog')).not.toBeNull();
+        // every transition asks again
+        expect(asked).toHaveLength(2);
+    });
+
+    it('QA-043 leads /login to the catalogue while `me` is unavailable, asking once', async () => {
+        me = 500;
+
+        expect(await open('/login', validToken())).toBe('/catalog');
+
+        expect(page().querySelector('app-catalog')).not.toBeNull();
+        expect(page().querySelector('app-login')).toBeNull();
+        expect(asked).toHaveLength(1);
+    });
+
+    it('QA-043 does not wait for `me` on /', async () => {
+        me = null;
+
+        expect(await open('/', validToken())).toBe('/');
+
+        expect(page().querySelector('app-landing')).not.toBeNull();
+        expect(asked).toEqual([]);
+    });
+
+    it('QA-043 applies the rule of the address at the next transition that learns the role', async () => {
+        me = 500;
+        const token = validToken();
+        await open('/catalog', token);
+
+        me = READER;
+
+        expect(await open('/dashboard', token)).toBe('/catalog');
+    });
+
+    it.each([
+        [READER, '/catalog'],
+        [LIBRARIAN, '/dashboard'],
+    ])('QA-043 applies the rule of the open page as soon as $role is known', async (user, address) => {
+        me = 500;
+        await open('/dashboard', validToken());
+
+        me = user;
+        checkSession(store, TestBed.inject(AuthTokenStorageService));
+        await settle();
+
+        expect(router.url).toBe(address);
+        expect((await state()).user).toEqual(user);
+    });
+
+    it('QA-043 shows the sign-in form when `me` refuses the token', async () => {
+        me = 401;
+
+        expect(await open('/login', validToken())).toBe('/login');
+
+        expect(page().querySelector('app-login')).not.toBeNull();
+        expect(localStorage.getItem('access_token')).toBeNull();
+        expect((await state()).status).toBe('anonymous');
+    });
+
+    it('QA-043 sends a closed page to /login when `me` refuses the token', async () => {
+        me = 500;
+        const token = validToken();
+        await open('/dashboard', token);
+
+        me = 401;
+
+        expect(await go('/catalog')).toBe('/login');
+        expect(localStorage.getItem('access_token')).toBeNull();
     });
 });

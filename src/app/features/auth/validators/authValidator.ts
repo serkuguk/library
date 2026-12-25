@@ -13,3 +13,7 @@ export function passwordWithParamsValidators(params: string): ValidatorFn {
       : null;
   }
 }
+
+/** `required` for a text: spaces alone count as nothing. */
+export const requiredText: ValidatorFn = (control: AbstractControl<string | null>): ValidationErrors | null =>
+  control.value?.trim() ? null : {required: true};

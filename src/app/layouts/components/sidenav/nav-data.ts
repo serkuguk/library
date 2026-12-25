@@ -1,9 +1,16 @@
+import { Roles } from "@core/models/role";
 import { INavbarData } from "./interfaces/nav-bar-data.interface";
 
 const HOME: INavbarData = {
   routerLink: '/',
   icon: 'pi pi-home',
   label: 'HOME'
+};
+
+const CATALOG: INavbarData = {
+  routerLink: '/catalog',
+  icon: 'pi pi-book',
+  label: 'CATALOG'
 };
 
 export const guestNavData: INavbarData[] = [
@@ -38,11 +45,7 @@ export const navabarData: INavbarData[] = [
     label: 'WORK',
     isGroupHeader: true
   },
-  {
-    routerLink: '/catalog',
-    icon: 'pi pi-book',
-    label: 'CATALOG'
-  },
+  CATALOG,
   {
     routerLink: '/readers',
     icon: 'pi pi-users',
@@ -74,3 +77,16 @@ export const navabarData: INavbarData[] = [
     label: 'ORDERS'
   }
 ]
+
+export const readerNavData: INavbarData[] = [HOME, CATALOG];
+
+const ROLE_NAV_DATA: Partial<Record<string, INavbarData[]>> = {
+  [Roles.Admin]: navabarData,
+  [Roles.Librarian]: navabarData,
+  [Roles.Reader]: readerNavData
+};
+
+/** The menu of a signed-in user. Until the role is known, and for an unknown one, it is the reader's. */
+export function signedInNavData(role: Roles | undefined): INavbarData[] {
+  return ROLE_NAV_DATA[role ?? ''] ?? readerNavData;
+}

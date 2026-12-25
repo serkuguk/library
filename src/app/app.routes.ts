@@ -4,6 +4,7 @@ import {
   loggedGuard,
   redirectLoggedInGuard
 } from '@core/auth/auth.guard';
+import { Roles } from '@core/models/role';
 
 export const routes: Routes = [
   {
@@ -20,7 +21,8 @@ export const routes: Routes = [
     path: 'dashboard',
     loadComponent: () => import('@pages/home/home.component').then(c => c.HomeComponent),
     canMatch: [isAuthCanMatch],
-    canActivate: [loggedGuard]
+    canActivate: [loggedGuard],
+    data: {roles: [Roles.Admin, Roles.Librarian]}
   },
   {
     path: 'catalog',

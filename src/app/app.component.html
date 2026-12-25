@@ -12,6 +12,7 @@
                   [screenWidth]="screenWidth()"
                   (onHamburgerClick)="onHamburgerClick()"></app-header>
     </header>
+    <app-offline-banner [collapsed]="isSideNavCollapsed()"></app-offline-banner>
     <main>
       <app-body [collapsed]="isSideNavCollapsed()"
                 [screenWidth]="screenWidth()"></app-body>

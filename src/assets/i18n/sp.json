@@ -88,7 +88,8 @@
     "NOT_FOUND": {
       "TITLE": "Página no encontrada",
       "TEXT": "Esta sección todavía no existe o la dirección es incorrecta",
-      "BACK": "Volver al panel"
+      "BACK": "Volver al panel",
+      "BACK_CATALOG": "Volver al catálogo"
     }
   },
   "SIDENAV": {
@@ -152,7 +153,8 @@
       "EN": "Inglés",
       "SP": "Español"
     },
-    "LOGIN": "Entrar"
+    "LOGIN": "Entrar",
+    "RETRY": "Reintentar"
   },
   "FORMS": {
     "FORM_TYPE": {
@@ -173,7 +175,10 @@
     "USER_MENU": "Menú de usuario"
   },
   "ERRORS": {
-    "FIELD_REQUIRED": "Este campo es obligatorio"
+    "FIELD_REQUIRED": "Este campo es obligatorio",
+    "LOGIN_CREDENTIALS": "Usuario o contraseña incorrectos",
+    "SERVER_UNAVAILABLE": "El servidor no está disponible. Inténtalo más tarde",
+    "OFFLINE": "Sin conexión con el servidor. Tu sesión sigue abierta."
   },
   "APP": {
     "NAME": "Biblioteca"

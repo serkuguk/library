@@ -1,7 +1,7 @@
 <div class="login">
   <div class="login__card">
     <h1 class="login__title">{{ 'PAGES.LOGIN.TITLE' | translate }}</h1>
-    <form class="login__form" [formGroup]="loginForm">
+    <form class="login__form" [formGroup]="loginForm" (ngSubmit)="login()">
       <div class="items">
         <app-form-field #usernameField
                         [showLabel]="true"
@@ -26,11 +26,17 @@
                               [attr.data-error-reserve]="passwordField.errorMessage"></app-password-input>
         </app-form-field>
       </div>
-      <p class="login__error" aria-live="polite">{{ (loadingError$ | async) }}</p>
+      <p class="login__error" aria-live="polite">
+        @if (errorKey(); as key) {
+          {{ key | translate }}
+        }
+      </p>
+
       <app-button class="button-block"
+                  type="submit"
                   [label]="'BUTTON.LOGIN' | translate"
                   [size]="'large'"
-                  (click)="login()"></app-button>
+                  [loading]="loading()"></app-button>
     </form>
   </div>
 

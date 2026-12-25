@@ -1,0 +1,44 @@
+:host {
+  display: block;
+}
+
+.offline-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-left: var(--sidenav-width-collapsed);
+  padding: 0.75rem 1.5rem;
+  color: var(--color-warning);
+  background-color: var(--color-warning-bg);
+  border-bottom: 1px solid var(--color-border);
+  transition: margin-left 0.25s ease;
+
+  &--beside-wide-menu {
+    margin-left: var(--sidenav-width);
+  }
+
+  &__text {
+    flex: 1 1 12rem;
+  }
+
+  // a button in the look of `.pill-link`: the shell does not load `app-button`
+  &__retry {
+    margin-left: auto;
+    border: none;
+    cursor: pointer;
+    font-size: 0.875rem;
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.7;
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .offline-banner {
+    margin-left: 0;
+    padding: 0.75rem 1rem;
+  }
+}

@@ -1,14 +1,15 @@
 import {provideHttpClient} from '@angular/common/http';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {provideRouter, Router} from '@angular/router';
-import {provideMockStore} from '@ngrx/store/testing';
+import {MockStore, provideMockStore} from '@ngrx/store/testing';
 import {provideTranslateService, TranslateService} from '@ngx-translate/core';
 
-import {initialState, USERS_FEATURE_KEY} from '@pages/auth/store/user.reducer';
+import {initialState, USERS_FEATURE_KEY} from '@core/auth/store/user.reducer';
 import en from '../../../../assets/i18n/en.json';
 import sp from '../../../../assets/i18n/sp.json';
 import {HeaderComponent} from './header.component';
 import {FROM_HEADER_SEARCH} from '@pages/catalog/catalog.navigation';
+import {ADMIN, LIBRARIAN, READER, STRANGER} from '../../../testing/users';
 
 /** Every key of the two files before this redesign. */
 const KEPT_KEYS = [
@@ -111,8 +112,48 @@ describe('HeaderComponent', () => {
 
         expectLanguage('en');
         expect(element().querySelector('.user-trigger__name')!.textContent!.trim()).toBe(en.USER_PANEL.USER);
-        expect(element().querySelector('.user-trigger__role')!.textContent!.trim()).toBe(en.USER_PANEL.ROLE.LIBRARIAN);
+        // nobody is known yet, so no role is claimed
+        expect(element().querySelector('.user-trigger__role')!.textContent!.trim()).toBe('');
         expect(element().querySelector('.user-trigger__avatar .pi-user')).not.toBeNull();
+    });
+
+    it.each([
+        [ADMIN, 'ADMIN', 'AA'],
+        [LIBRARIAN, 'LIBRARIAN', 'LB'],
+        [READER, 'READER', 'RL'],
+        [STRANGER, null, 'SN'],
+    ] as const)('QA-041 names $name, the role and the initials in the user panel', async (user, role, initials) => {
+        TestBed.inject(MockStore).setState({[USERS_FEATURE_KEY]: {...initialState, status: 'known', user}});
+        fixture.componentRef.setInput('signedIn', true);
+        await fixture.whenStable();
+        const text = (selector: string): string => element().querySelector(selector)!.textContent!.trim();
+        element().querySelector<HTMLButtonElement>('.user-trigger')!.click();
+        await fixture.whenStable();
+
+        for (const [code, texts] of [['sp', sp], ['en', en]] as const) {
+            translate.use(code);
+            await fixture.whenStable();
+            const label = role ? texts.USER_PANEL.ROLE[role] : '';
+
+            expect(text('.user-trigger__name')).toBe(user.name);
+            expect(text('.user-trigger__role')).toBe(label);
+            expect(text('.user-trigger__avatar')).toBe(initials);
+            expect(text('.user-dropdown__label')).toBe(texts.USER_PANEL.SIGNED_IN_AS);
+            expect(text('.user-dropdown__name')).toBe(user.name);
+            expect(text('.user-dropdown__role')).toBe(label);
+        }
+    });
+
+    it('QA-041 gives an unknown role the colour of no role', async () => {
+        const avatar = async (user: typeof STRANGER): Promise<string> => {
+            TestBed.inject(MockStore).setState({[USERS_FEATURE_KEY]: {...initialState, status: 'known', user}});
+            await fixture.whenStable();
+
+            return element().querySelector<HTMLElement>('.user-trigger__avatar')!.style.background;
+        };
+        fixture.componentRef.setInput('signedIn', true);
+
+        expect(await avatar(STRANGER)).not.toBe(await avatar(LIBRARIAN));
     });
 
     it('QA-005 names the menu button in the current language on a phone', async () => {

@@ -2,12 +2,16 @@ import {Component} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {By} from '@angular/platform-browser';
 import {provideRouter, Router} from '@angular/router';
+import {MockStore, provideMockStore} from '@ngrx/store/testing';
 import {provideTranslateService, TranslateService} from '@ngx-translate/core';
 import {Tooltip} from '@openng/optimus-ui/tooltip';
 
+import {initialState, USERS_FEATURE_KEY} from '@core/auth/store/user.reducer';
+import {User} from '@core/models/backend/user';
 import {ISideNavToggle} from '@layouts/components/sidenav/interfaces/side-nav-toggle.interface';
 import en from '../../../../../../assets/i18n/en.json';
 import sp from '../../../../../../assets/i18n/sp.json';
+import {ADMIN, LIBRARIAN, READER, STRANGER} from '../../../../../testing/users';
 import {SidenavComponent} from './sidenav.component';
 
 @Component({template: ''})
@@ -34,10 +38,15 @@ describe('SidenavComponent', () => {
         Object.defineProperty(window, 'innerWidth', {configurable: true, writable: true, value});
     }
 
-    async function create(screen: number, signedIn = false): Promise<void> {
+    async function signedInAs(user: User | null): Promise<void> {
+        TestBed.inject(MockStore).setState({[USERS_FEATURE_KEY]: {...initialState, user}});
+    }
+
+    async function create(screen: number, signedIn = false, user: User | null = LIBRARIAN): Promise<void> {
         width(screen);
         states = [];
         closed = 0;
+        await signedInAs(signedIn ? user : null);
         fixture = TestBed.createComponent(SidenavComponent);
         component = fixture.componentInstance;
         fixture.componentRef.setInput('signedIn', signedIn);
@@ -70,6 +79,7 @@ describe('SidenavComponent', () => {
                 provideRouter(['', 'login', 'dashboard', 'catalog', 'readers']
                     .map((path) => ({path, component: BlankComponent}))),
                 provideTranslateService(),
+                provideMockStore({initialState: {[USERS_FEATURE_KEY]: initialState}}),
             ],
         }).compileComponents();
 
@@ -143,12 +153,48 @@ describe('SidenavComponent', () => {
         expect(element().querySelector('.sidenav-nav-group-header')).toBeNull();
     });
 
-    it('QA-004 offers a signed-in user the dashboard and the work items', async () => {
-        await create(1280, true);
+    const texts = (keys: string[]): string[] => keys.map((key) => sp.SIDENAV[key as keyof typeof sp.SIDENAV]);
+    const WORK_MENU = ['HOME', 'DASHBOARD', 'CATALOG', 'READERS', 'ISSUE', 'RETURN', 'FINES', 'REPAIRS', 'ORDERS'];
+    const SHORT_MENU = ['HOME', 'CATALOG'];
 
-        expect(names()).toEqual(['HOME', 'DASHBOARD', 'CATALOG', 'READERS', 'ISSUE', 'RETURN', 'FINES', 'REPAIRS', 'ORDERS']
-            .map((key) => sp.SIDENAV[key as keyof typeof sp.SIDENAV]));
+    it.each([ADMIN, LIBRARIAN])('QA-045 offers $role the dashboard and the work items', async (user) => {
+        await create(1280, true, user);
+
+        expect(names()).toEqual(texts(WORK_MENU));
         expect(element().querySelector('.sidenav-nav-group-header')!.textContent!.trim()).toBe(sp.SIDENAV.WORK);
+    });
+
+    it.each([
+        ['a reader', READER],
+        ['an unknown role', STRANGER],
+        ['a user nobody knows yet', null],
+    ])('QA-045 offers %s the start page and the catalogue alone', async (_, user) => {
+        await create(1280, true, user);
+
+        expect(names()).toEqual(texts(SHORT_MENU));
+        expect(links().map((link) => link.getAttribute('href'))).toEqual(['/', '/catalog']);
+        expect(element().querySelector('.sidenav-nav-group-header')).toBeNull();
+    });
+
+    it('QA-045 offers the same items in the drawer of a phone', async () => {
+        await create(375, true, READER);
+        fixture.componentRef.setInput('mobileOpen', true);
+        await fixture.whenStable();
+
+        expect(names()).toEqual(texts(SHORT_MENU));
+    });
+
+    it('QA-045 completes the menu as soon as the role is known and empties it for a guest', async () => {
+        await create(1280, true, null);
+
+        await signedInAs(LIBRARIAN);
+        await fixture.whenStable();
+        expect(names()).toEqual(texts(WORK_MENU));
+
+        await signedInAs(null);
+        fixture.componentRef.setInput('signedIn', false);
+        await fixture.whenStable();
+        expect(names()).toEqual(texts(['HOME', 'CATEGORIES', 'BOOKS', 'ACCOUNT']));
     });
 
     it.each([

@@ -1,5 +1,5 @@
-import {provideHttpClient, withInterceptors, withInterceptorsFromDi, withXhr} from "@angular/common/http";
-import {ApplicationConfig, importProvidersFrom, inject, provideZonelessChangeDetection} from "@angular/core";
+import {provideHttpClient, withInterceptors, withXhr} from "@angular/common/http";
+import {ApplicationConfig, importProvidersFrom, provideZonelessChangeDetection} from "@angular/core";
 import {
     provideRouter,
     withComponentInputBinding,
@@ -11,15 +11,16 @@ import {
 import {authInterceptor} from "@core/interceptors/auth.interceptor";
 import {routes as appRotes} from "./app.routes";
 import {provideEffects} from "@ngrx/effects";
-import {provideStore} from '@ngrx/store';
-import {loginEffects} from '@pages/auth';
+import {Action, provideStore} from '@ngrx/store';
 import {provideRouterStore, routerReducer} from "@ngrx/router-store";
 import {provideStoreDevtools} from "@ngrx/store-devtools";
 import {environment} from "../environments/environment";
-import {loginFeature} from "@pages/auth/store/user.reducer";
+import * as loginEffects from "@core/auth/store/user.effects";
+import {login} from "@core/auth/store/user.actions";
+import {loginFeature} from "@core/auth/store/user.reducer";
 import {provideTranslateService} from "@ngx-translate/core";
 import {AuthTokenStorageService} from "@core/services/auth-token-storage.service";
-import {JwtModule} from '@auth0/angular-jwt';
+import {JwtHelperService} from '@auth0/angular-jwt';
 import {provideTranslateHttpLoader} from "@ngx-translate/http-loader";
 import {AuthService} from "@core/auth/auth.service";
 import {PlatformModule} from '@angular/cdk/platform';
@@ -31,11 +32,9 @@ import { GLOBAL_SHARED_STORE_PROVIDERS } from "@shared/services/global-shared.se
 
 // ---------- Factories ----------
 
-const jwtAllowedDomains = environment.jwtAllowedDomains ?? ['localhost:4200'];
-
-export function JwtTokenGetter() {
-    const token = inject(AuthTokenStorageService).getToken('access_token');
-    return token ?? '';
+/** The developer tools log the actions, in the production build too: the password stays out of that log. */
+export function hidePassword(action: Action): Action {
+    return action.type === login.type ? {...action, password: '***'} as Action : action;
 }
 
 /**
@@ -53,6 +52,8 @@ const CORE_PROVIDERS = [
     {provide: ENV, useValue: environment},
     AuthTokenStorageService,
     AuthService,
+    // only to read the expiry of the token, the interceptor of the app attaches it
+    {provide: JwtHelperService, useFactory: () => new JwtHelperService()},
     ...GLOBAL_SHARED_STORE_PROVIDERS,
 ];
 
@@ -60,15 +61,6 @@ const CORE_PROVIDERS = [
 const MODULE_PROVIDERS = [
     importProvidersFrom(PlatformModule),
     importProvidersFrom(NgxPermissionsModule.forRoot()),
-    importProvidersFrom(
-        JwtModule.forRoot({
-            config: {
-                tokenGetter: JwtTokenGetter,
-                allowedDomains: jwtAllowedDomains,
-                disallowedRoutes: [],
-            },
-        }),
-    ),
     provideTranslateService({
         lang: 'sp',
         fallbackLang: 'sp',
@@ -87,7 +79,6 @@ const ANGULAR_PROVIDERS = [
     }),
     provideHttpClient(
         withXhr(),
-        withInterceptorsFromDi(),
         withInterceptors([authInterceptor]),
     ),
     provideZonelessChangeDetection()
@@ -120,6 +111,7 @@ const NGRX_PROVIDERS = [
         autoPause: true,
         trace: false,
         traceLimit: 75,
+        actionSanitizer: hidePassword,
     }),
 ];
 

@@ -4,7 +4,7 @@ function encode(part: object): string {
 }
 
 function token(secondsFromNow: number): string {
-    const payload = {username: 'ana.perez', role: 'admin', exp: Math.floor(Date.now() / 1000) + secondsFromNow};
+    const payload = {sub: '1', exp: Math.floor(Date.now() / 1000) + secondsFromNow};
 
     return `${encode({alg: 'none', typ: 'JWT'})}.${encode(payload)}.signature`;
 }

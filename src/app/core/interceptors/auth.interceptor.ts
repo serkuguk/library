@@ -1,72 +1,40 @@
 import {inject} from '@angular/core'
-import {HttpHandlerFn, HttpInterceptorFn, HttpRequest} from '@angular/common/http'
+import {HttpErrorResponse, HttpHandlerFn, HttpInterceptorFn, HttpRequest} from '@angular/common/http'
+import {Router} from '@angular/router';
+import {Store} from '@ngrx/store';
+import {catchError, throwError} from "rxjs";
+import {endSession} from '@core/auth/session';
+import {EnvironmentInterface} from '@core/interfaces/environment.interface';
+import {ENV} from '@core/tokens/environment.token';
 import {AuthTokenStorageService} from '../services/auth-token-storage.service';
-import {BehaviorSubject, catchError, switchMap, tap, throwError} from "rxjs";
-import {filter} from "rxjs/operators";
-import { AuthService } from "@core/auth/auth.service";
 
-let isRefreshing$ = new BehaviorSubject<boolean>(false);
+export const authInterceptor: HttpInterceptorFn = (req: HttpRequest<unknown>, next: HttpHandlerFn) => {
+    const api = inject<EnvironmentInterface>(ENV).server_url;
 
-export const authInterceptor: HttpInterceptorFn = (req: HttpRequest<any>, next: HttpHandlerFn) => {
-    const authToken: AuthTokenStorageService = inject(AuthTokenStorageService);
-    const authService: AuthService = inject(AuthService);
-    const token = authToken.getToken('access_token');
-
-    if (!token) return next(req);
-
-    if (isRefreshing$.value) {
-      return refreshToken(authService, req, next, token);
+    // the token is for the API alone, and the sign-in asks for one instead of showing it
+    if (!req.url.startsWith(`${api}/`) || req.url === `${api}/auth/login`) {
+      return next(req);
     }
 
-    return next(addToken(req, token)).pipe(
-      catchError(err => {
-        if (err.status === 401) {
-          authToken.logOut();
+    const storage = inject(AuthTokenStorageService);
+    const token = storage.getToken('access_token');
+
+    if (!token) {
+      return next(req);
+    }
+
+    const store: Store = inject(Store);
+    const router = inject(Router);
+
+    return next(req.clone({setHeaders: {Authorization: `Bearer ${token}`}})).pipe(
+      catchError((error: HttpErrorResponse) => {
+        // a refused token that is no longer the current one says nothing about the current session
+        if (error.status === 401 && storage.getToken('access_token') === token) {
+          endSession(store, storage);
+          void router.navigate(['/login']);
         }
 
-        if (err.status === 403) {
-          return refreshToken(authService, req, next, token);
-        }
-
-        const error = err.error.message || err.statusText;
         return throwError(() => error);
-      }
-    ))
-}
-
-const refreshToken = (
-  authService: AuthService,
-  req: HttpRequest<any>,
-  next: HttpHandlerFn,
-  token: string) => {
-
-    if (!isRefreshing$.value) {
-      isRefreshing$.next(true);
-      return authService.refreshAccessToken()
-        .pipe(
-          switchMap((res: { access_token: string }) => {
-            return next(addToken(req, res.access_token))
-              .pipe(
-                tap(_ => isRefreshing$.next(false))
-              )
-          })
-        );
-    }
-
-    if (req.url.includes('refresh_token')) return next(addToken(req, token));
-
-    return isRefreshing$.pipe(
-      filter(isRefreshing => !isRefreshing),
-      switchMap(_ => next(addToken(req, token)))
+      })
     );
-};
-
-const addToken = (
-  req: HttpRequest<any>,
-  token: string) => {
-  return req.clone({
-    setHeaders: {
-      Authorization: `Bearer ${token}`
-    }
-  })
-};
+}
