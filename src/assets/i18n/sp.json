@@ -1,7 +1,7 @@
 {
-  "PAGES" : {
-    "HOME" : {
-      "TITLE": "Inicio",
+  "PAGES": {
+    "HOME": {
+      "TITLE": "Panel",
       "WELCOME": "Gracias {{name}}",
       "TODAY": "Hoy",
       "ISSUE": "Entregar libro",
@@ -34,61 +34,103 @@
         "RESERVATIONS": "No hay reservas en espera"
       }
     },
-    "LOGIN" :  {
-      "TITLE": "Formulario de inicio",
-      "USER" : "Ususario",
+    "LOGIN": {
+      "TITLE": "Iniciar sesión",
+      "USER": "Usuario",
       "PASSWORD": "Contraseña"
+    },
+    "LANDING": {
+      "TITLE": "Descubre tu próxima lectura",
+      "SUBTITLE": "Lee más. Sueña más.",
+      "EXPLORE": "Explorar libros",
+      "CATEGORIES": "Categorías",
+      "BOOKS": "Libros",
+      "VIEW_ALL": "Ver todos",
+      "EMPTY": "Todavía no hay libros en esta categoría",
+      "FOUND": "Libros encontrados: {{count}}",
+      "AVAILABLE": "Disponible",
+      "LENT": "Prestado",
+      "CATEGORY": {
+        "NOVEL": "Novela",
+        "CLASSICS": "Clásicos",
+        "FANTASY": "Fantasía",
+        "POETRY": "Poesía",
+        "SCIENCE": "Ciencia",
+        "CHILDREN": "Infantil",
+        "HISTORY": "Historia"
+      }
+    },
+    "NOT_FOUND": {
+      "TITLE": "Página no encontrada",
+      "TEXT": "Esta sección todavía no existe o la dirección es incorrecta",
+      "BACK": "Volver al panel"
     }
   },
   "SIDENAV": {
-    "DASHBOARD" : "Panel",
-    "EXAMPLES" : "Ejemplos",
-    "STATISTIC" : "Estadística",
-    "COUPONS" : "Cupones",
-    "PAGES" : "Paginas",
-    "MEDIA" : "Media",
-    "SETTINGS" : "Configuración",
-    "WORK" : "TRABAJO",
-    "CATALOG" : "Catálogo",
-    "READERS" : "Lectores",
-    "ISSUE" : "Préstamo",
-    "RETURN" : "Devolución",
-    "FINES" : "Multas",
-    "REPAIRS" : "Reparaciones",
-    "ORDERS" : "Pedidos"
+    "DASHBOARD": "Panel",
+    "EXAMPLES": "Ejemplos",
+    "STATISTIC": "Estadística",
+    "COUPONS": "Cupones",
+    "PAGES": "Páginas",
+    "MEDIA": "Media",
+    "SETTINGS": "Configuración",
+    "WORK": "TRABAJO",
+    "CATALOG": "Catálogo",
+    "READERS": "Lectores",
+    "ISSUE": "Préstamo",
+    "RETURN": "Devolución",
+    "FINES": "Multas",
+    "REPAIRS": "Reparaciones",
+    "ORDERS": "Pedidos",
+    "HOME": "Inicio",
+    "CATEGORIES": "Categorías",
+    "BOOKS": "Libros",
+    "ACCOUNT": "Mi cuenta",
+    "PHRASE": "Un libro te espera. Ven a buscarlo.",
+    "MAIN_NAV": "Navegación principal",
+    "EXPAND": "Desplegar el menú",
+    "COLLAPSE": "Plegar el menú",
+    "CLOSE": "Cerrar el menú"
   },
-  "SIDENAV_SUB" : {
-    "TABLES" : "Tables",
-    "BUTTONS" : "Botones",
-    "DROPDOWNS" : "Selectores",
-    "CHARTS" : "Graficó",
-    "FORMS" : "Formularios",
-    "STEPPER" : "Stepper",
-    "CALENDAR" : "Calendar",
-    "DISPLAY" : "Display",
-    "LIST_COUPONS" : "Lista de Cupones",
-    "CREATE_COUPONS" : "Crear Cupones",
-    "SETTINGS_LEVEL_1.1" : "Configuración Nivel Uno",
-    "SETTINGS_LEVEL_ONE_2.1" : "Configuración Nivel Uno 2.1",
-    "SETTINGS_LEVEL_TWO_2.1" : "Configuración Nivel Dos 2.1",
-    "SETTINGS_LEVEL_2.2" : "Configuración Nivel 2.2",
-    "SETTINGS_LEVEL_2.3" : "Configuración Nivel 2.3"
+  "SIDENAV_SUB": {
+    "TABLES": "Tables",
+    "BUTTONS": "Botones",
+    "DROPDOWNS": "Selectores",
+    "CHARTS": "Gráficos",
+    "FORMS": "Formularios",
+    "STEPPER": "Stepper",
+    "CALENDAR": "Calendar",
+    "DISPLAY": "Display",
+    "LIST_COUPONS": "Lista de Cupones",
+    "CREATE_COUPONS": "Crear Cupones",
+    "SETTINGS_LEVEL_1.1": "Configuración Nivel Uno",
+    "SETTINGS_LEVEL_ONE_2.1": "Configuración Nivel Uno 2.1",
+    "SETTINGS_LEVEL_TWO_2.1": "Configuración Nivel Dos 2.1",
+    "SETTINGS_LEVEL_2.2": "Configuración Nivel 2.2",
+    "SETTINGS_LEVEL_2.3": "Configuración Nivel 2.3"
   },
-  "USER_PANEL" : {
-    "PROFILE" : "Perfil",
-    "SETTINGS" : "Configuración",
-    "LOCK_SCREEN" : "Bloq pantalla",
-    "LOGOUT" : "Salir"
+  "USER_PANEL": {
+    "PROFILE": "Perfil",
+    "SETTINGS": "Configuración",
+    "LOCK_SCREEN": "Bloq pantalla",
+    "LOGOUT": "Cerrar sesión",
+    "USER": "Usuario",
+    "SIGNED_IN_AS": "Sesión iniciada como",
+    "ROLE": {
+      "ADMIN": "Administrador",
+      "LIBRARIAN": "Bibliotecario",
+      "READER": "Lector"
+    }
   },
-  "BUTTON" : {
+  "BUTTON": {
     "LANG": {
-      "EN": "Ingles",
+      "EN": "Inglés",
       "SP": "Español"
     },
-    "LOGIN": "Accesso"
+    "LOGIN": "Entrar"
   },
-  "FORMS" : {
-    "FORM_TYPE" : {
+  "FORMS": {
+    "FORM_TYPE": {
       "DYNAMIC": "Forma dinámica",
       "BASIC": ""
     },
@@ -99,9 +141,16 @@
     }
   },
   "HEADER": {
-    "SEARCH": "Buscar"
+    "SEARCH": "Buscar",
+    "ACCOUNT": "Mi cuenta",
+    "OPEN_MENU": "Abrir el menú",
+    "LANGUAGE": "Idioma",
+    "USER_MENU": "Menú de usuario"
   },
   "ERRORS": {
     "FIELD_REQUIRED": "Este campo es obligatorio"
+  },
+  "APP": {
+    "NAME": "Biblioteca"
   }
 }

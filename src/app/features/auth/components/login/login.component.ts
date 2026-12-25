@@ -1,4 +1,4 @@
-import {Component, OnInit, inject, ChangeDetectionStrategy} from '@angular/core';
+import {Component, OnInit, inject, signal, ChangeDetectionStrategy} from '@angular/core';
 import {
   FormBuilder,
   FormControl,
@@ -48,6 +48,8 @@ export class LoginComponent implements OnInit {
   public regexErrors = regexErrors
   public loading$: Observable<boolean | null> | undefined;
   public loadingError$: Observable<string | null> | undefined;
+  /** A picture that did not load is removed instead of leaving a broken icon. */
+  readonly pictureFailed = signal(false);
 
   private readonly fb = inject(FormBuilder);
   private readonly store: Store<fromAuth.State> = inject(Store);

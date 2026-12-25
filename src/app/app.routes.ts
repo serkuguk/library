@@ -8,8 +8,8 @@ import {
 export const routes: Routes = [
   {
     path: '',
-    redirectTo: 'dashboard',
-    pathMatch: 'full'
+    pathMatch: 'full',
+    loadComponent: () => import('@pages/landing/landing.component').then(c => c.LandingComponent)
   },
   {
     path: 'login',

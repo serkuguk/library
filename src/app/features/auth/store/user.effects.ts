@@ -36,7 +36,7 @@ export const login = createEffect(
       exhaustMap((credentials) =>
         authService.login(credentials).pipe(
           map((user) => fromUserActions.loginSuccess({user})),
-          tap(() => router.navigate([''])),
+          tap(() => router.navigate(['/dashboard'])),
           catchError((req) =>
             of(fromUserActions.loginError(req))
           )
@@ -57,7 +57,7 @@ export const logout = createEffect(
       exhaustMap(_ =>
         authService.logout().pipe(
           map((user) => fromUserActions.logOutSuccess(user)),
-          tap(() => router.navigate(['/login'])),
+          tap(() => router.navigate(['/'])),
           catchError((error: { message: string }) =>
             of(fromUserActions.logOutError({ error: error.message }))
           )

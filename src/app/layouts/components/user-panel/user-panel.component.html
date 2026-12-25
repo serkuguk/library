@@ -1,34 +1,32 @@
 <div class="user-panel-root">
-  <button class="user-trigger" (click)="userMenuToggle()" [class.user-trigger--open]="showPanel()">
+  <button type="button" class="user-trigger" (click)="userMenuToggle()"
+          [class.user-trigger--open]="showPanel()"
+          [attr.aria-expanded]="showPanel()"
+          [attr.aria-label]="('HEADER.USER_MENU' | translate) + ': ' + (username() || ('USER_PANEL.USER' | translate))">
     <span class="user-trigger__avatar" [style.background]="roleColor()">
-      {{ userInitials() }}
+      @if (userInitials()) {
+        {{ userInitials() }}
+      } @else {
+        <i class="pi pi-user" aria-hidden="true"></i>
+      }
     </span>
     <span class="user-trigger__info">
-      <span class="user-trigger__name">{{ (userData$ | async)?.username ?? 'Пользователь' }}</span>
-      <span class="user-trigger__role">{{ roleLabel() }}</span>
+      <span class="user-trigger__name">{{ username() || ('USER_PANEL.USER' | translate) }}</span>
+      <span class="user-trigger__role">{{ roleKey() | translate }}</span>
     </span>
-    <svg class="user-trigger__chevron" [class.user-trigger__chevron--open]="showPanel()"
-      width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-      stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-      <polyline points="6 9 12 15 18 9"/>
-    </svg>
+    <i class="pi pi-angle-down user-trigger__chevron" aria-hidden="true"></i>
   </button>
 
   @if (showPanel()) {
     <div class="user-dropdown">
       <div class="user-dropdown__header">
-        <span class="user-dropdown__label">Вы вошли как</span>
-        <span class="user-dropdown__name">{{ (userData$ | async)?.username ?? 'Пользователь' }}</span>
-        <span class="user-dropdown__role" [style.color]="roleColor()">{{ roleLabel() }}</span>
+        <span class="user-dropdown__label">{{ 'USER_PANEL.SIGNED_IN_AS' | translate }}</span>
+        <span class="user-dropdown__name">{{ username() || ('USER_PANEL.USER' | translate) }}</span>
+        <span class="user-dropdown__role" [style.color]="roleColor()">{{ roleKey() | translate }}</span>
       </div>
-      <button class="user-dropdown__action" (click)="logout()">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-          stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-          <polyline points="16 17 21 12 16 7"/>
-          <line x1="21" y1="12" x2="9" y2="12"/>
-        </svg>
-        <span>Сменить пользователя</span>
+      <button type="button" class="user-dropdown__action" (click)="logout()">
+        <i class="pi pi-sign-out" aria-hidden="true"></i>
+        <span>{{ 'USER_PANEL.LOGOUT' | translate }}</span>
       </button>
     </div>
   }

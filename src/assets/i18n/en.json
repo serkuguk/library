@@ -1,7 +1,7 @@
 {
-  "PAGES" : {
-    "HOME" : {
-      "TITLE": "Home",
+  "PAGES": {
+    "HOME": {
+      "TITLE": "Dashboard",
       "WELCOME": "Thank you {{name}},  you are",
       "TODAY": "Today",
       "ISSUE": "Issue book",
@@ -34,61 +34,103 @@
         "RESERVATIONS": "No reservations waiting"
       }
     },
-    "LOGIN" :  {
-      "TITLE" : "Login Form",
-      "USER" : "User",
+    "LOGIN": {
+      "TITLE": "Log in",
+      "USER": "User",
       "PASSWORD": "Password"
+    },
+    "LANDING": {
+      "TITLE": "Discover your next read",
+      "SUBTITLE": "Read more. Dream more.",
+      "EXPLORE": "Explore books",
+      "CATEGORIES": "Categories",
+      "BOOKS": "Books",
+      "VIEW_ALL": "View all",
+      "EMPTY": "There are no books in this category yet",
+      "FOUND": "Books found: {{count}}",
+      "AVAILABLE": "Available",
+      "LENT": "On loan",
+      "CATEGORY": {
+        "NOVEL": "Novels",
+        "CLASSICS": "Classics",
+        "FANTASY": "Fantasy",
+        "POETRY": "Poetry",
+        "SCIENCE": "Science",
+        "CHILDREN": "Children's",
+        "HISTORY": "History"
+      }
+    },
+    "NOT_FOUND": {
+      "TITLE": "Page not found",
+      "TEXT": "This section does not exist yet, or the address is wrong",
+      "BACK": "Back to dashboard"
     }
   },
   "SIDENAV": {
-    "DASHBOARD" : "Dashboard",
-    "EXAMPLES" : "Examples",
-    "STATISTIC" : "Statistics",
-    "COUPONS" : "Coupons",
-    "PAGES" : "Pages",
-    "MEDIA" : "Media",
-    "SETTINGS" : "Settings",
-    "WORK" : "WORK",
-    "CATALOG" : "Catalog",
-    "READERS" : "Readers",
-    "ISSUE" : "Issue",
-    "RETURN" : "Return",
-    "FINES" : "Fines",
-    "REPAIRS" : "Repairs",
-    "ORDERS" : "Orders"
+    "DASHBOARD": "Dashboard",
+    "EXAMPLES": "Examples",
+    "STATISTIC": "Statistics",
+    "COUPONS": "Coupons",
+    "PAGES": "Pages",
+    "MEDIA": "Media",
+    "SETTINGS": "Settings",
+    "WORK": "WORK",
+    "CATALOG": "Catalog",
+    "READERS": "Readers",
+    "ISSUE": "Issue",
+    "RETURN": "Return",
+    "FINES": "Fines",
+    "REPAIRS": "Repairs",
+    "ORDERS": "Orders",
+    "HOME": "Home",
+    "CATEGORIES": "Categories",
+    "BOOKS": "Books",
+    "ACCOUNT": "My account",
+    "PHRASE": "A book is waiting for you. Come and get it.",
+    "MAIN_NAV": "Main navigation",
+    "EXPAND": "Expand menu",
+    "COLLAPSE": "Collapse menu",
+    "CLOSE": "Close menu"
   },
-  "SIDENAV_SUB" : {
-    "TABLES" : "Table",
-    "BUTTONS" : "Buttons",
-    "DROPDOWNS" : "Dropdowns",
-    "CHARTS" : "Charts",
-    "STEPPER" : "Stepper",
-    "FORMS" : "Forms",
-    "CALENDAR" : "Calendar",
-    "DISPLAY" : "Display",
-    "LIST_COUPONS" : "List Coupons",
-    "CREATE_COUPONS" : "Create Coupons",
-    "SETTINGS_LEVEL_1.1" : "Settings Level 1.1",
-    "SETTINGS_LEVEL_ONE_2.1" : "Settings Level One 2.1",
-    "SETTINGS_LEVEL_TWO_2.1" : "Settings Level Two 2.1",
-    "SETTINGS_LEVEL_2.2" : "Settings Level 2.2",
-    "SETTINGS_LEVEL_2.3" : "Settings Level 2.3"
+  "SIDENAV_SUB": {
+    "TABLES": "Table",
+    "BUTTONS": "Buttons",
+    "DROPDOWNS": "Dropdowns",
+    "CHARTS": "Charts",
+    "STEPPER": "Stepper",
+    "FORMS": "Forms",
+    "CALENDAR": "Calendar",
+    "DISPLAY": "Display",
+    "LIST_COUPONS": "List Coupons",
+    "CREATE_COUPONS": "Create Coupons",
+    "SETTINGS_LEVEL_1.1": "Settings Level 1.1",
+    "SETTINGS_LEVEL_ONE_2.1": "Settings Level One 2.1",
+    "SETTINGS_LEVEL_TWO_2.1": "Settings Level Two 2.1",
+    "SETTINGS_LEVEL_2.2": "Settings Level 2.2",
+    "SETTINGS_LEVEL_2.3": "Settings Level 2.3"
   },
-  "USER_PANEL" : {
-    "PROFILE" : "Profile",
-    "SETTINGS" : "Settings",
-    "LOCK_SCREEN" : "Lock Screen",
-    "LOGOUT" : "Logout"
+  "USER_PANEL": {
+    "PROFILE": "Profile",
+    "SETTINGS": "Settings",
+    "LOCK_SCREEN": "Lock Screen",
+    "LOGOUT": "Log out",
+    "USER": "User",
+    "SIGNED_IN_AS": "Signed in as",
+    "ROLE": {
+      "ADMIN": "Administrator",
+      "LIBRARIAN": "Librarian",
+      "READER": "Reader"
+    }
   },
-  "BUTTON" : {
+  "BUTTON": {
     "LANG": {
       "EN": "English",
       "SP": "Spanish"
     },
-    "LOGIN": "Sign In"
+    "LOGIN": "Log in"
   },
-  "FORMS" : {
-    "FORM_TYPE" : {
+  "FORMS": {
+    "FORM_TYPE": {
       "DYNAMIC": "Dynamic Form",
       "BASIC": ""
     },
@@ -99,9 +141,16 @@
     }
   },
   "HEADER": {
-    "SEARCH": "Search"
+    "SEARCH": "Search",
+    "ACCOUNT": "My account",
+    "OPEN_MENU": "Open menu",
+    "LANGUAGE": "Language",
+    "USER_MENU": "User menu"
   },
   "ERRORS": {
     "FIELD_REQUIRED": "This field is required"
+  },
+  "APP": {
+    "NAME": "Library"
   }
 }

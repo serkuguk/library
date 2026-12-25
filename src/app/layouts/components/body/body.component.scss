@@ -1,21 +1,28 @@
+:host {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
 .body {
-  margin: 5rem 0 0 6.5rem;
-  min-height: calc(100vh - 5rem);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  margin-left: var(--sidenav-width-collapsed);
   background-color: var(--color-bg);
+  transition: margin-left 0.25s ease;
 }
 
 .body-trimmed {
-  width: calc(100% - 16.5625rem);
-  margin-left: 16.5625rem;
+  margin-left: var(--sidenav-width);
 }
 
 .body-md-screen {
-  width: 100%;
   margin-left: 0;
 }
 
 @media (max-width: 768px) {
   .body {
-    margin-left: 1rem;
+    margin-left: 0;
   }
 }

@@ -1,6 +1,6 @@
-import {ChangeDetectionStrategy, Component} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, inject} from '@angular/core';
 import {CommonModule} from "@angular/common";
-import {TranslatePipe} from "@ngx-translate/core";
+import {TranslatePipe, TranslateService} from "@ngx-translate/core";
 import {ButtonComponent, TableComponent, TableRow} from "springest";
 import {
     AWAITING_COLUMNS,
@@ -22,7 +22,13 @@ import {
 })
 export class HomeComponent {
 
-    readonly today = this.formatDateEs(new Date());
+    private readonly translate = inject(TranslateService);
+    private readonly now = new Date();
+
+    readonly today = computed(() => new Intl.DateTimeFormat(
+        this.translate.currentLang() === 'en' ? 'en-GB' : 'es-ES',
+        {day: 'numeric', month: 'long', year: 'numeric'},
+    ).format(this.now));
 
     readonly stats = DASHBOARD_STATS;
 
@@ -34,14 +40,6 @@ export class HomeComponent {
 
     readonly reservationsColumns = RESERVATIONS_COLUMNS;
     readonly reservationsRows = RESERVATIONS_ROWS;
-
-    private formatDateEs(date: Date): string {
-        const months = [
-            'enero','febrero','marzo','abril','mayo','junio',
-            'julio','agosto','septiembre','octubre','noviembre','diciembre'
-        ];
-        return `${date.getDate()} de ${months[date.getMonth()]} de ${date.getFullYear()}`;
-    }
 
     onIssue(): void {}
     onReaderClick(row: TableRow): void {}

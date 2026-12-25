@@ -52,9 +52,12 @@ describe('HeaderSearchComponent', () => {
         expect(input().getAttribute('aria-label')).toBe('Search');
     });
 
-    it('adds a single translation key to each language', () => {
-        expect(en.HEADER).toEqual({SEARCH: 'Search'});
-        expect(sp.HEADER).toEqual({SEARCH: 'Buscar'});
+    it('QA-005 keeps the search key among the header keys of each language', () => {
+        const keys = ['ACCOUNT', 'LANGUAGE', 'OPEN_MENU', 'SEARCH', 'USER_MENU'];
+
+        expect(Object.keys(en.HEADER).sort()).toEqual(keys);
+        expect(Object.keys(sp.HEADER).sort()).toEqual(keys);
+        expect([en.HEADER.SEARCH, sp.HEADER.SEARCH]).toEqual(['Search', 'Buscar']);
     });
 
     it('passes the typed text into the control and requests nothing', async () => {

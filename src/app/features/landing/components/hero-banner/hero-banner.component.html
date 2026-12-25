@@ -1,0 +1,17 @@
+<div class="hero">
+  <div class="hero__text">
+    <h1 class="hero__title">{{ 'PAGES.LANDING.TITLE' | translate }}</h1>
+    <p class="hero__subtitle">{{ 'PAGES.LANDING.SUBTITLE' | translate }}</p>
+    <app-button
+        [label]="'PAGES.LANDING.EXPLORE' | translate"
+        [icon]="'pi pi-arrow-right'"
+        [iconPos]="'right'"
+        (click)="explore()"></app-button>
+  </div>
+
+
+  @if (!pictureFailed()) {
+    <img class="hero__picture" src="assets/img/banner.svg" alt="" width="560" height="360"
+         (error)="pictureFailed.set(true)">
+  }
+</div>

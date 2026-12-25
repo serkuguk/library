@@ -6,12 +6,12 @@
       <li class="sublevel-nav-item">
         @if (item.items && item.items.length > 0) {
           <a (click)="hundleClick(item)" [ngClass]="getActiveClass(item)" class="sublevel-nav-link">
-            <i class="sublevel-link-icon fa fa-circle"></i>
+            <i class="sublevel-link-icon pi pi-circle"></i>
             @if (collapsed()) {
-              <span class="sublevel-link-text" animate.enter="nav-fade-enter" animate.leave="nav-fade-leave" translate>{{'SIDENAV_SUB.' + item.label}}</span>
+              <span class="sublevel-link-text" animate.enter="nav-fade-enter" animate.leave="nav-fade-leave">{{ 'SIDENAV_SUB.' + item.label | translate }}</span>
             }
             @if (item.items && collapsed()) {
-              <i class="menu-collapse-icon" [ngClass]="!item.expanded ? 'fal fa-angle-right':'fal fa-angle-down'"></i>
+              <i class="menu-collapse-icon" [ngClass]="!item.expanded ? 'pi pi-angle-right':'pi pi-angle-down'"></i>
             }
           </a>
         }
@@ -20,9 +20,9 @@
              routerLinkActive="active-sublevel"
              [routerLinkActiveOptions]="{exact: true}"
              class="sublevel-nav-link">
-                <i class="sublevel-link-icon fa fa-circle"></i>
+                <i class="sublevel-link-icon pi pi-circle"></i>
                 @if (collapsed()) {
-                  <span class="sublevel-link-text" animate.enter="nav-fade-enter" animate.leave="nav-fade-leave" translate>{{'SIDENAV_SUB.' + item.label}}</span>
+                  <span class="sublevel-link-text" animate.enter="nav-fade-enter" animate.leave="nav-fade-leave">{{ 'SIDENAV_SUB.' + item.label | translate }}</span>
                 }
             </a>
         }

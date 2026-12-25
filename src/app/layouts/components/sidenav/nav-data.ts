@@ -1,9 +1,37 @@
 import { INavbarData } from "./interfaces/nav-bar-data.interface";
 
-export const navabarData: INavbarData[] = [
+const HOME: INavbarData = {
+  routerLink: '/',
+  icon: 'pi pi-home',
+  label: 'HOME'
+};
+
+export const guestNavData: INavbarData[] = [
+  HOME,
   {
-    routerLink: 'dashboard',
-    icon: 'fal fa-home',
+    routerLink: '/',
+    fragment: 'categories',
+    icon: 'pi pi-th-large',
+    label: 'CATEGORIES'
+  },
+  {
+    routerLink: '/',
+    fragment: 'books',
+    icon: 'pi pi-book',
+    label: 'BOOKS'
+  },
+  {
+    routerLink: '/login',
+    icon: 'pi pi-user',
+    label: 'ACCOUNT'
+  }
+];
+
+export const navabarData: INavbarData[] = [
+  HOME,
+  {
+    routerLink: '/dashboard',
+    icon: 'pi pi-chart-bar',
     label: 'DASHBOARD'
   },
   {
@@ -11,38 +39,38 @@ export const navabarData: INavbarData[] = [
     isGroupHeader: true
   },
   {
-    routerLink: 'catalog',
-    icon: 'fal fa-book',
+    routerLink: '/catalog',
+    icon: 'pi pi-book',
     label: 'CATALOG'
   },
   {
-    routerLink: 'readers',
-    icon: 'fal fa-users',
+    routerLink: '/readers',
+    icon: 'pi pi-users',
     label: 'READERS'
   },
   {
-    routerLink: 'issue',
-    icon: 'fal fa-arrow-right',
+    routerLink: '/issue',
+    icon: 'pi pi-arrow-right',
     label: 'ISSUE'
   },
   {
-    routerLink: 'return',
-    icon: 'fal fa-undo',
+    routerLink: '/return',
+    icon: 'pi pi-undo',
     label: 'RETURN'
   },
   {
-    routerLink: 'fines',
-    icon: 'fal fa-dollar-sign',
+    routerLink: '/fines',
+    icon: 'pi pi-dollar',
     label: 'FINES'
   },
   {
-    routerLink: 'repairs',
-    icon: 'fal fa-wrench',
+    routerLink: '/repairs',
+    icon: 'pi pi-wrench',
     label: 'REPAIRS'
   },
   {
-    routerLink: 'orders',
-    icon: 'fal fa-box',
+    routerLink: '/orders',
+    icon: 'pi pi-box',
     label: 'ORDERS'
   }
 ]

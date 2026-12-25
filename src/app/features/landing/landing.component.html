@@ -1,0 +1,53 @@
+<div class="landing">
+  <app-hero-banner></app-hero-banner>
+
+  <section id="categories" class="landing__section" aria-labelledby="categories-title">
+    <h2 id="categories-title" class="landing__title" tabindex="-1">
+      <i class="pi pi-sparkles landing__ornament" aria-hidden="true"></i>
+      {{ 'PAGES.LANDING.CATEGORIES' | translate }}
+    </h2>
+
+    <ul class="categories">
+      @for (category of categories; track category.id) {
+        <li>
+          <button type="button" class="category"
+                  [class.category--selected]="selected() === category.id"
+                  [attr.aria-pressed]="selected() === category.id"
+                  (click)="toggleCategory(category.id)">
+            <i [class]="'category__icon pi pi-' + category.icon" aria-hidden="true"></i>
+            <span>{{ 'PAGES.LANDING.CATEGORY.' + category.id | translate }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section id="books" class="landing__section" aria-labelledby="books-title">
+    <div class="landing__section-head">
+      <h2 #booksTitle id="books-title" class="landing__title" tabindex="-1">
+        {{ 'PAGES.LANDING.BOOKS' | translate }}
+      </h2>
+
+      @if (selected()) {
+        <button type="button" class="landing__all" (click)="showAll(booksTitle)">
+          {{ 'PAGES.LANDING.VIEW_ALL' | translate }}
+          <i class="pi pi-arrow-right" aria-hidden="true"></i>
+        </button>
+      }
+    </div>
+
+    <p class="sr-only" role="status">{{ 'PAGES.LANDING.FOUND' | translate: {count: books().length} }}</p>
+
+    @if (books().length) {
+      <ul class="books">
+        @for (book of books(); track book.title) {
+          <li class="books__item">
+            <app-book-card [book]="book"></app-book-card>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="landing__empty">{{ 'PAGES.LANDING.EMPTY' | translate }}</p>
+    }
+  </section>
+</div>

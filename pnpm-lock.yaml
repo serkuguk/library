@@ -218,9 +218,12 @@ importers:
       '@auth0/angular-jwt':
         specifier: ^5.2.0
         version: 5.2.0(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))
-      '@fortawesome/fontawesome-free':
-        specifier: ^7.0.0
-        version: 7.3.1
+      '@fontsource/figtree':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/frank-ruhl-libre':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@js-temporal/polyfill':
         specifier: ^0.4.4
         version: 0.4.4
@@ -287,9 +290,6 @@ importers:
       springest:
         specifier: 0.5.0
         version: 0.5.0(d04874b3e54b3ed34ae4ed0e78a04128)
-      tabulator-tables:
-        specifier: ^6.3.0
-        version: 6.7.1
       tslib:
         specifier: ^2.6.2
         version: 2.9.1
@@ -994,9 +994,11 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@fortawesome/fontawesome-free@7.3.1':
-    resolution: {integrity: sha512-wmglKKPDIkgV3aWlZzWECCPoGIkYCulzBwxG9+w7rc5BGapZ6cPMpoPOT8k36J0Ni7PPX6c/rsoMWfS4d1MUMg==}
-    engines: {node: '>=6'}
+  '@fontsource/figtree@5.3.1':
+    resolution: {integrity: sha512-gFL+iWf8pq4tHWaeRzPyQlZZF/0hqDOUhkg1y+6pRmVFmOUGn7GqasNFTmlWoiolxzAvEVjUdHD39Qio8zcK8Q==}
+
+  '@fontsource/frank-ruhl-libre@5.3.1':
+    resolution: {integrity: sha512-iLPZkd61hTouj6ndx2KQi2Wz8ObVYAN4mEzYUNY9K4Gj9c1hS6usB7uLQJHY5ZomO6f/4+COdRUM1dm/MwFIEQ==}
 
   '@harperfast/extended-iterable@1.0.5':
     resolution: {integrity: sha512-4ScXlphaKEa49RpHmqwATq9QI9aUTdWVYDlJkzxhsD7ShJP+pHCYLznMO9n/wREY8jPjRZ59wLJY6HM5yB5Gkw==}
@@ -3872,9 +3874,6 @@ packages:
     resolution: {integrity: sha512-eNRKgb3z66Yp3D2CixVujOUvXLFUTij/zVnV8KRyvFdQwpz7I5DS8UfRkTeLzb64u+dkzDSdelE24izu+zSSUg==}
     engines: {node: ^14.18.0 || >=16.0.0}
 
-  tabulator-tables@6.7.1:
-    resolution: {integrity: sha512-6CMy17XdemQaIdg1BOqD5K6nzF2xoD47eRNiBYJBK+QrLWji7sgukyPjKXYrjRdWLwbGENdUsiAYJrNS3XeUfw==}
-
   test-exclude@7.0.2:
     resolution: {integrity: sha512-u9E6A+ZDYdp7a4WnarkXPZOx8Ilz46+kby6p1yZ8zsGTz9gYa6FIS7lj2oezzNKmtdyyJNNmmXDppga5GB7kSw==}
     engines: {node: '>=18'}
@@ -4895,7 +4894,9 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@fortawesome/fontawesome-free@7.3.1': {}
+  '@fontsource/figtree@5.3.1': {}
+
+  '@fontsource/frank-ruhl-libre@5.3.1': {}
 
   '@harperfast/extended-iterable@1.0.5':
     optional: true
@@ -7751,8 +7752,6 @@ snapshots:
   synckit@0.11.13:
     dependencies:
       '@pkgr/core': 0.3.6
-
-  tabulator-tables@6.7.1: {}
 
   test-exclude@7.0.2:
     dependencies:

@@ -1,7 +1,3 @@
 <div class="footer-wrapper" [ngClass]="getFooterClass()">
-  <div class="footer-container">
-    @if (isAuthenticated$ | async) {
-      <div class="footer-container__logo"></div>
-    }
-  </div>
+  <p class="footer-container">{{ 'APP.NAME' | translate }} · © {{ year }}</p>
 </div>

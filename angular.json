@@ -37,8 +37,9 @@
               }
             ],
             "styles": [
-              "node_modules/tabulator-tables/dist/css/tabulator.min.css",
-              "node_modules/@fortawesome/fontawesome-free/css/all.min.css",
+              "node_modules/@fontsource/figtree/latin-400.css",
+              "node_modules/@fontsource/figtree/latin-600.css",
+              "node_modules/@fontsource/frank-ruhl-libre/latin-400.css",
               "node_modules/@openng/icons/openng-icons.css",
               "src/styles.scss"
             ],
@@ -56,7 +57,7 @@
                 {
                   "type": "anyComponentStyle",
                   "maximumWarning": "2kb",
-                  "maximumError": "5kb"
+                  "maximumError": "4kb"
                 }
               ],
               "fileReplacements": [

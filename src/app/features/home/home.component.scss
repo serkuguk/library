@@ -19,18 +19,12 @@
   }
 
   &__date {
-    font-family: 'Inter', sans-serif;
     font-size: 0.875rem;
-    font-weight: 400;
     color: var(--color-text-muted);
   }
 
   &__title {
-    font-family: 'Playfair Display', serif;
-    font-weight: 700;
     font-size: 2rem;
-    line-height: 1.1;
-    color: var(--color-text-primary);
   }
 
   &__action {
@@ -46,10 +40,13 @@
   }
 
   /* ----------------------------- Panels ------------------------------- */
+  // a table wider than its panel scrolls inside it
   &__panel {
+    min-width: 0;
     background-color: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
     overflow: hidden;
   }
 
@@ -58,10 +55,7 @@
   }
 
   &__panel-title {
-    font-family: 'Inter', sans-serif;
-    font-size: 0.9375rem;
-    font-weight: 600;
-    color: var(--color-text-primary);
+    font-size: 1.5rem;
   }
 }
 
@@ -74,17 +68,13 @@
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
 
   &__value {
-    font-family: 'Playfair Display', serif;
-    font-weight: 700;
-    font-size: 2.75rem;
-    line-height: 1;
-    color: var(--color-text-primary);
+    font: 2.75rem/1 var(--font-display);
   }
 
   &__label {
-    font-family: 'Inter', sans-serif;
     font-size: 0.875rem;
     color: var(--color-text-muted);
   }
@@ -106,9 +96,7 @@
 .link {
   cursor: pointer;
   color: var(--color-accent);
-  font-weight: 500;
-  text-decoration: none;
-  transition: color 0.15s ease;
+  font-weight: 600;
 
   &:hover {
     text-decoration: underline;
@@ -117,7 +105,7 @@
 
   &--danger {
     color: var(--color-danger);
-    font-family: 'JetBrains Mono', monospace;
+    font-family: var(--font-mono);
 
     &:hover {
       color: var(--color-danger);
@@ -126,7 +114,7 @@
 }
 
 .mono {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   color: var(--color-text-muted);
 }
 

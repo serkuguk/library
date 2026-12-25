@@ -1,14 +1,20 @@
-import {Component, computed, inject, input, OnInit, output, signal, ChangeDetectionStrategy} from '@angular/core';
-import {CommonModule} from '@angular/common';
-import {Observable} from "rxjs";
+import {
+    ChangeDetectionStrategy,
+    Component,
+    computed,
+    effect,
+    ElementRef,
+    inject,
+    input,
+    output,
+    viewChild,
+} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {CommonModule, DOCUMENT} from '@angular/common';
 import {FormControl} from '@angular/forms';
-import {TranslateService} from '@ngx-translate/core';
-import {OverlayModule} from "@angular/cdk/overlay";
-import {CdkMenuModule} from "@angular/cdk/menu";
-//store
-import {select, Store} from "@ngrx/store";
-import * as fromAuth from "@pages/auth";
-import * as fromLoginSelectors from "@pages/auth/store/user.selectors";
+import {Title} from '@angular/platform-browser';
+import {RouterLink} from '@angular/router';
+import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {UserPanelComponent} from "@layouts/components/user-panel/user-panel.component";
 import {HeaderSearchComponent} from "@layouts/components/header-search/header-search.component";
 
@@ -18,37 +24,44 @@ import {HeaderSearchComponent} from "@layouts/components/header-search/header-se
     styleUrl: './header.component.scss',
     imports: [
         CommonModule,
-        OverlayModule,
-        CdkMenuModule,
+        RouterLink,
+        TranslatePipe,
         UserPanelComponent,
         HeaderSearchComponent,
     ],
-    changeDetection: ChangeDetectionStrategy.Eager
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class HeaderComponent implements OnInit {
-    collapsed = input<boolean>(false);
-    screenWidth = input<number>(0);
+export class HeaderComponent {
+    readonly collapsed = input<boolean>(false);
+    readonly screenWidth = input<number>(0);
+    readonly signedIn = input<boolean>(false);
+    readonly showSearch = input<boolean>(true);
+    readonly onHamburgerClick = output<void>();
+    private readonly menuButton = viewChild<ElementRef<HTMLButtonElement>>('menuButton');
+
     public searchControl = new FormControl('');
-    private currentLang = signal<string>('sp');
-    public langLabel = computed(() => this.currentLang() === 'sp' ? 'ES' : 'RU');
+    public readonly translate = inject(TranslateService);
+    public readonly languages = [
+        {code: 'sp', label: 'ES'},
+        {code: 'en', label: 'EN'},
+    ];
+    public readonly lang = computed(() => this.translate.currentLang() ?? 'sp');
+    public readonly isMobile = computed(() => this.screenWidth() <= 768);
 
-    public onHamburgerClick = output<void>();
+    constructor() {
+        const document = inject(DOCUMENT);
+        const title = inject(Title);
 
-    public isMobile = computed(() => this.screenWidth() <= 768);
+        // `sp` is the project's code for Spanish, the page needs the standard one
+        effect(() => document.documentElement.lang = this.lang() === 'en' ? 'en' : 'es');
 
-    public isAuthenticated$: Observable<boolean | null> | undefined;
-    public translate = inject(TranslateService);
-    private readonly store: Store<fromAuth.State> = inject(Store);
-
-    ngOnInit(): void {
-        this.isAuthenticated$ = this.store.pipe(select(fromLoginSelectors.getIsAuthenticated));
-        this.currentLang.set(this.translate.getCurrentLang() ?? 'sp');
+        this.translate.stream('APP.NAME')
+            .pipe(takeUntilDestroyed())
+            .subscribe((name) => title.setTitle(String(name)));
     }
 
-    public toggleLang(): void {
-        const next = this.currentLang() === 'sp' ? 'en' : 'sp';
-        this.translate.use(next);
-        this.currentLang.set(next);
+    public focusMenuButton(): void {
+        this.menuButton()?.nativeElement.focus({preventScroll: true});
     }
 
     public getHeadClass(): string {

@@ -61,6 +61,16 @@ describe('LoginComponent', () => {
         await fixture.whenStable();
     }
 
+    it('QA-012 leaves no broken picture next to the form when the plant does not load', async () => {
+        const picture = () => element().querySelector('.login__plant');
+
+        picture()!.dispatchEvent(new Event('error'));
+        await fixture.whenStable();
+
+        expect(picture()).toBeNull();
+        expect(element().querySelector('.login__card form')).not.toBeNull();
+    });
+
     it('passes the typed values into the form', async () => {
         await type(0, 'abc');
         await type(1, 'xyz');
@@ -132,9 +142,14 @@ describe('LoginComponent', () => {
         expect(errors()).toEqual([en.ERRORS.FIELD_REQUIRED, en.ERRORS.FIELD_REQUIRED]);
     });
 
+    it('puts each label above its field and repeats nothing inside the field', () => {
+        expect(element().querySelectorAll('.form-field_inline')).toHaveLength(0);
+        expect(inputs().map((input) => input.placeholder)).toEqual(['', '']);
+    });
+
     it('gives the fields different ids and links each label to its field', () => {
         const ids = inputs().map((input) => input.id);
-        const labels = Array.from(element().querySelectorAll('label'));
+        const labels = Array.from(element().querySelectorAll<HTMLLabelElement>('.form-field__label'));
 
         expect(ids).toHaveLength(2);
         ids.forEach((id) => expect(id).toMatch(/^springest-field-\d+$/));

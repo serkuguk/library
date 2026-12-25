@@ -4,6 +4,7 @@ import {
     provideRouter,
     withComponentInputBinding,
     withEnabledBlockingInitialNavigation,
+    withInMemoryScrolling,
     withViewTransitions
 } from "@angular/router";
 import {authInterceptor} from "@core/interceptors/auth.interceptor";
@@ -69,6 +70,8 @@ const ANGULAR_PROVIDERS = [
     provideOptimus({
         theme: {
             preset: Aura,
+            // the project has a light theme only, a dark system must not turn the components dark
+            options: {darkModeSelector: false},
         },
     }),
     provideHttpClient(
@@ -85,6 +88,8 @@ const ROUTER_PROVIDERS = [
         withComponentInputBinding(),
         withViewTransitions(),
         withEnabledBlockingInitialNavigation(),
+        // scrolls nothing by itself: its `Scroll` events tell the shell where "back" has to return
+        withInMemoryScrolling(),
     ),
 ];
 

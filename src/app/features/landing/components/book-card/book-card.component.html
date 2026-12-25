@@ -1,0 +1,11 @@
+<article class="book">
+  <div [class]="'book__cover book__cover--' + book().cover" aria-hidden="true">
+    <span class="book__cover-title">{{ book().title }}</span>
+    <span class="book__cover-author">{{ book().author }}</span>
+  </div>
+  <h3 class="book__title" [title]="book().title">{{ book().title }}</h3>
+  <p class="book__author" [title]="book().author">{{ book().author }}</p>
+  <span class="book__status" [class.book__status--lent]="!book().available">
+    {{ (book().available ? 'PAGES.LANDING.AVAILABLE' : 'PAGES.LANDING.LENT') | translate }}
+  </span>
+</article>

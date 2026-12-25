@@ -23,7 +23,8 @@
     "@angular/platform-browser-dynamic": "^22.3.4",
     "@angular/router": "^22.3.4",
     "@auth0/angular-jwt": "^5.2.0",
-    "@fortawesome/fontawesome-free": "^7.0.0",
+    "@fontsource/figtree": "^5.3.1",
+    "@fontsource/frank-ruhl-libre": "^5.3.1",
     "@js-temporal/polyfill": "^0.4.4",
     "@ng-web-apis/common": "4.6.5",
     "@ng-web-apis/intersection-observer": "4.6.5",
@@ -46,7 +47,6 @@
     "ngx-permissions": "^19.0.0",
     "rxjs": "~7.8.2",
     "springest": "0.5.0",
-    "tabulator-tables": "^6.3.0",
     "tslib": "^2.6.2"
   },
   "devDependencies": {

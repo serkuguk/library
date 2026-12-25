@@ -1,7 +1,6 @@
 // Dresses the springest components in the project's colours and sizes.
 // Colours go through the `--springest-*` variables of the library. They are set on the
-// components rather than on `:root`, which would also recolour the password field and
-// the error text of a form field.
+// components rather than on `:root`, which would also recolour the error text of a form field.
 // The rules hold what the variables do not cover. springest adds its own styles after the
 // global ones, so each selector has to be more specific than the library's: it starts with
 // `:root` and the component name.
@@ -10,6 +9,7 @@
 :root app-button {
   --springest-accent: var(--color-accent);
   --springest-accent-hover: var(--color-accent-light);
+  --springest-on-accent: var(--color-on-accent);
   --springest-shadow: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
   --springest-shadow-hover: color-mix(in srgb, var(--color-accent) 20%, transparent);
   --springest-focus-ring: var(--color-accent-bg);
@@ -17,17 +17,20 @@
   --springest-border-disabled: var(--color-border);
   --springest-text-disabled: var(--color-text-faint);
   --springest-outlined-text: var(--color-text-primary);
-  --springest-outlined-border: var(--color-border);
-  --springest-outlined-border-hover: var(--color-text-muted);
-  --springest-outlined-surface-hover: var(--color-surface-2);
+  --springest-outlined-border: var(--color-field-border);
+  --springest-outlined-border-hover: var(--color-accent);
+  --springest-outlined-surface-hover: var(--color-active);
   // a table sets these for itself, its buttons keep the library's colours
   --springest-surface: initial;
   --springest-border: initial;
   --springest-accent-soft: initial;
 
   .p-button {
-    border-radius: var(--radius-md);
-    font-family: 'Inter', sans-serif;
+    min-height: 2.75rem;
+    padding-inline: 1.25rem;
+    border-radius: var(--radius-pill);
+    font-family: var(--font-body);
+    font-weight: 600;
 
     &:not(:disabled):hover {
       box-shadow: 0 4px 12px var(--springest-shadow-hover);
@@ -35,8 +38,15 @@
 
     // has to stay after the hover rule to keep the ring on a hovered button
     &:not(:disabled):focus-visible {
+      outline: 2px solid var(--color-accent);
+      outline-offset: 2px;
       box-shadow: 0 0 0 0.25rem var(--springest-focus-ring);
     }
+  }
+
+  // Aura sets its own text colour on hover, and it wins over the colour of a filled button
+  .p-button:not(.p-button-outlined, .p-button-icon-only):not(:disabled):hover {
+    color: var(--springest-on-accent);
   }
 
   // an icon-only button is not filled, it keeps the library's colours
@@ -48,82 +58,105 @@
   // the outlined buttons of this project are smaller and quieter than the library's
   .p-button.p-button-outlined {
     min-width: auto;
-    padding: 0.25rem 0.75rem;
-    border-radius: var(--radius-sm);
-    font-size: 0.8125rem;
+    min-height: 2.25rem;
+    padding: 0.25rem 1rem;
+    font-size: 0.875rem;
     font-weight: 400;
   }
 }
 
-/* ----------------------------- Text input ----------------------------- */
-:root app-basic-input {
-  --springest-surface: var(--color-bg);
-  --springest-text: var(--color-text-primary);
-  --springest-text-muted: var(--color-text-faint);
-  --springest-border: var(--color-border);
-  --springest-danger: var(--color-danger);
+// a button that takes the whole width of its container
+:root app-button.button-block {
+  display: flex;
 
-  .p-floatlabel label {
-    font-family: 'Inter', sans-serif;
-    font-size: 14px;
-    // the variable reaches the label at rest only, the preset colours it on focus and when filled
-    color: var(--springest-text-muted);
+  .default-button,
+  p-button,
+  .p-button {
+    width: 100%;
+  }
+}
+
+/* ------------------------ Text and password input --------------------- */
+:root app-basic-input,
+:root app-password-input {
+  --springest-surface: var(--color-field);
+  --springest-text: var(--color-text-primary);
+  --springest-text-muted: var(--color-text-muted);
+  --springest-border: var(--color-field-border);
+  --springest-border-hover: var(--color-text-muted);
+  --springest-border-focus: var(--color-accent);
+  --springest-focus-ring: var(--color-accent-bg);
+  --springest-danger: var(--color-danger);
+}
+
+// Aura styles `.p-inputtext` through its own variables and is added later, so every property
+// that has to match between the two fields is set here
+:root app-basic-input .basic-input .app-input.p-inputtext,
+:root app-password-input .password-input .p-inputtext.p-password-input {
+  height: 3rem;
+  padding-block: 0;
+  padding-inline: 1rem;
+  border: 1.5px solid var(--springest-border);
+  border-radius: var(--radius-md);
+  background-color: var(--springest-surface);
+  color: var(--springest-text);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  box-shadow: none;
+  outline: none;
+  transition: border-color 0.15s ease-out, box-shadow 0.15s ease-out;
+
+  &:hover {
+    border-color: var(--springest-border-hover);
   }
 
-  .app-input {
-    // Aura's rule for a disabled field is as specific as the library's and is added later,
-    // without these two it would repaint the field
-    background-color: var(--springest-surface);
-    color: var(--springest-text);
-    border-width: 1.5px;
-    border-radius: var(--radius-md);
-    font-family: 'Inter', sans-serif;
-    font-size: 15px;
-    transition: border-color 0.15s ease-out, box-shadow 0.15s ease-out;
+  &:focus,
+  &:focus-visible {
+    border-color: var(--springest-border-focus);
+    box-shadow: 0 0 0 3px var(--springest-focus-ring);
+  }
+}
 
-    // on hover and focus this field has always shown the Aura preset's colours,
-    // which the library would otherwise replace with its blue
-    &:hover {
-      border-color: var(--p-inputtext-hover-border-color);
-    }
+// room for the eye that shows the password
+:root app-password-input .password-input .p-inputtext.p-password-input {
+  padding-right: 2.75rem;
+}
 
-    &:focus,
-    &:focus-visible {
-      border-color: var(--p-inputtext-focus-border-color);
-      box-shadow: var(--p-inputtext-focus-ring-shadow);
-    }
+// the password field has no text of its own: its name is the label of the form field
+:root app-password-input .p-floatlabel > label {
+  display: none;
+}
+
+// The library's rule for the red border of a password field never matches its input.
+// The text field gets the same rule here, so that both keep it on hover and focus.
+:root .form-field_error app-basic-input .basic-input .app-input.p-inputtext,
+:root .form-field_error app-password-input .password-input .p-inputtext.p-password-input {
+  border-color: var(--color-danger);
+}
+
+:root app-form-field {
+  --springest-danger: var(--color-danger);
+  --springest-text-muted: var(--color-text-primary);
+
+  .form-field__label {
+    margin-bottom: 0.35rem;
+  }
+
+  .form-field__error {
+    font-size: 0.875rem;
   }
 }
 
 /* ---------------------------- Header search --------------------------- */
-:root app-header-search app-basic-input {
-  --springest-border-hover: var(--color-accent-light);
-  --springest-border-focus: var(--color-accent);
-  --springest-focus-ring: var(--color-accent-bg);
+:root app-header-search app-basic-input .basic-input.basic-input_icon-left {
+  .app-input.p-inputtext {
+    height: 2.75rem;
+    padding-left: 2.75rem;
+    border-radius: var(--radius-pill);
+  }
 
-  // the library's rules for a field with an icon are two classes deep
-  .basic-input.basic-input_icon-left {
-    .app-input {
-      min-height: 2.25rem;
-      padding: 0 0.75rem 0 2rem;
-      font-size: 14px;
-      // no shadow at rest, unlike the other fields
-      box-shadow: none;
-
-      &:hover {
-        border-color: var(--springest-border-hover);
-      }
-
-      &:focus,
-      &:focus-visible {
-        border-color: var(--springest-border-focus);
-        box-shadow: 0 0 0 3px var(--springest-focus-ring);
-      }
-    }
-
-    .basic-input__icon {
-      left: 11px;
-    }
+  .basic-input__icon {
+    left: 1.1rem;
   }
 }
 
@@ -131,9 +164,11 @@
 // springest renders the error block only when the error is shown. Its space is kept here,
 // so that showing an error does not move the form.
 :root app-form-field .form-field__control:not(:has(> .ng-invalid, .form-field__error))::after {
-  content: '';
+  content: '\00a0';
   display: block;
   margin-top: 0.35rem;
+  font-size: 0.875rem;
+  visibility: hidden;
 }
 
 // An invalid field reserves the height of its current error text, passed in
@@ -142,7 +177,7 @@
   content: attr(data-error-reserve);
   display: block;
   margin-top: 0.35rem;
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   visibility: hidden;
 }
 
@@ -151,13 +186,20 @@
   --springest-surface: var(--color-surface);
   --springest-surface-muted: var(--color-surface);
   --springest-surface-alt: var(--color-surface);
-  --springest-accent-soft: var(--color-accent-bg);
+  --springest-accent-soft: var(--color-active);
   --springest-border: var(--color-border);
   --springest-text: var(--color-text-primary);
   --springest-text-muted: var(--color-text-muted);
+  // not covered by the library's variables, Aura draws these in its own green
+  --p-datatable-row-focus-ring-color: var(--color-accent);
+  --p-datatable-row-focus-ring-width: 2px;
+  --p-datatable-header-cell-focus-ring-color: var(--color-accent);
+  --p-datatable-header-cell-focus-ring-width: 2px;
+  --p-datatable-resize-indicator-color: var(--color-accent);
 
   .custom-table {
     .p-datatable-table-container {
+      overflow-x: auto;
       border: none;
       border-radius: 0;
     }
@@ -166,19 +208,17 @@
       padding: 0.6rem 1.25rem;
       border-width: 1px 0;
       border-style: solid none;
-      font-family: 'Inter', sans-serif;
-      font-size: 0.7rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 600;
     }
 
     .p-datatable-tbody > tr > td {
       padding: 0.875rem 1.25rem;
       border-width: 0 0 1px;
       border-style: none none solid;
-      font-family: 'Inter', sans-serif;
-      font-size: 0.9rem;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
     }
 
     .p-datatable-tbody > tr:last-child > td {

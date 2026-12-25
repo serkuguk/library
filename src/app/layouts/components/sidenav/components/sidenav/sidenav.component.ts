@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   HostListener,
   OnDestroy,
   OnInit,
@@ -9,16 +10,20 @@ import {
   signal,
   computed,
   input,
-  ElementRef,
-  output
+  output,
+  viewChild,
+  afterRenderEffect
 } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterModule } from '@angular/router';
+import { IsActiveMatchOptions, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import {SublevelMenuComponent} from "@app/layouts";
 import {ISideNavToggle} from "@layouts/components/sidenav/interfaces/side-nav-toggle.interface";
-import {navabarData} from "@layouts/components/sidenav/nav-data";
+import {guestNavData, navabarData} from "@layouts/components/sidenav/nav-data";
 import {INavbarData} from "@layouts/components/sidenav/interfaces/nav-bar-data.interface";
-import {TranslateDirective, TranslatePipe} from "@ngx-translate/core";
+import {TranslatePipe} from "@ngx-translate/core";
 import {Tooltip} from "@openng/optimus-ui/tooltip";
+
+/** From this width the menu is expanded until the user chooses otherwise. */
+const EXPANDED_FROM_WIDTH = 1024;
 
 @Component({
     selector: 'app-sidenav',
@@ -26,8 +31,6 @@ import {Tooltip} from "@openng/optimus-ui/tooltip";
         SublevelMenuComponent,
         RouterLink,
         RouterLinkActive,
-        RouterModule,
-        TranslateDirective,
         TranslatePipe,
         Tooltip,
     ],
@@ -38,20 +41,32 @@ import {Tooltip} from "@openng/optimus-ui/tooltip";
 export class SidenavComponent implements OnInit, OnDestroy {
 
   public mobileOpen = input<boolean>(false);
+  public signedIn = input<boolean>(false);
 
   public onToggleSideNav = output<ISideNavToggle>();
   public onClose = output<void>();
 
-  public collapsed = signal<boolean>(false);
-  public screenWidth = signal<number>(0);
-  public navData: INavbarData[] = navabarData;
+  private readonly closeButton = viewChild<ElementRef<HTMLButtonElement>>('closeButton');
+
+  private readonly userChoice = signal<boolean | null>(null);
+  public screenWidth = signal<number>(window.innerWidth);
+  /** `true` is the wide menu with labels; the shell reads it under the same name. */
+  public collapsed = computed(() => this.userChoice() ?? this.screenWidth() >= EXPANDED_FROM_WIDTH);
+  public navData = computed<INavbarData[]>(() => this.signedIn() ? navabarData : guestNavData);
   public multiple: boolean = false;
 
   public router: Router = inject(Router);
-  private readonly elementRef = inject(ElementRef);
 
   public isMobile = computed(() => this.screenWidth() <= 768);
-  public isExpanded = computed(() => this.collapsed() || (this.isMobile() && this.mobileOpen()));
+  public isExpanded = computed(() => this.isMobile() || this.collapsed());
+
+  // the items of a guest are sections of one page, so the fragment tells them apart
+  public activeOptions = computed<IsActiveMatchOptions>(() => ({
+    paths: 'exact',
+    queryParams: 'ignored',
+    matrixParams: 'ignored',
+    fragment: this.signedIn() ? 'ignored' : 'exact',
+  }));
 
   // Floating menu
   public isSubMenuVisible = signal<boolean>(false);
@@ -62,23 +77,23 @@ export class SidenavComponent implements OnInit, OnDestroy {
   // Clicked link whose tooltip stays off until the pointer really leaves it
   public clickedLink = signal<INavbarData | null>(null);
 
+  constructor() {
+    // the page behind an open drawer is inert, so the focus moves into the drawer
+    afterRenderEffect(() => {
+      if (this.mobileOpen()) {
+        this.closeButton()?.nativeElement.focus();
+      }
+    });
+  }
+
   @HostListener('window:resize')
   public onResize(): void {
     this.screenWidth.set(window.innerWidth);
-    this.onToggleSideNav.emit({collapsed: this.collapsed(), screenWidth: this.screenWidth()});
-  }
-
-  @HostListener('document:click', ['$event'])
-  public onClosePanelExternalClick(event: MouseEvent): void {
-    const clickedInside = this.elementRef.nativeElement.contains(event.target as HTMLElement);
-    if (!clickedInside && this.collapsed() && !this.isMobile()) {
-      this.collapsed.set(false);
-      this.onToggleSideNav.emit({collapsed: this.collapsed(), screenWidth: this.screenWidth()});
-    }
+    this.emitState();
   }
 
   ngOnInit(): void {
-    this.screenWidth.set(window.innerWidth);
+    this.emitState();
   }
 
   ngOnDestroy(): void {
@@ -120,17 +135,23 @@ export class SidenavComponent implements OnInit, OnDestroy {
   }
 
   public toggleCollapse(): void {
-    this.collapsed.update((collapsed) => !collapsed);
-    this.onToggleSideNav.emit({collapsed: this.collapsed(), screenWidth: this.screenWidth()});
-  }
-
-  public closeSidenav(): void {
-    this.collapsed.set(false);
-    this.onToggleSideNav.emit({collapsed: this.collapsed(), screenWidth: this.screenWidth()});
+    this.userChoice.set(!this.collapsed());
+    this.emitState();
   }
 
   public closeDrawer(): void {
     this.onClose.emit();
+  }
+
+  public onNavLinkPress(item: INavbarData, event: MouseEvent): void {
+    // a click made with the keyboard has no pointer over the link, so no leave would follow
+    // to turn its tooltip back on
+    if (event.detail > 0) {
+      this.clickedLink.set(item);
+    }
+
+    this.shrinkItems(item);
+    this.onNavLinkClick();
   }
 
   public onNavLinkClick(): void {
@@ -161,11 +182,15 @@ export class SidenavComponent implements OnInit, OnDestroy {
 
   public shrinkItems(item: INavbarData): void {
     if (!this.multiple) {
-      for (const modelItem of this.navData) {
+      for (const modelItem of this.navData()) {
         if (item !== modelItem && modelItem.expanded) {
           modelItem.expanded = false;
         }
       }
     }
+  }
+
+  private emitState(): void {
+    this.onToggleSideNav.emit({collapsed: this.collapsed(), screenWidth: this.screenWidth()});
   }
 }

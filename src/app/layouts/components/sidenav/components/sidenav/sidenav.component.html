@@ -4,107 +4,116 @@
   }
 
   <nav class="sidenav"
-       [ngClass]="{
-         'sidenav-collapsed': collapsed(),
-         'sidenav--mobile-open': isMobile() && mobileOpen()
-       }"
-       aria-label="Main navigation">
+       [class.sidenav--expanded]="isExpanded()"
+       [class.sidenav--mobile-open]="isMobile() && mobileOpen()"
+       [attr.aria-label]="'SIDENAV.MAIN_NAV' | translate">
     <div class="logo-container">
-      <button (click)="isMobile() ? closeDrawer() : toggleCollapse()" class="logo"
-              [attr.aria-label]="collapsed() ? 'Collapse menu' : 'Expand menu'"
-              [attr.aria-expanded]="collapsed()">
-        <i class="fal fa-book-open"></i>
-      </button>
-      @if (isExpanded()) {
-        <div class="logo-text" animate.enter="nav-fade-enter" animate.leave="nav-fade-leave">{{'Librería'}}</div>
+      <i class="pi pi-book logo" aria-hidden="true"></i>
 
-        <button (click)="isMobile() ? closeDrawer() : closeSidenav()" class="btn-close" animate.enter="rotate-enter" aria-label="Close menu">
-          <i class="fal fa-times close-icon"></i>
+      @if (isMobile()) {
+        <button #closeButton type="button" class="menu-toggle" (click)="closeDrawer()"
+                [attr.aria-label]="'SIDENAV.CLOSE' | translate">
+          <i class="pi pi-times" aria-hidden="true"></i>
+        </button>
+      } @else {
+        <button type="button" class="menu-toggle" (click)="toggleCollapse()"
+                [attr.aria-label]="(collapsed() ? 'SIDENAV.COLLAPSE' : 'SIDENAV.EXPAND') | translate"
+                [attr.aria-expanded]="collapsed()">
+          <i class="pi" [class.pi-angle-double-left]="collapsed()" [class.pi-angle-double-right]="!collapsed()"
+             aria-hidden="true"></i>
         </button>
       }
     </div>
 
-    <div class="scrollwrap scrollwrap_delayed">
-      <ul class="sidenav-nav">
-        @for (data of navData; track data.label) {
-          @if (data.isGroupHeader) {
-            @if (isExpanded()) {
-              <li class="sidenav-nav-group-header">
-                <span translate>{{'SIDENAV.' + data.label}}</span>
-              </li>
-            }
-          } @else {
-            <li class="sidenav-nav-item"
-                (mouseenter)="showSubMenu(data, $event)"
-                (mouseleave)="hideSubMenu()">
-              @if (data.items && data.items.length > 0) {
-                <a (click)="handleClick(data)" [ngClass]="getActiveClass(data)" class="sidenav-nav-link"
-                   [attr.aria-expanded]="data.expanded ?? false">
-                  <i class="sidenav-link-icon" [class]="data.icon"></i>
+    @if (isExpanded()) {
+      <div class="logo-text" animate.enter="nav-fade-enter">{{ 'APP.NAME' | translate }}</div>
+    }
 
-                  @if (isExpanded()) {
-                    <span class="sidenav-link-text" animate.enter="nav-fade-enter" animate.leave="nav-fade-leave" translate>{{'SIDENAV.' + data.label}}</span>
-                  }
-
-                  @if (data.items && isExpanded()) {
-                    <i class="menu-collapse-icon"
-                      [ngClass]="!data.expanded ?
-                          'fal fa-angle-right':
-                          'fal fa-angle-down'"></i>
-                  }
-                </a>
-              }
-
-              @if (!data.items || (data.items && data.items.length === 0)) {
-                <a class="sidenav-nav-link" [routerLink]="[data.routerLink]"
-                                            routerLinkActive="active"
-                                            [routerLinkActiveOptions]="{exact: true}"
-                                            [pTooltip]="'SIDENAV.' + data.label | translate"
-                                            tooltipPosition="right"
-                                            tooltipZIndex="10001"
-                                            [tooltipDisabled]="isExpanded() || clickedLink() === data"
-                                            (mouseleave)="onNavLinkLeave($event)"
-                                            (click)="clickedLink.set(data); shrinkItems(data); onNavLinkClick()"
-                >
-                  <i class="sidenav-link-icon" [class]="data.icon"></i>
-                  @if (isExpanded()) {
-                    <span class="sidenav-link-text" animate.enter="nav-fade-enter" animate.leave="nav-fade-leave" translate>{{'SIDENAV.' + data.label}}</span>
-                  }
-                </a>
-              }
-
-              @if (isExpanded() && data.items && data.items.length > 0) {
-                <div class="sub-menu">
-                  <app-sublevel-menu
-                    [data]="data"
-                    [collapsed]="isExpanded()"
-                    [multiple]="multiple"
-                    [expanded]="data.expanded ?? false"
-                    [level]="1"
-                  ></app-sublevel-menu>
-                </div>
-              }
+    <ul class="sidenav-nav">
+      @for (data of navData(); track data.label) {
+        @if (data.isGroupHeader) {
+          @if (isExpanded()) {
+            <li class="sidenav-nav-group-header">
+              <span>{{ 'SIDENAV.' + data.label | translate }}</span>
             </li>
+          }
+        } @else {
+          <li class="sidenav-nav-item"
+              (mouseenter)="showSubMenu(data, $event)"
+              (mouseleave)="hideSubMenu()">
+            @if (data.items && data.items.length > 0) {
+              <a (click)="handleClick(data)" [ngClass]="getActiveClass(data)" class="sidenav-nav-link"
+                 [attr.aria-expanded]="data.expanded ?? false">
+                <i class="sidenav-link-icon" [class]="data.icon" aria-hidden="true"></i>
 
-            @if (!collapsed() && !isMobile() && isSubMenuVisible() && hoveredMenuItem() === data && data.items) {
-              <div class="floating-submenu"
-                   [ngStyle]="submenuPosition()"
-                   (mouseenter)="keepSubMenuOpen()"
-                   (mouseleave)="hideSubMenu()"
-              >
-                <span class="floating-submenu__title" translate>{{'SIDENAV.' + data.label}}</span>
+                @if (isExpanded()) {
+                  <span class="sidenav-link-text" animate.enter="nav-fade-enter">{{ 'SIDENAV.' + data.label | translate }}</span>
+                  <i class="menu-collapse-icon pi" [class.pi-angle-right]="!data.expanded"
+                     [class.pi-angle-down]="data.expanded" aria-hidden="true"></i>
+                }
+              </a>
+            } @else {
+              <a class="sidenav-nav-link"
+                 [routerLink]="data.routerLink"
+                 [fragment]="data.fragment"
+                 routerLinkActive="active"
+                 ariaCurrentWhenActive="page"
+                 [routerLinkActiveOptions]="activeOptions()"
+                 [attr.aria-label]="isExpanded() ? null : ('SIDENAV.' + data.label | translate)"
+                 [pTooltip]="'SIDENAV.' + data.label | translate"
+                 tooltipPosition="right"
+                 tooltipEvent="both"
+                 tooltipZIndex="10001"
+                 [tooltipDisabled]="isExpanded() || clickedLink() === data"
+                 (mouseleave)="onNavLinkLeave($event)"
+                 (click)="onNavLinkPress(data, $event)">
+                <i class="sidenav-link-icon" [class]="data.icon" aria-hidden="true"></i>
+
+                @if (isExpanded()) {
+                  <span class="sidenav-link-text" animate.enter="nav-fade-enter">{{ 'SIDENAV.' + data.label | translate }}</span>
+                }
+              </a>
+            }
+
+            @if (isExpanded() && data.items && data.items.length > 0) {
+              <div class="sub-menu">
                 <app-sublevel-menu
                   [data]="data"
-                  [collapsed]="!collapsed()"
+                  [collapsed]="isExpanded()"
                   [multiple]="multiple"
-                  [expanded]="true"
+                  [expanded]="data.expanded ?? false"
                   [level]="1"
                 ></app-sublevel-menu>
               </div>
             }
+          </li>
+
+          @if (!isExpanded() && isSubMenuVisible() && hoveredMenuItem() === data && data.items) {
+            <div class="floating-submenu"
+                 [ngStyle]="submenuPosition()"
+                 (mouseenter)="keepSubMenuOpen()"
+                 (mouseleave)="hideSubMenu()">
+              <span class="floating-submenu__title">{{ 'SIDENAV.' + data.label | translate }}</span>
+              <app-sublevel-menu
+                [data]="data"
+                [collapsed]="!collapsed()"
+                [multiple]="multiple"
+                [expanded]="true"
+                [level]="1"
+              ></app-sublevel-menu>
+            </div>
           }
         }
-      </ul>
-    </div>
+      }
+    </ul>
+
+    @if (isExpanded()) {
+      <div class="sidenav-art">
+        <div class="sidenav-art__content">
+          <img src="assets/img/menu-books.svg" alt="">
+          <p>{{ 'SIDENAV.PHRASE' | translate }}</p>
+        </div>
+      </div>
+    }
   </nav>
 </div>

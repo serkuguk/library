@@ -1,1 +1,10 @@
-<div class="not-found-page">Not Found Page!</div>
+<div class="not-found-page">
+  @if (!pictureFailed()) {
+    <img class="not-found-page__picture" src="assets/img/open-book.svg" alt="" width="240" height="160"
+         (error)="pictureFailed.set(true)">
+  }
+
+  <h1 class="not-found-page__title">{{ 'PAGES.NOT_FOUND.TITLE' | translate }}</h1>
+  <p class="not-found-page__text">{{ 'PAGES.NOT_FOUND.TEXT' | translate }}</p>
+  <a class="pill-link" routerLink="/dashboard">{{ 'PAGES.NOT_FOUND.BACK' | translate }}</a>
+</div>

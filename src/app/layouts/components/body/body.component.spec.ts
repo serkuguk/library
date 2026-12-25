@@ -28,22 +28,24 @@ describe('BodyComponent (unit methods only)', () => {
         component = fixture.componentInstance;
     });
 
-    describe('onToggleSideNav', () => {
-        it('updates screenWidth and isSideNavCollapsed', () => {
+    describe('getBodyClass', () => {
+        it('QA-004 moves the page by the width of an expanded menu on a wide screen', () => {
+            fixture.componentRef.setInput('screenWidth', 1280);
+            fixture.componentRef.setInput('collapsed', true);
+
+            expect(component.getBodyClass()).toBe('body-trimmed');
+
+            fixture.componentRef.setInput('collapsed', false);
+            expect(component.getBodyClass()).toBe('');
+        });
+
+        it('QA-004 leaves the page under the drawer on a phone', () => {
             fixture.componentRef.setInput('screenWidth', 768);
             fixture.componentRef.setInput('collapsed', true);
 
-            expect(component.screenWidth()).toBe(768);
-            expect(component.collapsed()).toBe(true);
             expect(component.getBodyClass()).toBe('body-md-screen');
-        });
 
-        it('handles collapsed = false', () => {
-            fixture.componentRef.setInput('screenWidth', 768);
             fixture.componentRef.setInput('collapsed', false);
-
-            expect(component.screenWidth()).toBe(768);
-            expect(component.collapsed()).toBe(false);
             expect(component.getBodyClass()).toBe('');
         });
     });

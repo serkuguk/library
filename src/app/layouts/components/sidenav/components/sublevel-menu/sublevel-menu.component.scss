@@ -16,7 +16,7 @@
       align-items: center;
       padding-left: calc(var(--sublevel-base-indent) + ((var(--sublevel-depth, 1) - 1) * var(--sublevel-indent-step)));
       height: 2.2rem;
-      color: #898989;
+      color: var(--color-text-muted);
       text-decoration: none;
       border-radius: 0.625rem;
       transition: all .3s ease;
@@ -36,7 +36,7 @@
     }
 
     .sublevel-nav-link:hover {
-      color: #f3f3f3;
+      color: var(--color-text-primary);
     }
   }
 }
@@ -75,5 +75,5 @@
 }
 
 .active-sublevel {
-  color: #f3f3f3 !important;
+  color: var(--color-accent) !important;
 }

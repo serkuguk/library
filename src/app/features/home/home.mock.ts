@@ -40,7 +40,7 @@ export const OVERDUE_ROWS: TableRow[] = [
 export const AWAITING_COLUMNS: TableColumn[] = [
     {field: 'lector', header: 'PAGES.HOME.COL.READER', type: 'especial', minWidth: '180px', visible: true},
     {field: 'libro', header: 'PAGES.HOME.COL.BOOK', type: 'text', minWidth: '200px', visible: true},
-    {field: 'inventario', header: 'PAGES.HOME.COL.INVENTORY', type: 'text', minWidth: '150px', visible: true},
+    {field: 'inventario', header: 'PAGES.HOME.COL.INVENTORY', type: 'especial', minWidth: '150px', visible: true},
     {field: 'notificado', header: 'PAGES.HOME.COL.NOTIFIED', type: 'text', minWidth: '120px', visible: true},
     {field: 'acciones', header: 'PAGES.HOME.COL.ACTION', type: 'especial', minWidth: '120px', textAlign: 'center', visible: true},
 ];

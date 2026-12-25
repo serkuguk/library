@@ -86,8 +86,7 @@ describe('HomeComponent', () => {
     it('renders the cells of customCellTemplate', () => {
         expect(rows(0)[0].querySelector('.link:not(.link--danger)')?.textContent).toContain('Ana Pérez');
         expect(rows(0)[0].querySelector('.link--danger')?.textContent).toContain('7,50 €');
-        // `inventario` is a text column: only `especial` columns go through customCellTemplate
-        expect(rows(1)[0].textContent).toContain('INV-2026-0066');
+        expect(rows(1)[0].querySelector('.mono')?.textContent).toContain('INV-2026-0066');
         expect(rows(2)[0].querySelector('.link')?.textContent).toContain('Lucía Fernández');
         expect(element().querySelectorAll('tbody button')).toHaveLength(7);
     });
@@ -161,6 +160,24 @@ describe('HomeComponent', () => {
             texts.PAGES.HOME.DELIVER,
             texts.PAGES.HOME.RESERVATION_ACTION,
         ]);
+    });
+
+    it.each([
+        ['sp', 'Hoy, 24 de diciembre de 2026', sp.PAGES.HOME.TITLE],
+        ['en', 'Today, 24 December 2026', en.PAGES.HOME.TITLE],
+    ])('QA-005 writes the date and the title in %s', async (lang, date, title) => {
+        jest.useFakeTimers({advanceTimers: true, now: new Date(2026, 11, 24, 12)});
+        translate.use(lang === 'sp' ? 'en' : 'sp');
+        const dated = TestBed.createComponent(HomeComponent);
+        await dated.whenStable();
+
+        translate.use(lang);
+        await dated.whenStable();
+
+        const text = (selector: string) => dated.nativeElement.querySelector(selector).textContent.trim();
+        expect(text('.dashboard__date')).toBe(date);
+        expect(text('.dashboard__title')).toBe(title);
+        jest.useRealTimers();
     });
 
     it('adds no sort icons, paginator or action column', () => {

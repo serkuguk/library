@@ -1,33 +1,41 @@
 <div class="header-wrapper" [ngClass]="getHeadClass()">
   <div class="header-container">
-    @if (isMobile() && (isAuthenticated$ | async)) {
-      <button class="hamburger-btn" (click)="onHamburgerClick.emit()" aria-label="Open navigation menu">
-        <span class="hamburger-line"></span>
-        <span class="hamburger-line"></span>
-        <span class="hamburger-line"></span>
+    @if (isMobile()) {
+      <button #menuButton type="button" class="hamburger-btn" (click)="onHamburgerClick.emit()"
+              [attr.aria-label]="'HEADER.OPEN_MENU' | translate">
+        <i class="pi pi-bars" aria-hidden="true"></i>
       </button>
-    }
-    <div class="header-container__logo">
-      <i class="fal fa-book-open"></i>
-      <span>Librería</span>
-    </div>
-
-    @if (isAuthenticated$ | async) {
+      <span class="header-container__logo">{{ 'APP.NAME' | translate }}</span>
+    } @else if (showSearch()) {
       <div class="header-search">
         <app-header-search [control]="searchControl"></app-header-search>
       </div>
-      <div class="header-right">
-        <button class="lang-btn" (click)="toggleLang()" [title]="'Переключить язык'">
-          {{ langLabel() }}
-        </button>
-        <app-user-panel></app-user-panel>
-      </div>
-    } @else {
-      <div class="language">
-        <a (click)="translate.use('sp')"><span>ES</span></a>
-        |
-        <a (click)="translate.use('en')"><span>EN</span></a>
-      </div>
     }
+
+    <div class="header-right">
+      <div class="lang" role="group" [attr.aria-label]="'HEADER.LANGUAGE' | translate">
+        @for (option of languages; track option.code) {
+          <button type="button" class="lang__option"
+                  [class.lang__option--active]="lang() === option.code"
+                  [attr.aria-pressed]="lang() === option.code"
+                  (click)="translate.use(option.code)">{{ option.label }}</button>
+        }
+      </div>
+
+      @if (signedIn()) {
+        <app-user-panel></app-user-panel>
+      } @else {
+        <a class="pill-link account-link" routerLink="/login" [attr.aria-label]="'HEADER.ACCOUNT' | translate">
+          <i class="pi pi-user" aria-hidden="true"></i>
+          <span class="account-link__text">{{ 'HEADER.ACCOUNT' | translate }}</span>
+        </a>
+      }
+    </div>
   </div>
 </div>
+
+@if (isMobile() && showSearch()) {
+  <div class="header-search header-search--row">
+    <app-header-search [control]="searchControl"></app-header-search>
+  </div>
+}

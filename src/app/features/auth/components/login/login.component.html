@@ -1,39 +1,41 @@
-<div class="login-wrapper">
-  <div class="login-container">
-    <div class="login-container__title">
-      <h2>NTT DATA</h2>
-      <h3>{{ 'PAGES.LOGIN.TITLE' | translate }}</h3>
-    </div>
-    <form class="login-container__form" [formGroup]="loginForm">
+<div class="login">
+  <div class="login__card">
+    <h1 class="login__title">{{ 'PAGES.LOGIN.TITLE' | translate }}</h1>
+    <form class="login__form" [formGroup]="loginForm">
       <div class="items">
         <app-form-field #usernameField
-                        label="Username"
+                        [showLabel]="true"
+                        [isInline]="false"
+                        [label]="'PAGES.LOGIN.USER' | translate"
                         [field]="loginForm.controls.username"
                         [errorMessages]="{required: 'ERRORS.FIELD_REQUIRED' | translate}">
           <app-basic-input formControlName="username"
-                           [attr.data-error-reserve]="usernameField.errorMessage"
-                           [placeholder]="'PAGES.LOGIN.USER' | translate"></app-basic-input>
+                           [floatLabel]="false"
+                           placeholder=""
+                           [attr.data-error-reserve]="usernameField.errorMessage"></app-basic-input>
         </app-form-field>
 
         <app-form-field #passwordField
-                        label="Password"
+                        [showLabel]="true"
+                        [isInline]="false"
+                        [label]="'PAGES.LOGIN.PASSWORD' | translate"
                         [field]="loginForm.controls.password"
                         [errorMessages]="{required: 'ERRORS.FIELD_REQUIRED' | translate}">
           <app-password-input formControlName="password"
-                              class="custom-password-size"
-                              [attr.data-error-reserve]="passwordField.errorMessage"
-                              [placeholder]="'PAGES.LOGIN.PASSWORD' | translate"></app-password-input>
+                              placeholder=""
+                              [attr.data-error-reserve]="passwordField.errorMessage"></app-password-input>
         </app-form-field>
       </div>
-      <div class="login-error">
-        <span>{{ (loadingError$ | async) }}</span>
-      </div>
-      <app-button
-           [label]="'BUTTON.LOGIN' | translate"
-           [icon]="'pi pi-users'"
-           [size]="'large'"
-           [styleClass]="'button-style'"
-           (click)="login()"></app-button>
+      <p class="login__error" aria-live="polite">{{ (loadingError$ | async) }}</p>
+      <app-button class="button-block"
+                  [label]="'BUTTON.LOGIN' | translate"
+                  [size]="'large'"
+                  (click)="login()"></app-button>
     </form>
   </div>
+
+  @if (!pictureFailed()) {
+    <img class="login__plant" src="assets/img/login-plant.svg" alt="" width="240" height="340"
+         (error)="pictureFailed.set(true)">
+  }
 </div>
