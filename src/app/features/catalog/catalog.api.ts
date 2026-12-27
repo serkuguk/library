@@ -61,12 +61,22 @@ export interface WriteOff {
     date: string;
 }
 
+/** Who holds a lent copy and until when. */
+export interface CopyLoan {
+    reader: {id: number; ticket: string; name: string};
+    /** `YYYY-MM-DD`, a day without a time. */
+    dueDate: string;
+    overdueDays: number;
+}
+
 export interface BookCopy {
     inventoryNumber: string;
     status: CopyStatus;
     condition: CopyCondition;
     /** Only of a written-off copy. */
     writeOff?: WriteOff;
+    /** Only of a lent copy, and only the staff is told. */
+    loan?: CopyLoan;
 }
 
 export interface BookDetails extends BookSummary {

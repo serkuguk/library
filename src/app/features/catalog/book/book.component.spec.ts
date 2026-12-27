@@ -537,6 +537,70 @@ describe('BookComponent', () => {
         });
     });
 
+    describe('who holds a copy', () => {
+        const holder = {id: 7, ticket: 'RD-00007', name: 'Lector 7'};
+        const lent = (number: string, overdueDays: number, dueDate = '2027-01-09'): BookCopy => ({
+            inventoryNumber: number, status: 'BORROWED', condition: 'GOOD',
+            loan: {reader: holder, dueDate, overdueDays},
+        });
+        const LENT = bookDetails(7, {
+            totalCopies: 5, availableCopies: 1,
+            copies: [
+                {inventoryNumber: 'INV-2026-0001', status: 'AVAILABLE', condition: 'GOOD'},
+                lent('INV-2026-0002', 3, '2026-12-23'),
+                lent('INV-2026-0003', 1, '2026-12-25'),
+                lent('INV-2026-0004', 0),
+                {inventoryNumber: 'INV-2026-0005', status: 'REPAIR', condition: 'GOOD'},
+            ],
+        });
+        const lendLinks = (): HTMLAnchorElement[] => all('.book__issue') as HTMLAnchorElement[];
+        const holders = (): string[][] => all('.book__loan').map((line) =>
+            Array.from(line.children, (part) => part.textContent!.replace(/\s+/g, ' ').trim()));
+
+        it.each([ADMIN, LIBRARIAN])('QA-041 offers $role to lend a free copy and tells who holds a lent one',
+            async (user) => {
+                await showTo(user, LENT);
+
+                expect(lendLinks().map((link) => [link.textContent!.trim(), link.getAttribute('href')]))
+                    .toEqual([[texts.ISSUE, '/issue?copy=INV-2026-0001']]);
+                expect(lendLinks()[0].getAttribute('aria-describedby')).toBe('copy-INV-2026-0001');
+                expect(holders()).toEqual([
+                    ['Lector: Lector 7 · RD-00007', 'Vence el 23 dic 2026', 'Fuera de plazo: 3 días'],
+                    ['Lector: Lector 7 · RD-00007', 'Vence el 25 dic 2026', 'Fuera de plazo: 1 día'],
+                    ['Lector: Lector 7 · RD-00007', 'Vence el 9 ene 2027'],
+                ]);
+                expect(all('.book__reader').map((link) => link.getAttribute('href')))
+                    .toEqual(['/readers/7', '/readers/7', '/readers/7']);
+                expect(all('.book__loan .record__mark--blocked')).toHaveLength(2);
+                // writing off is as before
+                expect(writeOffButtons().map((button) => button.getAttribute('aria-describedby')))
+                    .toEqual(['copy-INV-2026-0001', 'copy-INV-2026-0005']);
+
+                translate.use('en');
+                await settle();
+
+                expect(holders()[0])
+                    .toEqual(['Reader: Lector 7 · RD-00007', 'Due on 23 Dec 2026', 'Overdue by 3 days']);
+                expect(holders()[1][2]).toBe('Overdue by 1 day');
+                expect(lendLinks()[0].textContent!.trim()).toBe(en.PAGES.BOOK.ISSUE);
+            });
+
+        it.each([READER, STRANGER, undefined])('QA-041 shows %p nothing of it, even when the answer carries it',
+            async (user) => {
+                if (user) {
+                    signIn(user);
+                }
+
+                await show(LENT);
+
+                expect(lendLinks()).toEqual([]);
+                expect(holders()).toEqual([]);
+                expect(page().querySelector('a[href^="/readers"], a[href^="/issue"]')).toBeNull();
+                expect(page().textContent).not.toMatch(/Lector 7|RD-00007|dic 2026|Fuera de plazo/);
+                expect(all('tbody tr')).toHaveLength(LENT.copies.length);
+            });
+    });
+
     describe('adding a copy', () => {
         it('QA-031 asks for the condition of a copy of this book, "good" at first', async () => {
             await openAdd();

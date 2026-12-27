@@ -142,7 +142,12 @@
         "ALREADY": "Este ejemplar ya está dado de baja.",
         "GONE": "Este ejemplar ya no existe",
         "DONE": "Ejemplar dado de baja: {{number}}"
-      }
+      },
+      "ISSUE": "Prestar",
+      "READER": "Lector",
+      "DUE": "Vence el {{date}}",
+      "OVERDUE_ONE": "Fuera de plazo: 1 día",
+      "OVERDUE_MANY": "Fuera de plazo: {{days}} días"
     },
     "BOOK_FORM": {
       "NEW_TITLE": "Nuevo libro",
@@ -210,7 +215,16 @@
       "UNBLOCK": {
         "ACTION": "Desbloquear",
         "DONE": "Lector desbloqueado"
-      }
+      },
+      "ISSUE": "Prestar",
+      "LOANS": "En préstamo",
+      "ON_HAND": "En préstamo: {{count}} de {{max}}",
+      "NO_LOANS": "No tiene libros en préstamo",
+      "LOANS_ERROR": "No se pudieron cargar los libros prestados",
+      "ISSUED": "Prestado el {{date}}",
+      "DUE": "Vence el {{date}}",
+      "OVERDUE_ONE": "Fuera de plazo: 1 día",
+      "OVERDUE_MANY": "Fuera de plazo: {{days}} días"
     },
     "READER_FORM": {
       "NEW_TITLE": "Nuevo lector",
@@ -233,6 +247,59 @@
         "BIRTH_DATE": "Una fecha válida en formato DD/MM/AAAA, no futura",
         "RULES": "El lector debe conocer las normas"
       }
+    },
+    "ISSUE": {
+      "TITLE": "Préstamo",
+      "COPY": "Ejemplar",
+      "NUMBER": "Número de inventario",
+      "FIND": "Buscar",
+      "LOADING_COPY": "Buscando el ejemplar",
+      "NOT_FOUND": "No hay ningún ejemplar con este número",
+      "COPY_ERROR": "No se pudo buscar el ejemplar",
+      "READER": "Lector",
+      "NO_MATCH": "No se ha encontrado a nadie",
+      "MORE": "Se muestran {{shown}} de {{total}}. Precisa la búsqueda.",
+      "CHANGE": "Cambiar",
+      "ON_HAND": "En préstamo: {{count}} de {{max}}",
+      "READER_ERROR": "No se pudieron cargar los datos del lector",
+      "DUE": "Devolver hasta el {{date}}",
+      "ACTION": "Prestar",
+      "RECHECK": "Comprobar otra vez",
+      "DONE": "«{{title}}» ({{number}}) prestado a {{name}}. Devolver hasta el {{date}}.",
+      "NO_ANSWER": "No hay respuesta. Pulsa otra vez: no se creará un segundo registro.",
+      "GONE": "El ejemplar o el lector ya no existe",
+      "REFUSAL": {
+        "COPY_ON_LOAN": "Este ejemplar ya está prestado",
+        "COPY_RESERVED": "Este ejemplar está reservado",
+        "COPY_IN_REPAIR": "Este ejemplar está en reparación",
+        "COPY_WRITTEN_OFF": "Este ejemplar está dado de baja",
+        "COPY_CHANGED": "El ejemplar ha cambiado. Compruébalo y vuelve a prestarlo.",
+        "READER_BLOCKED": "El lector está bloqueado",
+        "READER_INACTIVE": "El lector no está activo",
+        "READER_OVERDUE": "El lector tiene un libro fuera de plazo",
+        "READER_LIMIT": "El lector ya tiene el máximo de libros"
+      }
+    },
+    "RETURN": {
+      "TITLE": "Devolución",
+      "NUMBER": "Número de inventario",
+      "FIND": "Buscar",
+      "HINT": "Pulsa Intro para buscar y otra vez para recibir el libro.",
+      "LOADING": "Buscando el ejemplar",
+      "NOT_FOUND": "No hay ningún ejemplar con este número",
+      "NOT_LENT": "Este ejemplar no está prestado",
+      "ERROR": "No se pudo buscar el ejemplar",
+      "OVERDUE_ONE": "Fuera de plazo: 1 día",
+      "OVERDUE_MANY": "Fuera de plazo: {{days}} días",
+      "ON_TIME": "En plazo",
+      "READER": "Lector",
+      "ISSUED": "Prestado el {{date}}",
+      "DUE": "Vence el {{date}}",
+      "ACTION": "Recibir",
+      "ACCEPTED": "Recibidos ahora",
+      "DONE": "«{{title}}» ({{number}}) devuelto por {{name}}.",
+      "NO_ANSWER": "No hay respuesta. Pulsa otra vez: no se creará un segundo registro.",
+      "GONE": "Este préstamo ya no existe"
     },
     "NOT_FOUND": {
       "TITLE": "Página no encontrada",

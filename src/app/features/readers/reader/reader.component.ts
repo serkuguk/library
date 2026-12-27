@@ -18,12 +18,12 @@ import {ButtonComponent} from 'springest';
 
 import {writeFailureKey} from '@shared/api/write';
 import {dayFormat, toRecordNumber} from '@shared/utils';
-import {ReaderDetails, readerResource, readerWrites} from '../readers.api';
+import {ReaderDetails, readerLoansResource, readerResource, readerWrites} from '../readers.api';
 import {readerToast} from '../reader-toast';
 import {FROM_READER_FORM} from '../readers.navigation';
 import {BlockDialogComponent} from './block-dialog/block-dialog.component';
 
-/** The card of a reader: who it is, and whether the staff has blocked them. */
+/** The card of a reader: who it is, whether the staff has blocked them, and the books they have at home. */
 @Component({
     selector: 'app-reader',
     imports: [RouterLink, TranslatePipe, ButtonComponent, BlockDialogComponent],
@@ -37,6 +37,7 @@ export class ReaderComponent {
     private readonly injector = inject(Injector);
     private readonly writes = readerWrites();
     private readonly backLink = viewChild.required<ElementRef<HTMLAnchorElement>>('backLink');
+    private readonly loansHeading = viewChild<ElementRef<HTMLElement>>('loansHeading');
     private readonly blockButton = viewChild('blockButton', {read: ElementRef<HTMLElement>});
     private readonly blockDialog = viewChild(BlockDialogComponent);
     private destroyed = false;
@@ -71,6 +72,16 @@ export class ReaderComponent {
         ].filter(({text}) => text);
     });
 
+    protected readonly onHand = readerLoansResource(this.number);
+    protected readonly holdings = computed(() => this.onHand.hasValue() ? this.onHand.value() : null);
+    /** The books at home, the nearest due day first, with their days in words. */
+    protected readonly loans = computed(() => {
+        const day = this.day();
+
+        return (this.holdings()?.loans ?? []).map((loan) =>
+            ({...loan, issuedOn: day(loan.issuedAt), dueOn: day(loan.dueDate)}));
+    });
+
     protected readonly unblocking = signal(false);
     /** The key of why the reader could not be unblocked. */
     protected readonly message = signal<string | null>(null);
@@ -91,6 +102,12 @@ export class ReaderComponent {
         this.reader.reload();
         // the pressed button disappears, the focus must not be lost with it
         this.backLink().nativeElement.focus();
+    }
+
+    protected retryLoans(): void {
+        this.onHand.reload();
+        // the pressed button disappears, the focus must not be lost with it
+        this.loansHeading()!.nativeElement.focus();
     }
 
     /** A block is asked about first, taking it away is not. */

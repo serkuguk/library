@@ -63,16 +63,29 @@
 
                 @if (staff()) {
                   <td class="book__actions">
-                    @if (copy.canBeWrittenOff) {
+                    <div class="book__action-list">
+                      @if (copy.canBeLent) {
 
-                      <button type="button"
-                              class="book__write-off"
-                              [attr.aria-describedby]="'copy-' + copy.inventoryNumber"
-                              (click)="writeOff(copy, $event)">
-                        {{ 'PAGES.BOOK.WRITE_OFF.ACTION' | translate }}
-                      </button>
+                        <a class="book__issue"
+                           routerLink="/issue"
+                           [queryParams]="{copy: copy.inventoryNumber}"
+                           [attr.aria-describedby]="'copy-' + copy.inventoryNumber">
+                          {{ 'PAGES.BOOK.ISSUE' | translate }}
+                        </a>
 
-                    }
+                      }
+
+                      @if (copy.canBeWrittenOff) {
+
+                        <button type="button"
+                                class="book__write-off"
+                                [attr.aria-describedby]="'copy-' + copy.inventoryNumber"
+                                (click)="writeOff(copy, $event)">
+                          {{ 'PAGES.BOOK.WRITE_OFF.ACTION' | translate }}
+                        </button>
+
+                      }
+                    </div>
                   </td>
                 }
               </tr>
@@ -87,6 +100,34 @@
                     @if (writeOff.note) {
                       <p class="book__note">{{ writeOff.note }}</p>
                     }
+                  </td>
+                </tr>
+
+              }
+
+              @if (copy.held; as loan) {
+
+                <tr class="book__details">
+                  <td></td>
+                  <td [attr.colspan]="phone() ? 2 : 3">
+                    <p class="book__loan">
+                      <span>
+                        {{ 'PAGES.BOOK.READER' | translate }}:
+                        <a class="book__reader" [routerLink]="['/readers', loan.reader.id]">
+                          {{ loan.reader.name }} · <span class="book__number">{{ loan.reader.ticket }}</span>
+                        </a>
+                      </span>
+                      <span>{{ 'PAGES.BOOK.DUE' | translate: {date: loan.dueOn} }}</span>
+
+                      @if (loan.overdueDays) {
+
+                        <span class="record__mark record__mark--blocked">
+                          {{ (loan.overdueDays === 1 ? 'PAGES.BOOK.OVERDUE_ONE' : 'PAGES.BOOK.OVERDUE_MANY')
+                              | translate: {days: loan.overdueDays} }}
+                        </span>
+
+                      }
+                    </p>
                   </td>
                 </tr>
 

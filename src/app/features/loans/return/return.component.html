@@ -1,0 +1,163 @@
+<div class="return">
+
+  <h1 class="return__title">{{ 'PAGES.RETURN.TITLE' | translate }}</h1>
+
+  <div class="return__search">
+    <app-basic-input
+        class="return__field"
+        data-field="number"
+        autocomplete="off"
+        autocapitalize="characters"
+        [spellcheck]="false"
+        [floatLabel]="false"
+        [placeholder]="'PAGES.RETURN.NUMBER' | translate"
+        [ariaLabel]="'PAGES.RETURN.NUMBER' | translate"
+        [value]="typed()"
+        (changed)="typed.set($event)"
+        (keydown.enter)="submit($event)"
+    ></app-basic-input>
+    <app-button data-action="find"
+                styleClass="p-button-outlined"
+                [label]="'PAGES.RETURN.FIND' | translate"
+                (click)="search()"></app-button>
+  </div>
+
+  <p class="return__muted">{{ 'PAGES.RETURN.HINT' | translate }}</p>
+
+  <!-- the region stays, so that what comes into it is announced -->
+  <p class="sr-only" role="status">
+    @if (found.isLoading()) {
+
+      {{ 'PAGES.RETURN.LOADING' | translate }}
+
+    } @else if (loan(); as open) {
+
+      {{ open.book.title }}, {{ open.reader.name }},
+
+      @if (open.overdueDays) {
+
+        {{ (open.overdueDays === 1 ? 'PAGES.RETURN.OVERDUE_ONE' : 'PAGES.RETURN.OVERDUE_MANY')
+            | translate: {days: open.overdueDays} }}
+
+      } @else {
+
+        {{ 'PAGES.RETURN.ON_TIME' | translate }}
+
+      }
+
+    } @else if (done(); as book) {
+
+      {{ 'PAGES.RETURN.DONE' | translate: book }}
+
+    }
+  </p>
+
+  <div class="return__refusal" role="alert">
+    @if (numberMessage(); as key) {
+
+      <p>{{ key | translate }}</p>
+
+    }
+  </div>
+
+  @if (loan(); as open) {
+
+    <article class="record__panel return__card">
+      <p class="return__state">
+        <span class="record__mark" [class.record__mark--blocked]="open.overdueDays">
+          @if (open.overdueDays) {
+
+            {{ (open.overdueDays === 1 ? 'PAGES.RETURN.OVERDUE_ONE' : 'PAGES.RETURN.OVERDUE_MANY')
+                | translate: {days: open.overdueDays} }}
+
+          } @else {
+
+            {{ 'PAGES.RETURN.ON_TIME' | translate }}
+
+          }
+        </span>
+      </p>
+      <h2 class="return__name">{{ open.book.title }}</h2>
+      <p>{{ open.book.author }} · <span class="return__number">{{ open.inventoryNumber }}</span></p>
+      <p>
+        {{ 'PAGES.RETURN.READER' | translate }}:
+        <a class="return__link" [routerLink]="['/readers', open.reader.id]">
+          {{ open.reader.name }} · <span class="return__number">{{ open.reader.ticket }}</span>
+        </a>
+      </p>
+
+      @if (days(); as day) {
+
+        <p class="return__days">
+          <span>{{ 'PAGES.RETURN.ISSUED' | translate: {date: day.issued} }}</span>
+          <span>{{ 'PAGES.RETURN.DUE' | translate: {date: day.due} }}</span>
+        </p>
+
+      }
+
+      <!-- no press of a pointer takes the focus, not even one on the button while it is off: the scan stays -->
+      <app-button class="return__accept"
+                  data-action="accept"
+                  (pointerdown)="$event.preventDefault()"
+                  [label]="'PAGES.RETURN.ACTION' | translate"
+                  [loading]="sending() || found.isLoading()"
+                  (click)="submit($event)"></app-button>
+    </article>
+
+  } @else if (found.isLoading()) {
+
+    <div class="record__panel return__card" aria-hidden="true">
+      @for (bar of bars; track bar) {
+
+        <span class="record__bar"></span>
+
+      }
+    </div>
+
+  } @else if (searchFailed()) {
+
+    <div class="return__failure" role="alert">
+      <p>{{ 'PAGES.RETURN.ERROR' | translate }}</p>
+      <app-button data-action="retry" [label]="'BUTTON.RETRY' | translate" (click)="retry()"></app-button>
+    </div>
+
+  }
+
+  <div class="return__refusal return__outcome" role="alert">
+    @if (failure(); as key) {
+
+      <p>{{ key | translate }}</p>
+
+    }
+  </div>
+
+  @if (accepted().length) {
+
+    <section class="record__panel return__accepted" aria-labelledby="return-accepted">
+      <h2 id="return-accepted">{{ 'PAGES.RETURN.ACCEPTED' | translate }}</h2>
+      <ul class="return__list">
+        @for (book of accepted(); track book.id) {
+
+          <li class="return__item">
+            {{ book.title }} · <span class="return__number">{{ book.number }}</span> · {{ book.name }} ·
+            <span [class.return__late]="book.overdueDays">
+              @if (book.overdueDays) {
+
+                {{ (book.overdueDays === 1 ? 'PAGES.RETURN.OVERDUE_ONE' : 'PAGES.RETURN.OVERDUE_MANY')
+                    | translate: {days: book.overdueDays} }}
+
+              } @else {
+
+                {{ 'PAGES.RETURN.ON_TIME' | translate }}
+
+              }
+            </span>
+          </li>
+
+        }
+      </ul>
+    </section>
+
+  }
+
+</div>

@@ -11,6 +11,7 @@ import {
     viewChild,
 } from '@angular/core';
 import {toSignal} from '@angular/core/rxjs-interop';
+import {RouterLink} from '@angular/router';
 import {TranslatePipe} from '@ngx-translate/core';
 import {map} from 'rxjs/operators';
 import {ButtonComponent} from 'springest';
@@ -24,10 +25,10 @@ const PHONE = '(max-width: 768px)';
 /** A copy that is with a reader, or waits for one, cannot leave the library. */
 const CAN_BE_WRITTEN_OFF: CopyStatus[] = ['AVAILABLE', 'REPAIR'];
 
-/** The copies of a book; who keeps the catalogue adds and writes them off here. */
+/** The copies of a book; who keeps the catalogue adds, lends and writes them off here, and sees who holds one. */
 @Component({
     selector: 'app-book-copies',
-    imports: [TranslatePipe, ButtonComponent, AddCopyDialogComponent, WriteOffDialogComponent],
+    imports: [RouterLink, TranslatePipe, ButtonComponent, AddCopyDialogComponent, WriteOffDialogComponent],
     templateUrl: './book-copies.component.html',
     styleUrls: ['../../../../shared/ui/_record.scss', './book-copies.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush
@@ -54,6 +55,9 @@ export class BookCopiesComponent {
         ...copy,
         writtenOffOn: copy.writeOff && this.day()(copy.writeOff.date),
         canBeWrittenOff: CAN_BE_WRITTEN_OFF.includes(copy.status),
+        canBeLent: copy.status === 'AVAILABLE',
+        // only the staff is shown who holds a copy, whatever the answer carries
+        held: this.staff() && copy.loan ? {...copy.loan, dueOn: this.day()(copy.loan.dueDate)} : null,
     })));
 
     constructor() {

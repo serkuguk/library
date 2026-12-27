@@ -82,6 +82,20 @@ export const routes: Routes = [
     data: {roles: STAFF_ROLES}
   },
   {
+    path: 'issue',
+    loadComponent: () => import('@pages/loans/issue/issue.component').then(c => c.IssueComponent),
+    canMatch: [isAuthCanMatch],
+    canActivate: [loggedGuard],
+    data: {roles: STAFF_ROLES}
+  },
+  {
+    path: 'return',
+    loadComponent: () => import('@pages/loans/return/return.component').then(c => c.ReturnComponent),
+    canMatch: [isAuthCanMatch],
+    canActivate: [loggedGuard],
+    data: {roles: STAFF_ROLES}
+  },
+  {
     path: '**',
     canActivate: [loggedGuard],
     loadComponent: () => import('@pages/notfound-page/notfound-page.component').then(c => c.NotfoundPageComponent)

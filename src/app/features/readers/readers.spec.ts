@@ -19,6 +19,7 @@ import {ENV} from '@core/tokens/environment.token';
 import {environment} from '../../../environments/environment';
 import en from '../../../assets/i18n/en.json';
 import sp from '../../../assets/i18n/sp.json';
+import {loan, readerLoans} from '../../testing/loans';
 import {reader, readerDetails, readerPage} from '../../testing/readers';
 import {LIBRARIAN} from '../../testing/users';
 import {ReaderFormComponent} from './reader-form/reader-form.component';
@@ -50,6 +51,7 @@ describe('Readers', () => {
     const all = (selector: string): HTMLElement[] => Array.from(page().querySelectorAll<HTMLElement>(selector));
     const text = (selector: string): string => page().querySelector(selector)?.textContent!.trim() ?? '';
     const texts = (selector: string): string[] => all(selector).map((element) => element.textContent!.trim());
+    const focused = (): Element | null => document.activeElement;
 
     // the clock is the test's, so that a wait is measured and not waited for
     async function settle(milliseconds = 0): Promise<void> {
@@ -91,9 +93,14 @@ describe('Readers', () => {
     const params = (request: TestRequest): Record<string, string | null> => Object.fromEntries(
         request.request.params.keys().map((key) => [key, request.request.params.get(key)]));
 
+    const loansAsked = (id = 7): TestRequest => http.expectOne(`${API}/${id}/loans`);
+    /** A card that is opened asks for the books of its reader too. */
+    const noBooks = (id = 7): Promise<void> => reply(loansAsked(id), readerLoans());
+
     async function openCard(data = KEPT): Promise<void> {
         await go('/readers/7');
         await reply(http.expectOne(`${API}/7`), data);
+        await noBooks();
     }
 
     beforeEach(async () => {
@@ -242,6 +249,7 @@ describe('Readers', () => {
             await settle();
             http.match(({url}) => url === API);
             await reply(http.expectOne(`${API}/7`), KEPT);
+            await noBooks();
 
             await press(one('.record__back'));
 
@@ -299,6 +307,7 @@ describe('Readers', () => {
 
             await go('/readers/8');
             await reply(http.expectOne(`${API}/8`), readerDetails(8, {birthDate: null, address: null}));
+            await noBooks(8);
             expect(texts('dt')).toEqual([card.PHONE, card.EMAIL, card.REGISTERED]);
         });
 
@@ -306,6 +315,7 @@ describe('Readers', () => {
             await go(url);
 
             if (status) {
+                await refuse(loansAsked(), status);
                 await refuse(http.expectOne(`${API}/7`), status);
             }
 
@@ -314,6 +324,7 @@ describe('Readers', () => {
 
         it('says that the card did not come and asks again', async () => {
             await go('/readers/7');
+            await noBooks();
             await refuse(http.expectOne(`${API}/7`), 500);
             expect(text('[role="alert"] p')).toBe(card.ERROR);
 
@@ -321,6 +332,78 @@ describe('Readers', () => {
 
             await reply(http.expectOne(`${API}/7`), KEPT);
             expect(text('h1')).toBe('Lector 7');
+        });
+
+        it('QA-040 lists the books at home with their days and delays', async () => {
+            await go('/readers/7');
+            await reply(http.expectOne(`${API}/7`), KEPT);
+            const request = loansAsked();
+            expect(request.request.method).toBe('GET');
+            expect(text('h2')).toBe(card.LOANS);
+
+            await reply(request, readerLoans(0, {
+                loans: [
+                    loan(1, {overdueDays: 3, dueDate: '2026-12-23'}),
+                    loan(2, {overdueDays: 1, dueDate: '2026-12-25'}),
+                    loan(3, {book: {id: 9, title: 'Otro libro', author: 'Autor'}}),
+                ],
+            }));
+
+            expect(text('h2')).toBe('En préstamo: 3 de 5');
+            expect(all('.reader__book').map((link) => [link.textContent!.trim(), link.getAttribute('href')])).toEqual(
+                [['Libro 1', '/catalog/3'], ['Libro 2', '/catalog/3'], ['Otro libro', '/catalog/9']]);
+            expect(texts('.reader__number')).toEqual(['INV-2026-0001', 'INV-2026-0002', 'INV-2026-0003']);
+            const days = (): string[][] => all('.reader__days')
+                .map((line) => Array.from(line.querySelectorAll('span'), (part) => part.textContent!.trim()));
+            expect(days()).toEqual([
+                ['Prestado el 26 dic 2026', 'Vence el 23 dic 2026', 'Fuera de plazo: 3 días'],
+                ['Prestado el 26 dic 2026', 'Vence el 25 dic 2026', 'Fuera de plazo: 1 día'],
+                ['Prestado el 26 dic 2026', 'Vence el 9 ene 2027'],
+            ]);
+            expect(all('.reader__days .record__mark--blocked')).toHaveLength(2);
+
+            TestBed.inject(TranslateService).use('en');
+            await settle();
+
+            expect(text('h2')).toBe('On loan: 3 of 5');
+            expect(days()[0]).toEqual(['Issued on 26 Dec 2026', 'Due on 23 Dec 2026', 'Overdue by 3 days']);
+            expect(days()[1][2]).toBe('Overdue by 1 day');
+        });
+
+        it('QA-040 says that a reader has no books', async () => {
+            await openCard();
+
+            expect(text('h2')).toBe('En préstamo: 0 de 5');
+            expect(text('.reader__loans p')).toBe(card.NO_LOANS);
+            expect(page().querySelector('.reader__list')).toBeNull();
+        });
+
+        it('QA-040 offers to lend to a reader who is not blocked, and not to a blocked one', async () => {
+            const lend = (): Element | null => page().querySelector('.reader__issue');
+            await openCard(readerDetails(7, {blocked: true}));
+            expect(lend()).toBeNull();
+
+            await press(block());
+            await reply(http.expectOne(`${API}/7/unblock`), KEPT);
+
+            expect(lend()!.textContent!.trim()).toBe(card.ISSUE);
+            expect(lend()!.getAttribute('href')).toBe('/issue?reader=7');
+        });
+
+        it('QA-040 keeps the card when the books cannot be read, and reads them again', async () => {
+            await go('/readers/7');
+            await reply(http.expectOne(`${API}/7`), KEPT);
+            await refuse(loansAsked(), 500);
+
+            expect(text('h1')).toBe('Lector 7');
+            expect(text('.reader__loans [role="alert"] p')).toBe(card.LOANS_ERROR);
+
+            await press(one('[data-action="retry-loans"] button'));
+            expect(focused()).toBe(one('#reader-loans'));
+            await reply(loansAsked(), readerLoans(1));
+
+            expect(text('h2')).toBe('En préstamo: 1 de 5');
+            expect(page().querySelector('.reader__loans [role="alert"]')).toBeNull();
         });
 
         it('blocks only after a confirmation and keeps the button', async () => {
@@ -496,6 +579,7 @@ describe('Readers', () => {
             });
             await reply(request, readerDetails(31), 201);
             await reply(http.expectOne(`${API}/31`), readerDetails(31));
+            await noBooks(31);
             expect(router.url).toBe('/readers/31');
             expect(toast.mock.calls).toEqual([['Lector registrado. Carné RD-\u206000031']]);
             expect(document.activeElement).toBe(one('.record__back'));
@@ -519,6 +603,7 @@ describe('Readers', () => {
 
             await press(way());
             await reply(http.expectOne(`${API}/7`), KEPT);
+            await noBooks();
 
             expect(router.url).toBe('/readers/7');
             expect(document.activeElement).toBe(one('.record__back'));
@@ -554,6 +639,7 @@ describe('Readers', () => {
             expect(request.request.body).toEqual({...KEPT_BODY, address: null});
             await reply(request, readerDetails(7, {address: null, version: 4}));
             await reply(http.expectOne(`${API}/7`), readerDetails(7, {address: null, version: 4}));
+            await noBooks();
             expect(router.url).toBe('/readers/7');
             expect(toast.mock.calls).toEqual([[sp.PAGES.BOOK_FORM.UPDATED]]);
         });
@@ -586,6 +672,7 @@ describe('Readers', () => {
             const current = readerDetails(7, {phone: '611 111 111', version: 4});
             await reply(http.expectOne(`${API}/7`), current);
             await reply(http.expectOne(`${API}/7`), current);
+            await noBooks();
 
             expect(router.url).toBe('/readers/7');
             expect(toast.mock.calls).toEqual([[sp.PAGES.BOOK_FORM.UPDATED]]);

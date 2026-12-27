@@ -50,14 +50,54 @@ export interface ReaderChange extends ReaderData {
     version: number;
 }
 
+export interface LoanBook {
+    id: number;
+    title: string;
+    author: string;
+}
+
+/** A book that a reader has or had. */
+export interface Loan {
+    id: number;
+    inventoryNumber: string;
+    book: LoanBook;
+    reader: {id: number; ticket: string; name: string};
+    /** `YYYY-MM-DD`, a day without a time, as the two below. */
+    issuedAt: string;
+    dueDate: string;
+    /** Only of a returned one. */
+    returnedAt?: string;
+    overdueDays: number;
+}
+
+/** Why a reader cannot be lent a book now, by the last part of the `type` of that refusal. */
+export type ReaderRefusal = 'reader-blocked' | 'reader-inactive' | 'reader-overdue' | 'reader-limit';
+
+export interface ReaderLoans {
+    /** The open ones, the nearest due day first. */
+    loans: Loan[];
+    maxLoans: number;
+    /** The due day of a loan made today. */
+    nextDueDate: string;
+    refusal: ReaderRefusal | null;
+}
+
 const readersUrl = (): string => `${inject<EnvironmentInterface>(ENV).server_url}/readers`;
 
-/** The page of readers the server finds for `query`. To be called where `inject()` works. */
-export function readersResource(query: () => ReaderQuery) {
+/**
+ * The page of readers the server finds for `query`, no request without one. To be called where `inject()` works.
+ */
+export function readersResource(query: () => ReaderQuery | undefined) {
     const url = readersUrl();
 
     return httpResource<PageResponse<ReaderSummary>>(() => {
-        const {q, blocked, page} = query();
+        const asked = query();
+
+        if (!asked) {
+            return undefined;
+        }
+
+        const {q, blocked, page} = asked;
 
         return {
             url,
@@ -75,6 +115,17 @@ export function readerResource(id: () => number | undefined) {
         const reader = id();
 
         return reader === undefined ? undefined : `${url}/${reader}`;
+    });
+}
+
+/** What a reader has at home, no request without a number. To be called where `inject()` works. */
+export function readerLoansResource(id: () => number | undefined) {
+    const url = readersUrl();
+
+    return httpResource<ReaderLoans>(() => {
+        const reader = id();
+
+        return reader === undefined ? undefined : `${url}/${reader}/loans`;
     });
 }
 

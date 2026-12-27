@@ -71,6 +71,54 @@
     font-size: 0.875rem;
     color: var(--color-text-muted);
   }
+
+  &__loans {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+
+    h2 {
+      font-size: 1.5rem;
+    }
+  }
+
+  &__list {
+    list-style: none;
+  }
+
+  &__loan {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.875rem 1.25rem;
+
+    & + & {
+      border-top: 1px solid var(--color-border);
+    }
+
+    // the words may be long, they break instead of leaving the card
+    .record__mark {
+      white-space: normal;
+    }
+  }
+
+  &__book {
+    color: var(--color-accent);
+    text-decoration: underline;
+  }
+
+  &__number {
+    font-family: var(--font-mono);
+    white-space: nowrap;
+  }
+
+  &__days {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1.5rem;
+    color: var(--color-text-muted);
+  }
 }
 
 @media (max-width: 768px) {

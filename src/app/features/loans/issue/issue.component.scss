@@ -1,0 +1,134 @@
+.issue {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 1.5rem;
+  overflow-wrap: anywhere;
+
+  &__title {
+    font-size: 2rem;
+  }
+
+  // an empty region takes no room
+  &__done:not(:has(p)) {
+    margin-top: -1.5rem;
+  }
+
+  &__done p {
+    padding: 1rem 1.25rem;
+    color: var(--color-available);
+    background-color: var(--color-available-bg);
+  }
+
+  // side by side where both fit
+  &__blocks {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr));
+    gap: 1.5rem;
+  }
+
+  &__block {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1.25rem;
+
+    h2 {
+      font-size: 1.5rem;
+    }
+  }
+
+  &__search,
+  &__chosen,
+  &__action,
+  &__line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  &__field {
+    flex: 1 1 12rem;
+    width: auto;
+  }
+
+  &__name {
+    font-weight: 600;
+  }
+
+  &__number {
+    font-family: var(--font-mono);
+    white-space: nowrap;
+  }
+
+  &__refusal {
+    color: var(--color-danger);
+
+    &:not(:has(p)) {
+      margin-top: -0.75rem;
+    }
+  }
+
+  &__muted {
+    color: var(--color-text-muted);
+  }
+
+  &__failure {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  &__bars {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  &__matches {
+    list-style: none;
+  }
+
+  &__match,
+  &__link {
+    min-height: 2.75rem;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: inherit;
+    color: var(--color-accent);
+    text-decoration: underline;
+  }
+
+  &__match {
+    width: 100%;
+    padding: 0.25rem 0;
+    text-align: start;
+  }
+
+  &__link {
+    padding: 0;
+    margin-left: auto;
+  }
+
+  &__action {
+    justify-content: flex-end;
+
+    // the words come first, the date and the button follow on their own line
+    .issue__refusal {
+      width: 100%;
+    }
+  }
+
+  &__due {
+    margin-right: auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .issue {
+    padding: 1rem;
+  }
+}

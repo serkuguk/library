@@ -43,6 +43,15 @@
       </div>
 
       <div class="reader__actions">
+        @if (!data.blocked) {
+
+          <a class="pill-link reader__issue" routerLink="/issue" [queryParams]="{reader: data.id}">
+            <i class="pi pi-book" aria-hidden="true"></i>
+            {{ 'PAGES.READER.ISSUE' | translate }}
+          </a>
+
+        }
+
         <a class="pill-link" [routerLink]="['/readers', data.id, 'edit']">
           <i class="pi pi-pencil" aria-hidden="true"></i>
           {{ 'BUTTON.EDIT' | translate }}
@@ -73,6 +82,79 @@
         </div>
       }
     </dl>
+
+    <section class="reader__loans" aria-labelledby="reader-loans">
+      <h2 #loansHeading id="reader-loans" tabindex="-1">
+        @if (holdings(); as held) {
+
+          {{ 'PAGES.READER.ON_HAND' | translate: {count: held.loans.length, max: held.maxLoans} }}
+
+        } @else {
+
+          {{ 'PAGES.READER.LOANS' | translate }}
+
+        }
+      </h2>
+
+      @if (holdings()) {
+
+        @if (loans().length) {
+
+          <ul class="record__panel reader__list">
+            @for (loan of loans(); track loan.id) {
+
+              <li class="reader__loan">
+                <p>
+                  <a class="reader__book" [routerLink]="['/catalog', loan.book.id]">{{ loan.book.title }}</a> ·
+                  <span class="reader__number">{{ loan.inventoryNumber }}</span>
+                </p>
+                <p class="reader__days">
+                  <span>{{ 'PAGES.READER.ISSUED' | translate: {date: loan.issuedOn} }}</span>
+                  <span>{{ 'PAGES.READER.DUE' | translate: {date: loan.dueOn} }}</span>
+
+                  @if (loan.overdueDays) {
+
+                    <span class="record__mark record__mark--blocked">
+                      {{ (loan.overdueDays === 1 ? 'PAGES.READER.OVERDUE_ONE' : 'PAGES.READER.OVERDUE_MANY')
+                          | translate: {days: loan.overdueDays} }}
+                    </span>
+
+                  }
+                </p>
+              </li>
+
+            }
+          </ul>
+
+        } @else {
+
+          <div class="record__panel record__message">
+            <p>{{ 'PAGES.READER.NO_LOANS' | translate }}</p>
+          </div>
+
+        }
+
+      } @else if (onHand.error() && !onHand.isLoading()) {
+
+        <div class="record__panel record__message" role="alert">
+          <p>{{ 'PAGES.READER.LOANS_ERROR' | translate }}</p>
+          <app-button data-action="retry-loans"
+                      [label]="'BUTTON.RETRY' | translate"
+                      (click)="retryLoans()"></app-button>
+        </div>
+
+      } @else {
+
+        <div class="record__panel record__skeleton" aria-hidden="true">
+          @for (bar of bars; track bar) {
+
+            <span class="record__bar"></span>
+
+          }
+        </div>
+
+      }
+    </section>
 
     <app-block-dialog [reader]="data" (changed)="reader.reload()"></app-block-dialog>
 

@@ -24,21 +24,62 @@
   color: var(--color-text-muted);
 }
 
+.book__action-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0 1.25rem;
+}
+
+.book__issue,
 .book__write-off {
   min-height: 2.75rem;
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
+.book__issue {
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-accent);
+}
+
+.book__write-off {
   padding: 0;
   background: none;
   border: none;
   cursor: pointer;
   font-size: inherit;
   color: var(--color-danger);
-  text-decoration: underline;
-  white-space: nowrap;
 }
 
-// the reason of a written-off copy belongs to the row above it
+// who holds a lent copy, until when and how late it is
+.book__loan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.5rem;
+
+  .record__mark {
+    white-space: normal;
+  }
+}
+
+.book__reader {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+
+// the reason of a written-off copy, or the holder of a lent one, belongs to the row above it
 .book__row:has(+ .book__details) td {
   border-bottom: none;
+}
+
+// and lights up together with it, whichever of the two is pointed at
+.book__row:hover + .book__details td,
+.book__row:has(+ .book__details:hover) td {
+  background-color: var(--color-active);
 }
 
 .record__table .book__details td {
@@ -96,6 +137,12 @@
 
     .record__table .record__mark {
       padding-inline: 0.5rem;
+    }
+
+    // one under the other they stay close, each still higher than the 24 px a finger needs
+    .book__issue,
+    .book__write-off {
+      min-height: 2rem;
     }
   }
 }

@@ -1,0 +1,253 @@
+<div class="issue">
+
+  <h1 class="issue__title">{{ 'PAGES.ISSUE.TITLE' | translate }}</h1>
+
+  <!-- the region stays, so that what comes into it is announced -->
+  <div class="issue__done" role="status">
+    @if (done(); as loan) {
+
+      <p class="record__panel">{{ 'PAGES.ISSUE.DONE' | translate: loan }}</p>
+
+    }
+  </div>
+
+  <div class="issue__blocks">
+
+    <section class="record__panel issue__block" aria-labelledby="issue-copy">
+      <h2 id="issue-copy">{{ 'PAGES.ISSUE.COPY' | translate }}</h2>
+
+      <div class="issue__search">
+        <app-basic-input
+            class="issue__field"
+            data-field="number"
+            autocomplete="off"
+            autocapitalize="characters"
+            [spellcheck]="false"
+            [floatLabel]="false"
+            [placeholder]="'PAGES.ISSUE.NUMBER' | translate"
+            [ariaLabel]="'PAGES.ISSUE.NUMBER' | translate"
+            [value]="typed()"
+            (changed)="typed.set($event)"
+            (keydown.enter)="submitNumber($event)"
+        ></app-basic-input>
+        <app-button data-action="find"
+                    styleClass="p-button-outlined"
+                    [label]="'PAGES.ISSUE.FIND' | translate"
+                    (click)="search()"></app-button>
+      </div>
+
+      <p class="sr-only" role="status">
+        @if (found.isLoading()) {
+
+          {{ 'PAGES.ISSUE.LOADING_COPY' | translate }}
+
+        } @else if (lookup(); as copy) {
+
+          {{ copy.book.title }}, {{ 'PAGES.BOOK.STATUS.' + copy.status | translate }}
+
+        }
+      </p>
+
+      <div class="issue__refusal" role="alert">
+        @if (copyMessage(); as key) {
+
+          <p>{{ key | translate }}</p>
+
+        }
+      </div>
+
+      @if (lookup(); as copy) {
+
+        <div class="issue__found">
+          <p class="issue__name">{{ copy.book.title }}</p>
+          <p>{{ copy.book.author }}</p>
+          <p class="issue__line">
+            <span class="issue__number">{{ copy.inventoryNumber }}</span>
+            <span class="record__mark" [class.record__mark--none]="copy.status !== 'AVAILABLE'">
+              {{ 'PAGES.BOOK.STATUS.' + copy.status | translate }}
+            </span>
+          </p>
+        </div>
+
+      } @else if (found.isLoading()) {
+
+        <div class="issue__bars" aria-hidden="true">
+          @for (bar of bars; track bar) {
+
+            <span class="record__bar"></span>
+
+          }
+        </div>
+
+      } @else if (found.error() && !unknownNumber()) {
+
+        <div class="issue__failure" role="alert">
+          <p>{{ 'PAGES.ISSUE.COPY_ERROR' | translate }}</p>
+          <app-button data-action="retry-copy" [label]="'BUTTON.RETRY' | translate" (click)="retryCopy()"></app-button>
+        </div>
+
+      }
+    </section>
+
+    <section class="record__panel issue__block" aria-labelledby="issue-reader">
+      <h2 id="issue-reader">{{ 'PAGES.ISSUE.READER' | translate }}</h2>
+
+      @if (readerId() === undefined) {
+
+        <app-basic-input
+            data-field="reader"
+            type="search"
+            autocomplete="off"
+            [spellcheck]="false"
+            [floatLabel]="false"
+            [placeholder]="'PAGES.READERS.SEARCH' | translate"
+            [ariaLabel]="'PAGES.READERS.SEARCH' | translate"
+            [value]="readerText()"
+            (changed)="typeReader($event)"
+            (keydown.enter)="submitReader($event)"
+        ></app-basic-input>
+
+        <p class="sr-only" role="status">
+          @if (matches.isLoading()) {
+
+            {{ 'PAGES.READERS.LOADING' | translate }}
+
+          } @else if (matches.hasValue()) {
+
+            {{ 'PAGES.READERS.FOUND' | translate: {count: matches.value().total} }}
+
+          }
+        </p>
+
+        @if (matches.hasValue()) {
+
+          @if (!matches.value().items.length) {
+
+            <p class="issue__muted issue__nobody">{{ 'PAGES.ISSUE.NO_MATCH' | translate }}</p>
+
+          } @else {
+
+            <ul class="issue__matches">
+              @for (match of matches.value().items; track match.id) {
+
+                <li>
+                  <button type="button" class="issue__match" (click)="pick(match)">
+                    {{ match.name }} · <span class="issue__number">{{ match.ticket }}</span>
+                  </button>
+                </li>
+
+              }
+            </ul>
+
+            @if (matches.value().total > matches.value().items.length) {
+
+              <p class="issue__muted issue__more">
+                {{ 'PAGES.ISSUE.MORE' | translate: {shown: matches.value().items.length, total: matches.value().total} }}
+              </p>
+
+            }
+
+          }
+
+        } @else if (matches.isLoading()) {
+
+          <div class="issue__bars" aria-hidden="true">
+            @for (bar of bars; track bar) {
+
+              <span class="record__bar"></span>
+
+            }
+          </div>
+
+        } @else if (matches.error()) {
+
+          <div class="issue__failure" role="alert">
+            <p>{{ 'PAGES.READERS.ERROR' | translate }}</p>
+            <app-button data-action="retry-matches"
+                        [label]="'BUTTON.RETRY' | translate"
+                        (click)="retryMatches()"></app-button>
+          </div>
+
+        }
+
+      } @else {
+
+        <div class="issue__chosen">
+          @if (chosen(); as who) {
+
+            <p class="issue__name">{{ who.name }} · <span class="issue__number">{{ who.ticket }}</span></p>
+
+          }
+
+          <button type="button" class="issue__link" data-action="change-reader" (click)="changeReader()">
+            {{ 'PAGES.ISSUE.CHANGE' | translate }}
+          </button>
+        </div>
+
+        @if (readerGone()) {
+
+          <p class="issue__refusal" role="alert">{{ 'PAGES.READER.NOT_FOUND' | translate }}</p>
+
+        } @else if (readerFailed()) {
+
+          <div class="issue__failure" role="alert">
+            <p>{{ 'PAGES.ISSUE.READER_ERROR' | translate }}</p>
+            <app-button data-action="retry-reader"
+                        [label]="'BUTTON.RETRY' | translate"
+                        (click)="retryReader()"></app-button>
+          </div>
+
+        } @else if (holdings(); as has) {
+
+          <p class="issue__on-hand">
+            {{ 'PAGES.ISSUE.ON_HAND' | translate: {count: has.loans.length, max: has.maxLoans} }}
+          </p>
+
+        } @else {
+
+          <div class="issue__bars" aria-hidden="true">
+            @for (bar of bars; track bar) {
+
+              <span class="record__bar"></span>
+
+            }
+          </div>
+
+        }
+
+      }
+    </section>
+
+  </div>
+
+  <div class="issue__action">
+    <div class="issue__refusal" role="alert">
+      @if (actionMessage(); as key) {
+
+        <p>{{ key | translate }}</p>
+
+      }
+    </div>
+
+    @if (refusedReader()) {
+
+      <app-button data-action="recheck"
+                  styleClass="p-button-outlined"
+                  [label]="'PAGES.ISSUE.RECHECK' | translate"
+                  [loading]="rereading()"
+                  (click)="recheck()"></app-button>
+
+    } @else if (ready()) {
+
+      <p class="issue__due">{{ 'PAGES.ISSUE.DUE' | translate: {date: dueDay()} }}</p>
+      <!-- no press of a pointer takes the focus, not even one on the button while it is off: the scan stays -->
+      <app-button data-action="issue"
+                  (pointerdown)="$event.preventDefault()"
+                  [label]="'PAGES.ISSUE.ACTION' | translate"
+                  [loading]="sending() || rereading()"
+                  (click)="issue($event)"></app-button>
+
+    }
+  </div>
+
+</div>
