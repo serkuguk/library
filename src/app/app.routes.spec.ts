@@ -23,6 +23,7 @@ import '@pages/notfound-page/notfound-page.component';
 import '@pages/readers/reader-form/reader-form.component';
 import '@pages/readers/reader/reader.component';
 import '@pages/readers/readers.component';
+import '@pages/reservations/reservations.component';
 
 import {checkSession} from '@core/auth/session';
 import {login, loginError, logOut} from '@core/auth/store/user.actions';
@@ -40,6 +41,7 @@ import {routes} from './app.routes';
 import {bookDetails, bookPage} from './testing/books';
 import {readerLoans} from './testing/loans';
 import {readerDetails, readerPage} from './testing/readers';
+import {reservationPage} from './testing/reservations';
 import {BROKEN_TOKEN, expiredToken, validToken} from './testing/token';
 import {ADMIN, LIBRARIAN, READER, STRANGER} from './testing/users';
 
@@ -51,10 +53,15 @@ describe('Routes', () => {
     ];
     const ME = `${environment.server_url}/auth/me`;
     const BOOKS = ({url}: {url: string}): boolean => url === `${environment.server_url}/books`;
+    const BOOK_QUEUE = ({url}: {url: string}): boolean =>
+        url.startsWith(`${environment.server_url}/books/`) && url.endsWith('/reservations');
     const BOOK = ({url}: {url: string}): boolean => url.startsWith(`${environment.server_url}/books/`);
     const READERS = ({url}: {url: string}): boolean => url === `${environment.server_url}/readers`;
     const ON_HAND = ({url}: {url: string}): boolean => url.endsWith('/loans') && url.includes('/readers/');
+    const ON_HAND_RESERVATIONS = ({url}: {url: string}): boolean =>
+        url.endsWith('/reservations') && url.includes('/readers/');
     const ONE_READER = ({url}: {url: string}): boolean => url.startsWith(`${environment.server_url}/readers/`);
+    const RESERVATIONS = ({url}: {url: string}): boolean => url === `${environment.server_url}/reservations`;
     const READER_PAGES = {
         '/readers': 'app-readers',
         '/readers/new': 'app-reader-form',
@@ -68,6 +75,10 @@ describe('Routes', () => {
     /** How `me` answers: with a user, with a status, or not until the test does it. */
     let me: User | number | null;
     let asked: TestRequest[];
+    /** The lists of reservations that the pages asked for. */
+    let listed: TestRequest[];
+    /** The reservations of a reader that the cards asked for. */
+    let heldOf: TestRequest[];
 
     const page = (): HTMLElement => harness.fixture.nativeElement;
     const state = (): Promise<UserState> => firstValueFrom(store.select(getUserState));
@@ -94,10 +105,20 @@ describe('Routes', () => {
                 }
             });
             http.match(BOOKS).forEach((request) => request.flush(bookPage([])));
+            // before the book itself, whose address its own begins with
+            http.match(BOOK_QUEUE).forEach((request) => request.flush([]));
             http.match(BOOK).forEach((request) => request.flush(bookDetails(7)));
             http.match(READERS).forEach((request) => request.flush(readerPage([])));
+            http.match(RESERVATIONS).forEach((request) => {
+                listed.push(request);
+                request.flush(reservationPage([]));
+            });
             // before the reader itself, whose address its own begins with
             http.match(ON_HAND).forEach((request) => request.flush(readerLoans()));
+            http.match(ON_HAND_RESERVATIONS).forEach((request) => {
+                heldOf.push(request);
+                request.flush({reservations: [], maxReservations: 5, refusal: null});
+            });
             http.match(ONE_READER).forEach((request) => request.flush(readerDetails(7)));
         }
     }
@@ -126,6 +147,8 @@ describe('Routes', () => {
         localStorage.clear();
         me = LIBRARIAN;
         asked = [];
+        listed = [];
+        heldOf = [];
         await TestBed.configureTestingModule({
             providers: [
                 provideRouter(routes, withComponentInputBinding()),
@@ -183,7 +206,7 @@ describe('Routes', () => {
     it.each(NO_SESSION)('QA-001 closed addresses lead %s to /login', async (_, token) => {
         for (const url of ['/dashboard', '/catalog', '/catalog?q=borges', '/catalog/7?q=borges',
             ...Object.keys(READER_PAGES), '/catalog/new', '/catalog/7/edit', '/issue', '/return',
-            '/no-such-page']) {
+            '/reservations', '/reservations?status=waiting&page=2', '/no-such-page']) {
             expect(await open(url, token())).toBe('/login');
             expect(page().querySelector('app-home, .dashboard')).toBeNull();
             expect(page().querySelector('app-login')).not.toBeNull();
@@ -279,6 +302,25 @@ describe('Routes', () => {
         http.expectNone(ONE_READER);
     });
 
+    // QA-045
+    it.each([READER, STRANGER])('QA-045 shows $role no card of a reader and asks nothing of its reservations', async (user) => {
+        me = user;
+
+        expect(await open('/readers/7', validToken())).toBe('/catalog');
+
+        expect(page().querySelector('app-reader')).toBeNull();
+        expect(heldOf).toEqual([]);
+    });
+
+    // QA-045
+    it.each([ADMIN, LIBRARIAN])('QA-045 asks the reservations of the reader once for $role', async (user) => {
+        me = user;
+
+        expect(await open('/readers/7', validToken())).toBe('/readers/7');
+
+        expect(heldOf.map(({request}) => request.url)).toEqual([`${environment.server_url}/readers/7/reservations`]);
+    });
+
     it.each(['issue', 'return'])(
         'QA-039 loads the page `/%s` apart and checks its sign-in like that of the readers', (path) => {
             const route = (wanted: string) => routes.find((candidate) => candidate.path === wanted)!;
@@ -310,6 +352,42 @@ describe('Routes', () => {
 
         expect(page().querySelector('app-issue, app-return')).toBeNull();
         http.expectNone(({url}) => url.includes('/copies') || url.includes('/loans') || url.includes('/readers'));
+    });
+
+    it('QA-031 loads the page `/reservations` apart and checks its sign-in like that of the readers', () => {
+        const route = (wanted: string) => routes.find((candidate) => candidate.path === wanted)!;
+
+        expect(route('reservations').component).toBeUndefined();
+        expect(route('reservations').loadComponent).toBeDefined();
+        expect(route('reservations').canMatch).toEqual(route('readers').canMatch);
+        expect(route('reservations').canActivate).toEqual(route('readers').canActivate);
+        expect(route('reservations').data).toEqual({roles: [ADMIN.role, LIBRARIAN.role]});
+    });
+
+    it.each([ADMIN, LIBRARIAN])('QA-031 opens the page of the reservations to $role, with its list and page', async (user) => {
+        me = user;
+        const token = validToken();
+
+        expect(await open('/reservations', token)).toBe('/reservations');
+        expect(page().querySelector('app-reservations h1')!.textContent!.trim()).toBe(sp.PAGES.RESERVATIONS.TITLE);
+        expect(listed.map((request) => request.request.params.get('status'))).toEqual(['READY']);
+
+        listed = [];
+        expect(await open('/reservations?status=waiting&page=2', token)).toBe('/reservations?status=waiting&page=2');
+        expect(listed.map((request) => [request.request.params.get('status'), request.request.params.get('page')]))
+            .toEqual([['WAITING', '2']]);
+    });
+
+    it.each([READER, STRANGER])('QA-031 sends $role from the page of the reservations to the catalogue', async (user) => {
+        me = user;
+        const token = validToken();
+
+        for (const url of ['/reservations', '/reservations?status=expired']) {
+            expect(await open(url, token)).toBe('/catalog');
+        }
+
+        expect(page().querySelector('app-reservations')).toBeNull();
+        expect(listed).toEqual([]);
     });
 
     it.each([ADMIN, LIBRARIAN])('QA-042 opens the dashboard and the other pages to $role', async (user) => {

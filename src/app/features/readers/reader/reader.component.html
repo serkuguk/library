@@ -96,6 +96,23 @@
         }
       </h2>
 
+      <!-- the regions stay, so that how a renewal ended is announced as soon as it is known -->
+      <div class="reader__outcome" role="status">
+        @if (renewedOutcome(); as done) {
+
+          <p class="record__panel">{{ done.key | translate: done.params }}</p>
+
+        }
+      </div>
+
+      <div class="reader__refusal" role="alert">
+        @if (problem(); as failed) {
+
+          <p>{{ failed.key | translate: {reason: failed.reason ? (failed.reason | translate) : ''} }}</p>
+
+        }
+      </div>
+
       @if (holdings()) {
 
         @if (loans().length) {
@@ -103,24 +120,54 @@
           <ul class="record__panel reader__list">
             @for (loan of loans(); track loan.id) {
 
-              <li class="reader__loan">
-                <p>
-                  <a class="reader__book" [routerLink]="['/catalog', loan.book.id]">{{ loan.book.title }}</a> ·
-                  <span class="reader__number">{{ loan.inventoryNumber }}</span>
-                </p>
-                <p class="reader__days">
-                  <span>{{ 'PAGES.READER.ISSUED' | translate: {date: loan.issuedOn} }}</span>
-                  <span>{{ 'PAGES.READER.DUE' | translate: {date: loan.dueOn} }}</span>
+              <li class="reader__loan" [attr.data-loan]="loan.id">
+                <div class="reader__loan-text">
+                  <p>
+                    <a class="reader__book" [routerLink]="['/catalog', loan.book.id]">{{ loan.book.title }}</a> ·
+                    <span class="reader__number">{{ loan.inventoryNumber }}</span>
+                  </p>
+                  <p class="reader__days">
+                    <span>{{ 'PAGES.READER.ISSUED' | translate: {date: loan.issuedOn} }}</span>
+                    <span>{{ 'PAGES.READER.DUE' | translate: {date: loan.dueOn} }}</span>
 
-                  @if (loan.overdueDays) {
+                    @if (loan.overdueDays) {
 
-                    <span class="record__mark record__mark--blocked">
-                      {{ (loan.overdueDays === 1 ? 'PAGES.READER.OVERDUE_ONE' : 'PAGES.READER.OVERDUE_MANY')
-                          | translate: {days: loan.overdueDays} }}
-                    </span>
+                      <span class="record__mark record__mark--blocked">
+                        {{ (loan.overdueDays === 1 ? 'PAGES.READER.OVERDUE_ONE' : 'PAGES.READER.OVERDUE_MANY')
+                            | translate: {days: loan.overdueDays} }}
+                      </span>
 
-                  }
-                </p>
+                    }
+                  </p>
+                  <p class="reader__note">
+                    @if (loan.why; as why) {
+
+                      {{ 'PAGES.READER.RENEWAL.REFUSED' | translate: {reason: (why | translate)} }}
+
+                    } @else {
+
+                      {{ 'PAGES.READER.RENEWAL.INFO' | translate: {remaining: loan.renewal.remaining, date: loan.newDueOn} }}
+
+                    }
+                  </p>
+                </div>
+
+                @if (!loan.why) {
+
+                  <!-- the button that was pressed is not turned off, a button that is off loses the focus: it only
+                       does nothing and says it is busy; the others are off -->
+                  <app-button class="button-touch"
+                              data-action="renew"
+                              styleClass="p-button-outlined"
+                              [label]="'PAGES.READER.RENEWAL.ACTION' | translate"
+                              [aria]="{
+                                'aria-label': ('PAGES.READER.RENEWAL.LABEL' | translate: {title: loan.book.title}),
+                                'aria-disabled': renewing() === loan.id
+                              }"
+                              [disabled]="renewing() !== null && renewing() !== loan.id"
+                              (click)="renew(loan)"></app-button>
+
+                }
               </li>
 
             }
@@ -156,7 +203,148 @@
       }
     </section>
 
-    <app-block-dialog [reader]="data" (changed)="reader.reload()"></app-block-dialog>
+    <section class="reader__reservations" aria-labelledby="reader-reservations">
+      <div class="reader__block-head">
+        <h2 #reservationsHeading id="reader-reservations" tabindex="-1">
+          @if (held(); as open) {
+
+            {{ 'PAGES.READER.RESERVATIONS.TITLE' | translate: {count: open.reservations.length, max: open.maxReservations} }}
+
+          } @else {
+
+            {{ 'PAGES.RESERVATIONS.TITLE' | translate }}
+
+          }
+        </h2>
+
+        @if (held() && !reserveWhy()) {
+
+          <app-button class="button-touch"
+                      data-action="reserve"
+                      icon="pi pi-bookmark"
+                      [label]="'PAGES.RESERVATIONS.RESERVE.ACTION' | translate"
+                      (click)="reserve(data, $event)"></app-button>
+
+        }
+      </div>
+
+      <p class="sr-only" role="status">
+        @if (pending.isLoading()) {
+          {{ 'PAGES.READER.RESERVATIONS.LOADING' | translate }}
+        }
+      </p>
+
+      <!-- the region stays and takes the focus, so that how a reservation or a cancel ended is announced -->
+      <div #reservationsOutcome class="reader__outcome" role="status" tabindex="-1">
+        @if (reservationOutcome(); as ended) {
+
+          <p class="record__panel"><app-numbered-text [key]="ended.key" [params]="ended.params"/></p>
+
+        }
+      </div>
+
+      @if (reserveWhy(); as why) {
+
+        <p class="reader__why">{{ 'PAGES.READER.RESERVE_NO' | translate: {reason: (why | translate)} }}</p>
+
+      }
+
+      @if (held()) {
+
+        @if (reservations().length) {
+
+          <ul class="record__panel reader__list">
+            @for (reservation of reservations(); track reservation.id) {
+
+              <li class="reader__reservation">
+                <div class="reader__loan-text">
+                  <p>
+                    <a class="reader__book" [routerLink]="['/catalog', reservation.book.id]">{{ reservation.book.title }}</a>
+                  </p>
+                  <p class="reader__days">
+                    @if (reservation.status === 'READY') {
+
+                      <span class="record__mark record__mark--held">{{ 'PAGES.RESERVATIONS.HELD' | translate }}</span>
+                      <span class="reader__number">{{ reservation.inventoryNumber }}</span>
+                      <span>{{ 'PAGES.RESERVATIONS.ROW.UNTIL' | translate: {date: reservation.until} }}</span>
+
+                    } @else {
+
+                      <span>{{ 'PAGES.RESERVATIONS.ROW.PLACE' | translate: {place: reservation.queuePlace} }}</span>
+                      <span>{{ 'PAGES.RESERVATIONS.ROW.RESERVED_ON' | translate: {date: reservation.reservedDay} }}</span>
+
+                    }
+                  </p>
+
+                  @if (reservation.status === 'READY' && lendWhy(); as why) {
+
+                    <p class="reader__note">{{ 'PAGES.READER.LEND_NO' | translate: {reason: (why | translate)} }}</p>
+
+                  }
+                </div>
+
+                <div class="reader__actions-row">
+                  @if (reservation.status === 'READY' && !lendWhy()) {
+
+                    <a class="reader__action"
+                       routerLink="/issue"
+                       [queryParams]="{copy: reservation.inventoryNumber, reader: data.id}"
+                       [attr.aria-label]="'PAGES.RESERVATIONS.ISSUE_LABEL' | translate:
+                           {number: reservation.inventoryNumber, name: data.name}">
+                      {{ 'PAGES.RESERVATIONS.ISSUE' | translate }}
+                    </a>
+
+                  }
+
+                  <button type="button"
+                          class="reader__action reader__action--danger"
+                          data-action="cancel-reservation"
+                          [attr.aria-label]="'PAGES.RESERVATIONS.CANCEL_LABEL' | translate:
+                              {title: reservation.book.title, name: data.name}"
+                          (click)="askCancel(reservation, $event)">
+                    {{ 'PAGES.RESERVATIONS.CANCEL' | translate }}
+                  </button>
+                </div>
+              </li>
+
+            }
+          </ul>
+
+        } @else {
+
+          <div class="record__panel record__message">
+            <p>{{ 'PAGES.READER.RESERVATIONS.EMPTY' | translate }}</p>
+          </div>
+
+        }
+
+      } @else if (pending.error() && !pending.isLoading()) {
+
+        <div class="record__panel record__message" role="alert">
+          <p>{{ 'PAGES.READER.RESERVATIONS.ERROR' | translate }}</p>
+          <app-button data-action="retry-reservations"
+                      [label]="'BUTTON.RETRY' | translate"
+                      (click)="retryReservations()"></app-button>
+        </div>
+
+      } @else {
+
+        <div class="record__panel record__skeleton" aria-hidden="true">
+          @for (bar of bars; track bar) {
+
+            <span class="record__bar"></span>
+
+          }
+        </div>
+
+      }
+
+      <app-reserve-dialog (changed)="rereadReservations()" (done)="reserved($event)"></app-reserve-dialog>
+      <app-cancel-reservation-dialog (changed)="rereadReservations()"
+                                     (done)="cancelled($event)"></app-cancel-reservation-dialog>
+    </section>
+
+    <app-block-dialog [reader]="data" (changed)="rereadCard()"></app-block-dialog>
 
   } @else if (reader.error() && !reader.isLoading()) {
 

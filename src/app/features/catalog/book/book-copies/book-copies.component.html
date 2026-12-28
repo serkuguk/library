@@ -11,6 +11,15 @@
     }
   </div>
 
+  <!-- the region stays, so that what comes into it is announced -->
+  <div class="book__done" role="status">
+    @if (outcome(); as done) {
+
+      <p class="record__panel"><app-numbered-text [key]="done.key" [params]="done.params"/></p>
+
+    }
+  </div>
+
   @if (!copies().length) {
 
     <div class="record__panel record__message">
@@ -73,6 +82,16 @@
                           {{ 'PAGES.BOOK.ISSUE' | translate }}
                         </a>
 
+                      } @else if (copy.heldFor; as held) {
+
+                        <!-- only for the one it is set aside for: the reader is in the address -->
+                        <a class="book__issue"
+                           routerLink="/issue"
+                           [queryParams]="{copy: copy.inventoryNumber, reader: held.reader.id}"
+                           [attr.aria-describedby]="'copy-' + copy.inventoryNumber">
+                          {{ 'PAGES.BOOK.ISSUE' | translate }}
+                        </a>
+
                       }
 
                       @if (copy.canBeWrittenOff) {
@@ -100,6 +119,25 @@
                     @if (writeOff.note) {
                       <p class="book__note">{{ writeOff.note }}</p>
                     }
+                  </td>
+                </tr>
+
+              }
+
+              @if (copy.heldFor; as held) {
+
+                <tr class="book__details">
+                  <td></td>
+                  <td [attr.colspan]="phone() ? 2 : 3">
+                    <p class="book__loan">
+                      <span>
+                        {{ 'PAGES.BOOK.HELD_FOR' | translate }}:
+                        <a class="book__reader" [routerLink]="['/readers', held.reader.id]">
+                          {{ held.reader.name }} · <span class="book__number">{{ held.reader.ticket }}</span>
+                        </a>
+                      </span>
+                      <span>{{ 'PAGES.BOOK.PICKUP_BY' | translate: {date: held.until} }}</span>
+                    </p>
                   </td>
                 </tr>
 
@@ -142,8 +180,14 @@
 
   @if (staff()) {
 
-    <app-add-copy-dialog #addDialog [book]="book()" (changed)="changed.emit()"></app-add-copy-dialog>
-    <app-write-off-dialog #writeOffDialog [book]="book()" (changed)="changed.emit()"></app-write-off-dialog>
+    <app-add-copy-dialog #addDialog
+                         [book]="book()"
+                         (changed)="changed.emit()"
+                         (done)="added($event)"></app-add-copy-dialog>
+    <app-write-off-dialog #writeOffDialog
+                          [book]="book()"
+                          (changed)="changed.emit()"
+                          (done)="writtenOff($event)"></app-write-off-dialog>
 
   }
 </section>

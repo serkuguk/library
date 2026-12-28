@@ -11,6 +11,7 @@ export function loan(id: number, data: Partial<Loan> = {}): Loan {
         issuedAt: '2026-12-26',
         dueDate: '2027-01-09',
         overdueDays: 0,
+        renewal: {used: 0, remaining: 2, newDueDate: '2027-01-23', refusal: null},
         ...data,
     };
 }

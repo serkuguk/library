@@ -20,6 +20,7 @@ import en from '../../../assets/i18n/en.json';
 import sp from '../../../assets/i18n/sp.json';
 import {copyLookup, loan, readerLoans} from '../../testing/loans';
 import {reader, readerDetails, readerPage} from '../../testing/readers';
+import {setAside} from '../../testing/reservations';
 import {ADMIN, LIBRARIAN} from '../../testing/users';
 import {IssueComponent} from './issue/issue.component';
 import {ISSUE_REFUSALS, IssueRefusal} from './loans.api';
@@ -231,6 +232,9 @@ describe('Loans', () => {
 
             expect(text('.issue__done p'))
                 .toBe('«Libro 7» (INV-\u20602026-\u20600007) prestado a Lector 7. Devolver hasta el 9 ene 2027.');
+            // the number is drawn as the numbers of the site are, in the monospace font
+            expect(all('.issue__done p .number').map((number) => number.textContent!.replace(/⁠/g, '')))
+                .toEqual(['INV-2026-0007']);
             expect(numberField().value).toBe('');
             expect(focused()).toBe(numberField());
             expect(page().querySelector('.issue__found')).toBeNull();
@@ -1437,6 +1441,355 @@ describe('Loans', () => {
             expect(text('.return__title')).toBe(en.PAGES.RETURN.TITLE);
             expect(text('.return__state')).toBe(message);
             expect(texts('.return__days span')).toEqual(['Issued on 26 Dec 2026', 'Due on 9 Jan 2027']);
+            expect(page().textContent).not.toContain('PAGES.');
+        });
+
+        describe('a book that somebody waits for', () => {
+            const WAITED = {...LENT, returnedAt: '2026-12-26', setAside: setAside(9)};
+            const flat = (selector: string): string => text(selector).replace(/[ \t\r\n]+/g, ' ');
+
+            // QA-040
+            it('QA-040 says first for whom to set the book aside and leaves the cursor in the empty field', async () => {
+                await ready();
+                await enter(numberField());
+
+                await reply(returned(), WAITED);
+
+                expect(text('.return__hold-label')).toBe(words.HOLD.LABEL);
+                expect(text('.return__hold-name')).toBe('Lector 9');
+                expect(text('.return__hold .return__number')).toBe('RD-00009');
+                expect(text('.return__hold-until')).toBe('Recoger hasta el 29 dic 2026');
+                expect(text('.return__hold')).toContain('Libro 7');
+                expect(text('.return__hold')).toContain(NUMBER);
+                expect(page().querySelector('.return__card')).toBeNull();
+                expect(flat('[role="status"]')).toContain('Apartar para Lector 9, hasta el 29 dic 2026');
+                expect(flat('.return__item .return__hold-item')).toBe('Apartar para Lector 9, hasta el 29 dic 2026');
+                expect(numberField().value).toBe('');
+                expect(focused()).toBe(numberField());
+                http.expectNone(() => true);
+            });
+
+            // QA-050 / UI-3
+            it('QA-050 puts the name and the day above the list of accepted books, in a heading', async () => {
+                await ready();
+                await enter(numberField());
+
+                await reply(returned(), WAITED);
+
+                const hold = one('.return__hold');
+                const accepted = one('.return__accepted');
+
+                expect(one('.return__hold-name').tagName).toBe('H2');
+                expect(hold.compareDocumentPosition(accepted) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+                expect(focused()).toBe(numberField());
+                expect(numberField().value).toBe('');
+            });
+
+            // QA-040
+            it('QA-040 takes the next scan at once: the card goes, the line to set aside stays among those accepted',
+                async () => {
+                    await ready();
+                    await enter(numberField());
+                    await reply(returned(), WAITED);
+
+                    await type(numberField(), 'INV-2026-0008');
+                    await enter(numberField());
+                    const next = askedCopy();
+                    expect(next.request.params.get('inventoryNumber')).toBe('INV-2026-0008');
+                    await reply(next, lent({id: 8, inventoryNumber: 'INV-2026-0008'}));
+
+                    expect(page().querySelector('.return__hold')).toBeNull();
+                    expect(text('.return__name')).toBe('Libro 7');
+                    expect(flat('.return__item .return__hold-item')).toBe('Apartar para Lector 9, hasta el 29 dic 2026');
+                    expect(focused()).toBe(numberField());
+                });
+
+            // QA-040
+            it('QA-040 says nothing of a hold for a book that nobody waits for', async () => {
+                await ready();
+                await enter(numberField());
+
+                await reply(returned(), {...LENT, returnedAt: '2026-12-26'});
+
+                expect(page().querySelector('.return__hold, .return__hold-item')).toBeNull();
+            });
+
+            // QA-040
+            it('QA-040 says for whom the book is set aside also in a message of the app when the page was left',
+                async () => {
+                    await ready();
+                    await enter(numberField());
+                    const request = returned();
+                    await go('/other');
+
+                    await reply(request, WAITED);
+
+                    expect(toast).toHaveBeenCalledWith(
+                        '«Libro 7» (INV-⁠2026-⁠0007) devuelto por Lector 7. Apartar para Lector 9, hasta el 29 dic 2026.');
+                });
+
+            // QA-040
+            it('QA-040 says for whom a scanned copy that is not lent is set aside', async () => {
+                await go('/return');
+                await scan(copyLookup({status: 'RESERVED', setAside: setAside(9)}));
+
+                expect(under()).toBe(
+                    'Este ejemplar no está prestado. Está apartado para Lector 9 · RD-00009, hasta el 29 dic 2026.');
+                expect(page().querySelector('.return__card')).toBeNull();
+                expect(focused()).toBe(numberField());
+            });
+
+            // QA-040
+            it('QA-040 writes the hold in English, with an English day', async () => {
+                TestBed.inject(TranslateService).use('en');
+                await ready();
+                await enter(numberField());
+
+                await reply(returned(), WAITED);
+
+                expect(text('.return__hold-label')).toBe(en.PAGES.RETURN.HOLD.LABEL);
+                expect(text('.return__hold-until')).toBe('Pick up by 29 Dec 2026');
+                expect(page().textContent).not.toContain('PAGES.');
+            });
+        });
+    });
+
+    describe('a copy that is set aside', () => {
+        const heldCopy = (readerId = 7) => copyLookup({status: 'RESERVED', setAside: setAside(readerId)});
+        const heldLine = (): string => text('.issue__held').replace(/[ \t\r\n]+/g, ' ');
+        const underNumber = (): string => text('[aria-labelledby="issue-copy"] .issue__refusal');
+        const ninth = loan(7, {inventoryNumber: NUMBER, reader: {id: 9, ticket: 'RD-00009', name: 'Lector 9'}});
+
+        // QA-030
+        it('QA-030 lets a scan that comes while the number of the address is searched for replace it, at once',
+            async () => {
+                await go('/issue?copy=INV-2026-0007');
+                const first = askedCopy();
+
+                expect(focused()).toBe(numberField());
+                expect(selected(numberField())).toBe(NUMBER);
+
+                await type(numberField(), 'INV-2026-0008');
+                await enter(numberField());
+
+                expect(first.cancelled).toBe(true);
+                expect(askedCopy().request.params.get('inventoryNumber')).toBe('INV-2026-0008');
+                expect(numberField().value).toBe('INV-2026-0008');
+            });
+
+        // QA-043
+        it('QA-043 loses no scan that comes at once after the page of a copy and a reader was opened', async () => {
+            await go('/issue?copy=INV-2026-0007&reader=7');
+            // nothing has been answered yet
+            const first = askedCopy();
+            expect(focused()).toBe(numberField());
+
+            await type(numberField(), 'INV-2026-0008');
+            await enter(numberField());
+            expect(first.cancelled).toBe(true);
+            await reply(askedCopy(), copyLookup({inventoryNumber: 'INV-2026-0008'}));
+
+            expect(numberField().value).toBe('INV-2026-0008');
+            expect(text('.issue__found')).toContain('INV-2026-0008');
+            expect(focused()).toBe(readerField());
+            http.expectNone(`${SERVER}/loans`);
+        });
+
+        // QA-030
+        it('QA-030 takes the reader of the address away when another number is found before the pair was shown',
+            async () => {
+                await go('/issue?copy=INV-2026-0007&reader=7');
+                askedCopy();
+
+                await type(numberField(), 'INV-2026-0008');
+                await enter(numberField());
+                await reply(askedCopy(), copyLookup({inventoryNumber: 'INV-2026-0008'}));
+
+                expect(page().querySelector('.issue__chosen')).toBeNull();
+                expect(readerField().value).toBe('');
+                expect(button('issue')).toBeNull();
+            });
+
+        // QA-030
+        it('QA-030 keeps the reader when the pair was shown, and when the address has a reader and no number',
+            async () => {
+                await go('/issue?copy=INV-2026-0007&reader=7');
+                await reply(askedCopy(), copyLookup());
+                await reply(http.expectOne(`${SERVER}/readers/7`), readerDetails(7));
+                await reply(askedLoans(), readerLoans());
+                await find(copyLookup({inventoryNumber: 'INV-2026-0008'}), 'INV-2026-0008');
+
+                expect(text('.issue__chosen .issue__name')).toBe('Lector 7 · RD-00007');
+
+                await go('/other');
+                await go('/issue?reader=7');
+                await reply(http.expectOne(`${SERVER}/readers/7`), readerDetails(7));
+                await reply(askedLoans(), readerLoans());
+                await find();
+
+                expect(text('.issue__chosen .issue__name')).toBe('Lector 7 · RD-00007');
+            });
+
+        // QA-030
+        it('QA-030 says for whom a copy is set aside and offers no loan while nobody is chosen', async () => {
+            await go('/issue');
+            await find(heldCopy(9));
+
+            expect(text('.issue__found .record__mark')).toBe(sp.PAGES.BOOK.STATUS.RESERVED);
+            expect(one('.issue__found .record__mark').classList).toContain('record__mark--held');
+            expect(heldLine()).toBe('Apartado para Lector 9 · RD-00009, hasta el 29 dic 2026');
+            expect(underNumber()).toBe('');
+            expect(button('take-held')!.textContent!.trim()).toBe(issue.TAKE_HELD);
+            expect(button('issue')).toBeNull();
+            // the cursor stays in the number, selected
+            expect(focused()).toBe(numberField());
+            expect(selected(numberField())).toBe(NUMBER);
+        });
+
+        // QA-030
+        it('QA-030 lends a copy that is set aside to the reader it is set aside for, without a refusal', async () => {
+            await go('/issue');
+            await find(heldCopy(7));
+            await choose();
+
+            expect(underNumber()).toBe('');
+            expect(button('take-held')).toBeNull();
+            expect(button('issue')).not.toBeNull();
+            expect(heldLine()).toBe('Apartado para Lector 7 · RD-00007, hasta el 29 dic 2026');
+
+            await enter(numberField());
+
+            expect(sent().request.body).toEqual(LOAN_BODY);
+        });
+
+        // QA-030
+        it('QA-030 refuses a copy that is set aside for somebody else, says for whom and offers to take that reader',
+            async () => {
+                await go('/issue');
+                await find(heldCopy(9));
+                await choose();
+
+                expect(underNumber()).toBe(issue.REFUSAL.COPY_RESERVED_OTHER);
+                expect(heldLine()).toBe('Apartado para Lector 9 · RD-00009, hasta el 29 dic 2026');
+                expect(button('issue')).toBeNull();
+                expect(button('take-held')).not.toBeNull();
+
+                // Enter asks about the copy again, it lends nothing
+                await enter(numberField());
+                http.expectNone(`${SERVER}/loans`);
+                await reply(askedCopy(), heldCopy(9));
+                expect(button('issue')).toBeNull();
+            });
+
+        // QA-041
+        it('QA-041 takes the reader of the copy, keeps the cursor in the number and lends on Enter', async () => {
+            await go('/issue');
+            await find(heldCopy(9));
+            await choose();
+
+            await press(button('take-held')!);
+            await reply(askedLoans(9), readerLoans(1));
+
+            expect(text('.issue__chosen .issue__name')).toBe('Lector 9 · RD-00009');
+            expect(button('take-held')).toBeNull();
+            expect(underNumber()).toBe('');
+            expect(button('issue')).not.toBeNull();
+            expect(focused()).toBe(numberField());
+            expect(selected(numberField())).toBe(NUMBER);
+
+            await enter(numberField());
+            const request = sent();
+            expect(request.request.body).toEqual({...LOAN_BODY, readerId: 9});
+            await reply(request, ninth, 201);
+
+            expect(text('.issue__done p')).toContain('prestado a Lector 9');
+            expect(focused()).toBe(numberField());
+            expect(numberField().value).toBe('');
+            await reply(askedLoans(9), readerLoans(2));
+        });
+
+        // QA-041
+        it('QA-041 does not let the press of a pointer take the focus from the number', async () => {
+            await go('/issue');
+            await find(heldCopy(9));
+
+            const pointer = new Event('pointerdown', {bubbles: true, cancelable: true});
+            button('take-held')!.dispatchEvent(pointer);
+            expect(pointer.defaultPrevented).toBe(true);
+
+            await press(button('take-held')!);
+            await reply(askedLoans(9), readerLoans(0));
+
+            expect(focused()).toBe(numberField());
+            expect(button('issue')).not.toBeNull();
+        });
+
+        // QA-041
+        it('QA-041 says what became of the copy the reader had set aside, when another one was lent', async () => {
+            await ready();
+            await press(button('issue')!);
+
+            await reply(sent(), {...LENT, freedCopy: {inventoryNumber: 'INV-2026-0002', status: 'AVAILABLE'}}, 201);
+
+            expect(texts('.issue__done p')).toEqual([
+                '«Libro 7» (INV-⁠2026-⁠0007) prestado a Lector 7. Devolver hasta el 9 ene 2027.',
+                'Su reserva queda cumplida. El ejemplar que tenía apartado, INV-⁠2026-⁠0002, queda disponible: ' +
+                'devuélvelo a la estantería.',
+            ]);
+            await reply(askedLoans(), readerLoans(3));
+        });
+
+        // QA-041
+        it('QA-041 says to whom the copy that the reader had set aside goes now', async () => {
+            await ready();
+            await press(button('issue')!);
+
+            await reply(sent(), {
+                ...LENT,
+                freedCopy: {inventoryNumber: 'INV-2026-0002', status: 'RESERVED', setAside: setAside(9)},
+            }, 201);
+
+            expect(texts('.issue__done p')[1]).toBe(
+                'Su reserva queda cumplida. El ejemplar que tenía apartado, INV-⁠2026-⁠0002, se aparta ahora ' +
+                'para Lector 9 · RD-00009, hasta el 29 dic 2026.');
+            await reply(askedLoans(), readerLoans(3));
+        });
+
+        // QA-041
+        it('QA-041 says what became of that copy in a message of the app when the page was left', async () => {
+            await ready();
+            await press(button('issue')!);
+            const request = sent();
+            await go('/other');
+
+            await reply(request, {...LENT, freedCopy: {inventoryNumber: 'INV-2026-0002', status: 'AVAILABLE'}}, 201);
+
+            expect(toast).toHaveBeenCalledWith(
+                '«Libro 7» (INV-⁠2026-⁠0007) prestado a Lector 7. Devolver hasta el 9 ene 2027. ' +
+                'Su reserva queda cumplida. El ejemplar que tenía apartado, INV-⁠2026-⁠0002, queda disponible: ' +
+                'devuélvelo a la estantería.');
+        });
+
+        // QA-041
+        it('QA-041 says nothing of a freed copy after a loan that freed none', async () => {
+            await ready();
+            await press(button('issue')!);
+
+            await reply(sent(), LENT, 201);
+
+            expect(texts('.issue__done p')).toHaveLength(1);
+            await reply(askedLoans(), readerLoans(3));
+        });
+
+        // QA-030
+        it('QA-030 writes the held copy in English, with an English day', async () => {
+            TestBed.inject(TranslateService).use('en');
+            await go('/issue');
+            await find(heldCopy(9));
+            await choose();
+
+            expect(heldLine()).toBe('Set aside for Lector 9 · RD-00009, until 29 Dec 2026');
+            expect(underNumber()).toBe(en.PAGES.ISSUE.REFUSAL.COPY_RESERVED_OTHER);
             expect(page().textContent).not.toContain('PAGES.');
         });
     });

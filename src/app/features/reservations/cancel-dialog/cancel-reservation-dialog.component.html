@@ -1,0 +1,47 @@
+<app-dialog [visible]="visible()"
+            (visibleChange)="$event || close()"
+            [header]="'PAGES.RESERVATIONS.CANCEL_DIALOG.TITLE' | translate"
+            [closeAriaLabel]="'BUTTON.CLOSE' | translate"
+            [closable]="!sending()"
+            [closeOnEscape]="!sending()">
+
+  <div class="write-dialog">
+    @if (reservation(); as held) {
+
+      <p class="write-dialog__book">{{ held.book.title }}</p>
+      <p>{{ held.reader.name }} · <span class="cancel-reservation__ticket">{{ held.reader.ticket }}</span></p>
+
+      @if (held.status === 'WAITING') {
+
+        <p>{{ 'PAGES.RESERVATIONS.CANCEL_DIALOG.WARNING_WAITING' | translate: {place: held.queuePlace} }}</p>
+
+      } @else {
+
+        <p>{{ 'PAGES.RESERVATIONS.CANCEL_DIALOG.WARNING_READY' | translate }}</p>
+
+      }
+
+    }
+
+    <!-- the region stays and interrupts, so that a refusal is announced as soon as it comes -->
+    <div class="write-dialog__message" role="alert">
+      @if (message(); as key) {
+        <p>{{ key | translate }}</p>
+      }
+    </div>
+  </div>
+
+  <div class="write-dialog__actions" dialogActions>
+    <app-button class="button-touch"
+                data-action="back"
+                styleClass="p-button-outlined"
+                [label]="'PAGES.RESERVATIONS.CANCEL_DIALOG.BACK' | translate"
+                [disabled]="sending()"
+                (click)="close()"></app-button>
+    <app-button class="button-danger"
+                data-action="cancel"
+                [label]="'PAGES.RESERVATIONS.CANCEL_DIALOG.ACTION' | translate"
+                [loading]="sending()"
+                (click)="cancel()"></app-button>
+  </div>
+</app-dialog>

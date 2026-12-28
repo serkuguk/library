@@ -22,7 +22,7 @@ import {problemType, writeFailureKey} from '@shared/api/write';
 import {unbroken} from '@shared/ui/write-dialog';
 import {formFocus, markFormGroupTouched, oneLine, toRecordNumber, trimmedText} from '@shared/utils';
 import {PROBLEM, ReaderData, ReaderDetails, readerResource, readerWrites} from '../readers.api';
-import {readerToast} from '../reader-toast';
+import {readerToast} from '@shared/ui/reader-toast';
 import {FROM_READER_FORM} from '../readers.navigation';
 import {birthDateOfReader, emailOfReader, fromDay, phoneOfReader, toDay} from './reader-form.validators';
 

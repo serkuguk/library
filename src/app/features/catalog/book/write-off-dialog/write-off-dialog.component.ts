@@ -4,6 +4,7 @@ import {
     ChangeDetectionStrategy,
     Component,
     computed,
+    DestroyRef,
     ElementRef,
     inject,
     Injector,
@@ -19,7 +20,9 @@ import {ButtonComponent, DialogComponent, FormFieldComponent, SegmentedControlCo
 import {ToastService} from 'springest/toast';
 
 import {problemType} from '@shared/api/write';
-import {trimmedText} from '@shared/utils';
+import {unbroken, writeDialog} from '@shared/ui/write-dialog';
+import {dayFormat, trimmedText} from '@shared/utils';
+import {readerToast} from '@shared/ui/reader-toast';
 import {
     BookCopy,
     BookDetails,
@@ -27,8 +30,9 @@ import {
     PROBLEM,
     WRITE_OFF_REASONS,
     WriteOffReason,
+    WrittenOffCopy,
 } from '../../catalog.api';
-import {unbroken, writeDialog} from '@shared/ui/write-dialog';
+import {writtenOffOutcome} from '../copy-outcome';
 
 const NOTE_LENGTH = 500;
 
@@ -53,6 +57,10 @@ const REASON_KEYS = WRITE_OFF_REASONS.map((id) => `PAGES.BOOK.WRITE_OFF.REASON.$
 export class WriteOffDialogComponent {
     private readonly translate = inject(TranslateService);
     private readonly toast = inject(ToastService);
+    /** The messages that name a person: they do not come after the end of the session. */
+    private readonly personToast = readerToast();
+    private readonly day = dayFormat();
+    private destroyed = false;
     private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
     private readonly injector = inject(Injector);
     private readonly writes = catalogWrites();
@@ -60,6 +68,8 @@ export class WriteOffDialogComponent {
     readonly book = input.required<BookDetails>();
     /** The card no longer shows what the catalogue holds. */
     readonly changed = output<void>();
+    /** The copy is written off; the page says what became of the reservation it held, if it did. */
+    readonly done = output<WrittenOffCopy>();
 
     private readonly dialog = writeDialog(() => this.changed.emit());
     readonly visible = this.dialog.visible;
@@ -87,9 +97,28 @@ export class WriteOffDialogComponent {
     protected readonly reasonOptions = computed(() =>
         WRITE_OFF_REASONS.map((id) => ({value: id, label: this.labels()[`PAGES.BOOK.WRITE_OFF.REASON.${id}`] ?? id})));
 
+    /** What the window tells beforehand of a copy that is set aside: the reader goes back to the line, or gets another copy. */
+    protected readonly held = computed(() => {
+        const copy = this.copy();
+
+        if (!copy?.setAside) {
+            return null;
+        }
+
+        const another = this.book().copies
+            .some(({inventoryNumber, status}) => status === 'AVAILABLE' && inventoryNumber !== copy.inventoryNumber);
+
+        return {
+            name: copy.setAside.reader.name,
+            fate: another ? 'PAGES.BOOK.WRITE_OFF.FATE_OTHER' : 'PAGES.BOOK.WRITE_OFF.FATE_QUEUE',
+        };
+    });
+
     protected readonly maxNote = NOTE_LENGTH;
 
     constructor() {
+        inject(DestroyRef).onDestroy(() => this.destroyed = true);
+
         const {reason, note} = this.form.controls;
 
         reason.valueChanges.pipe(takeUntilDestroyed()).subscribe((chosen) => {
@@ -131,12 +160,32 @@ export class WriteOffDialogComponent {
             this.writes.writeOffCopy(this.book().id, number,
                 // only a valid form is sent, and a valid one names a reason
                 {reason: reason.value!, note: note.value.trim() || null}),
-            () => this.toast.mostrarToast(
-                this.translate.instant('PAGES.BOOK.WRITE_OFF.DONE', {number: unbroken(number)})),
+            (written) => this.written(written),
             (error) => this.refuse(error),
             (reason, error) => this.toast.mostrarToast(
                 this.translate.instant(this.refusal(error) ?? reason), unbroken(number), 'error'),
         );
+    }
+
+    /** A plain write-off says so in a message; one that moved a reservation says what became of it, in the page. */
+    private written(copy: WrittenOffCopy): void {
+        const outcome = writtenOffOutcome(copy, this.day());
+
+        if (!outcome) {
+            this.toast.mostrarToast(
+                this.translate.instant('PAGES.BOOK.WRITE_OFF.DONE', {number: unbroken(copy.inventoryNumber)}));
+
+            return;
+        }
+
+        if (this.destroyed) {
+            // the page is gone, the message of the app says it, while the one who is there is
+            this.personToast(this.translate.instant(outcome.key, outcome.params));
+
+            return;
+        }
+
+        this.done.emit(copy);
     }
 
     /** The words for a copy that is not as the card showed it. */

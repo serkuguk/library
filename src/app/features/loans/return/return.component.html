@@ -49,13 +49,19 @@
 
       {{ 'PAGES.RETURN.DONE' | translate: book }}
 
+      @if (hold(); as held) {
+
+        {{ 'PAGES.RETURN.HOLD.ITEM' | translate: {name: held.name, date: held.date} }}
+
+      }
+
     }
   </p>
 
   <div class="return__refusal" role="alert">
-    @if (numberMessage(); as key) {
+    @if (numberMessage(); as message) {
 
-      <p>{{ key | translate }}</p>
+      <p>{{ message.key | translate: message.params }}</p>
 
     }
   </div>
@@ -123,6 +129,19 @@
 
   }
 
+  <!-- the book that was accepted is waited for: for whom it is set aside, until the next search -->
+  @if (hold(); as held) {
+
+    <article class="record__panel return__hold">
+      <p class="return__hold-label">{{ 'PAGES.RETURN.HOLD.LABEL' | translate }}</p>
+      <h2 class="return__hold-name">{{ held.name }}</h2>
+      <p class="return__number">{{ held.ticket }}</p>
+      <p class="return__hold-until">{{ 'PAGES.RETURN.HOLD.UNTIL' | translate: {date: held.date} }}</p>
+      <p>{{ held.title }} · <span class="return__number">{{ held.number }}</span></p>
+    </article>
+
+  }
+
   <div class="return__refusal return__outcome" role="alert">
     @if (failure(); as key) {
 
@@ -136,7 +155,7 @@
     <section class="record__panel return__accepted" aria-labelledby="return-accepted">
       <h2 id="return-accepted">{{ 'PAGES.RETURN.ACCEPTED' | translate }}</h2>
       <ul class="return__list">
-        @for (book of accepted(); track book.id) {
+        @for (book of acceptedRows(); track book.id) {
 
           <li class="return__item">
             {{ book.title }} · <span class="return__number">{{ book.number }}</span> · {{ book.name }} ·
@@ -152,6 +171,14 @@
 
               }
             </span>
+
+            @if (book.setAside; as held) {
+
+              <span class="return__hold-item">
+                {{ 'PAGES.RETURN.HOLD.ITEM' | translate: {name: held.reader.name, date: book.holdDate} }}
+              </span>
+
+            }
           </li>
 
         }

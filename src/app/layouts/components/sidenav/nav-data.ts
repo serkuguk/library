@@ -66,6 +66,11 @@ export const navabarData: INavbarData[] = [
     label: 'RETURN'
   },
   {
+    routerLink: '/reservations',
+    icon: 'pi pi-bookmark',
+    label: 'RESERVATIONS'
+  },
+  {
     routerLink: '/fines',
     icon: 'pi pi-dollar',
     label: 'FINES'

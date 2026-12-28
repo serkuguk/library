@@ -1,0 +1,178 @@
+<app-dialog [visible]="visible()"
+            (visibleChange)="$event || close()"
+            [header]="'PAGES.RESERVATIONS.RESERVE.TITLE' | translate"
+            [closeAriaLabel]="'BUTTON.CLOSE' | translate"
+            [closable]="!sending()"
+            [closeOnEscape]="!sending()">
+
+  <div class="write-dialog reserve">
+    @if (target(); as fixed) {
+
+      @if (fixed.book; as book) {
+
+        <p class="write-dialog__book">{{ book.title }}</p>
+
+      } @else if (fixed.reader; as who) {
+
+        <p>{{ 'PAGES.RESERVATIONS.RESERVE.FOR' | translate }} <b>{{ who.name }}</b></p>
+
+      }
+
+    }
+
+    @if (chosen(); as both) {
+
+      <div class="reserve__picked">
+        @if (picked(); as line) {
+
+          <p>
+            {{ line.name }}
+
+            @if (line.ticket) {
+
+              · <span class="reserve__number">{{ line.ticket }}</span>
+
+            }
+          </p>
+
+        }
+
+        <button type="button"
+                class="reserve__link"
+                data-action="change"
+                [disabled]="sending()"
+                (click)="change()">
+          {{ 'PAGES.RESERVATIONS.RESERVE.CHANGE' | translate }}
+        </button>
+      </div>
+
+      @if (hint(); as key) {
+
+        <p class="write-dialog__hint reserve__hint">{{ key | translate }}</p>
+
+      }
+
+    } @else {
+
+      <app-basic-input
+          data-field="search"
+          type="search"
+          autocomplete="off"
+          [spellcheck]="false"
+          [floatLabel]="false"
+          [placeholder]="(searchingReaders() ? 'PAGES.READERS.SEARCH' : 'PAGES.CATALOG.SEARCH') | translate"
+          [ariaLabel]="(searchingReaders() ? 'PAGES.READERS.SEARCH' : 'PAGES.CATALOG.SEARCH') | translate"
+          [value]="typed()"
+          (changed)="type($event)"
+          (keydown.enter)="submitSearch($event)"
+      ></app-basic-input>
+
+      <p class="sr-only" role="status">
+        @if (searching()) {
+
+          {{ 'PAGES.RESERVATIONS.RESERVE.SEARCHING' | translate }}
+
+        } @else if (matches(); as found) {
+
+          {{ 'PAGES.RESERVATIONS.RESERVE.FOUND' | translate: {count: found.total} }}
+
+        }
+      </p>
+
+      @if (matches(); as found) {
+
+        @if (!found.rows.length) {
+
+          <p class="reserve__muted">{{ 'PAGES.RESERVATIONS.RESERVE.NO_MATCH' | translate }}</p>
+
+        } @else {
+
+          <ul class="reserve__matches">
+            @for (row of found.rows; track row.id) {
+
+              <li>
+                <button type="button" class="reserve__match" (click)="pick(row)">
+                  {{ row.name }}
+
+                  @if (row.ticket) {
+
+                    · <span class="reserve__number">{{ row.ticket }}</span>
+
+                  }
+
+                  @if (row.author) {
+
+                    · {{ row.author }}
+
+                  }
+
+                  @if (row.copies; as copies) {
+
+                    <span class="reserve__copies">
+                      {{ 'PAGES.RESERVATIONS.RESERVE.COPIES' | translate: copies }}
+                    </span>
+
+                  }
+                </button>
+              </li>
+
+            }
+          </ul>
+
+          @if (found.total > found.rows.length) {
+
+            <p class="reserve__muted">
+              {{ 'PAGES.RESERVATIONS.RESERVE.MORE' | translate: {shown: found.rows.length, total: found.total} }}
+            </p>
+
+          }
+
+        }
+
+      } @else if (searching()) {
+
+        <div class="reserve__bars" aria-hidden="true">
+          @for (bar of bars; track bar) {
+
+            <span class="reserve__bar"></span>
+
+          }
+        </div>
+
+      } @else if (searchFailed()) {
+
+        <div class="reserve__failure" role="alert">
+          <p>{{ 'PAGES.RESERVATIONS.RESERVE.SEARCH_ERROR' | translate }}</p>
+          <app-button data-action="retry" [label]="'BUTTON.RETRY' | translate" (click)="retry()"></app-button>
+        </div>
+
+      }
+
+    }
+
+    <!-- the region stays and interrupts, so that a refusal is announced as soon as it comes -->
+    <div class="write-dialog__message" role="alert">
+      @if (message(); as key) {
+        <p>{{ key | translate }}</p>
+      }
+    </div>
+  </div>
+
+  <div class="write-dialog__actions" dialogActions>
+    <app-button class="button-touch"
+                data-action="cancel"
+                styleClass="p-button-outlined"
+                [label]="(refused() ? 'BUTTON.CLOSE' : 'BUTTON.CANCEL') | translate"
+                [disabled]="sending()"
+                (click)="close()"></app-button>
+
+    @if (chosen() && !refused()) {
+
+      <app-button data-action="save"
+                  [label]="'PAGES.RESERVATIONS.RESERVE.ACTION' | translate"
+                  [loading]="sending()"
+                  (click)="save()"></app-button>
+
+    }
+  </div>
+</app-dialog>

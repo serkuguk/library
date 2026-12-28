@@ -18,8 +18,9 @@ import {BasicInputComponent, ButtonComponent} from 'springest';
 
 import {writeFailureKey} from '@shared/api/write';
 import {unbroken} from '@shared/ui/write-dialog';
-import {dayFormat} from '@shared/utils';
-import {readerToast} from '../../readers/reader-toast';
+import {dayFormat, wholeDay} from '@shared/utils';
+import {readerToast} from '@shared/ui/reader-toast';
+import {SetAside} from '../../reservations/reservations.api';
 import {lateFocus} from '../late-focus';
 import {copyResource, inventoryNumberOf, loanWrites} from '../loans.api';
 
@@ -33,6 +34,14 @@ interface Accepted {
     number: string;
     name: string;
     overdueDays: number;
+    /** Whom the book goes to next: the copy is not put back on the shelf. */
+    setAside?: SetAside;
+}
+
+/** The words under the number: a key and what goes into it. */
+interface Message {
+    key: string;
+    params?: Record<string, string>;
 }
 
 /**
@@ -80,19 +89,30 @@ export class ReturnComponent implements OnInit {
     /** No copy has this number. */
     private readonly unknownNumber = computed(() =>
         this.found.statusCode() === 400 || this.found.statusCode() === 404);
-    /** The words under the number. */
-    protected readonly numberMessage = computed(() => {
+    /** The words under the number. A copy that is not lent may be waiting for a reader: then they say for whom. */
+    protected readonly numberMessage = computed<Message | null>(() => {
         if (this.blank()) {
-            return 'ERRORS.FIELD_REQUIRED';
+            return {key: 'ERRORS.FIELD_REQUIRED'};
         }
 
         if (this.unknownNumber()) {
-            return 'PAGES.RETURN.NOT_FOUND';
+            return {key: 'PAGES.RETURN.NOT_FOUND'};
         }
 
         const copy = this.lookup();
 
-        return copy && !copy.loan ? 'PAGES.RETURN.NOT_LENT' : null;
+        if (!copy || copy.loan) {
+            return null;
+        }
+
+        const held = copy.status === 'RESERVED' ? copy.setAside : undefined;
+
+        return held
+            ? {
+                key: 'PAGES.RETURN.HELD',
+                params: {name: held.reader.name, ticket: held.reader.ticket, date: wholeDay(this.day()(held.readyUntil))},
+            }
+            : {key: 'PAGES.RETURN.NOT_LENT'};
     });
     protected readonly searchFailed = computed(() => !!this.found.error() && !this.unknownNumber());
 
@@ -101,6 +121,18 @@ export class ReturnComponent implements OnInit {
 
         return loan ? {issued: this.day()(loan.issuedAt), due: this.day()(loan.dueDate)} : null;
     });
+
+    /** For whom the book that has just been accepted is to be set aside: the most important thing on the screen. */
+    protected readonly hold = computed(() => {
+        const done = this.done();
+
+        return done?.setAside && {...done, name: done.setAside.reader.name, ticket: done.setAside.reader.ticket,
+            date: wholeDay(this.day()(done.setAside.readyUntil))};
+    });
+    protected readonly acceptedRows = computed(() => this.accepted().map((book) => ({
+        ...book,
+        holdDate: book.setAside && wholeDay(this.day()(book.setAside.readyUntil)),
+    })));
 
     /** Grey bars that stand for what is loading. */
     protected readonly bars = [1, 2, 3];
@@ -192,12 +224,16 @@ export class ReturnComponent implements OnInit {
                     number: returned.inventoryNumber,
                     name: returned.reader.name,
                     overdueDays: returned.overdueDays,
+                    setAside: returned.setAside,
                 };
 
-                // the page is gone, the message of the app says it
+                // the page is gone, the message of the app says it, also for whom the book is to be set aside
                 if (this.destroyed) {
-                    this.toast(this.translate.instant('PAGES.RETURN.DONE',
-                        {...done, number: unbroken(done.number)}));
+                    const held = returned.setAside && `${this.translate.instant('PAGES.RETURN.HOLD.ITEM',
+                        {name: returned.setAside.reader.name, date: wholeDay(this.day()(returned.setAside.readyUntil))})}.`;
+
+                    this.toast([this.translate.instant('PAGES.RETURN.DONE',
+                        {...done, number: unbroken(done.number)}), held].filter(Boolean).join(' '));
 
                     return;
                 }

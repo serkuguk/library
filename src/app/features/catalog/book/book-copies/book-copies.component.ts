@@ -8,6 +8,7 @@ import {
     inject,
     input,
     output,
+    signal,
     viewChild,
 } from '@angular/core';
 import {toSignal} from '@angular/core/rxjs-interop';
@@ -16,19 +17,29 @@ import {TranslatePipe} from '@ngx-translate/core';
 import {map} from 'rxjs/operators';
 import {ButtonComponent} from 'springest';
 
-import {dayFormat} from '@shared/utils';
-import {BookCopy, BookDetails, CopyStatus} from '../../catalog.api';
+import {dayFormat, wholeDay} from '@shared/utils';
+import {NumberedTextComponent} from '@shared/ui/numbered-text/numbered-text.component';
+import {Outcome} from '../../../reservations/reservation-outcome';
+import {BookCopy, BookDetails, CopyStatus, WrittenOffCopy} from '../../catalog.api';
 import {AddCopyDialogComponent} from '../add-copy-dialog/add-copy-dialog.component';
+import {addedOutcome, writtenOffOutcome} from '../copy-outcome';
 import {WriteOffDialogComponent} from '../write-off-dialog/write-off-dialog.component';
 
 const PHONE = '(max-width: 768px)';
-/** A copy that is with a reader, or waits for one, cannot leave the library. */
-const CAN_BE_WRITTEN_OFF: CopyStatus[] = ['AVAILABLE', 'REPAIR'];
+/** A copy that is with a reader cannot leave the library; one that waits for a reader can, and the reader is told. */
+const CAN_BE_WRITTEN_OFF: CopyStatus[] = ['AVAILABLE', 'REPAIR', 'RESERVED'];
 
 /** The copies of a book; who keeps the catalogue adds, lends and writes them off here, and sees who holds one. */
 @Component({
     selector: 'app-book-copies',
-    imports: [RouterLink, TranslatePipe, ButtonComponent, AddCopyDialogComponent, WriteOffDialogComponent],
+    imports: [
+        RouterLink,
+        TranslatePipe,
+        ButtonComponent,
+        AddCopyDialogComponent,
+        WriteOffDialogComponent,
+        NumberedTextComponent,
+    ],
     templateUrl: './book-copies.component.html',
     styleUrls: ['../../../../shared/ui/_record.scss', './book-copies.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush
@@ -58,7 +69,14 @@ export class BookCopiesComponent {
         canBeLent: copy.status === 'AVAILABLE',
         // only the staff is shown who holds a copy, whatever the answer carries
         held: this.staff() && copy.loan ? {...copy.loan, dueOn: this.day()(copy.loan.dueDate)} : null,
+        // and for whom one is set aside
+        heldFor: this.staff() && copy.setAside
+            ? {...copy.setAside, until: wholeDay(this.day()(copy.setAside.readyUntil))}
+            : null,
     })));
+
+    /** How the last change of the copies ended, when it moved a reservation; it stays until the next action. */
+    protected readonly outcome = signal<Outcome | null>(null);
 
     constructor() {
         // the button that opened a window may be gone once the card is read again
@@ -81,13 +99,23 @@ export class BookCopiesComponent {
     }
 
     protected addCopy(event: Event): void {
+        this.outcome.set(null);
         this.keepOpener(event);
         this.addDialog()!.open();
     }
 
     protected writeOff(copy: BookCopy, event: Event): void {
+        this.outcome.set(null);
         this.keepOpener(event);
         this.writeOffDialog()!.open(copy);
+    }
+
+    protected added(copy: BookCopy): void {
+        this.outcome.set(addedOutcome(copy, this.day()));
+    }
+
+    protected writtenOff(copy: WrittenOffCopy): void {
+        this.outcome.set(writtenOffOutcome(copy, this.day()));
     }
 
     /** The window gives the focus back to what has it now, and not every browser gives it on a press. */

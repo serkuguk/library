@@ -74,7 +74,121 @@
 
     }
 
-    <app-book-copies [book]="data" [staff]="staff()" (changed)="book.reload()"></app-book-copies>
+    <app-book-copies [book]="data" [staff]="staff()" (changed)="reread()"></app-book-copies>
+
+    @if (staff()) {
+
+      <section class="book__reservations" aria-labelledby="book-reservations">
+        <div class="book__reservations-head">
+          <h2 #reservationsHeading id="book-reservations" tabindex="-1">
+            @if (reservations(); as held) {
+
+              {{ 'PAGES.BOOK.RESERVATIONS.TITLE' | translate: {count: held.length} }}
+
+            } @else {
+
+              {{ 'PAGES.RESERVATIONS.TITLE' | translate }}
+
+            }
+          </h2>
+
+          <app-button data-action="reserve"
+                      icon="pi pi-bookmark"
+                      [label]="'PAGES.RESERVATIONS.RESERVE.ACTION' | translate"
+                      (click)="reserve(data, $event)"></app-button>
+        </div>
+
+        <p class="sr-only" role="status">
+          @if (queue.isLoading()) {
+            {{ 'PAGES.BOOK.RESERVATIONS.LOADING' | translate }}
+          }
+        </p>
+
+        <!-- the region stays and takes the focus, so that how a reservation or a cancel ended is announced -->
+        <div class="book__outcome" role="status" tabindex="-1">
+          @if (outcome(); as done) {
+
+            <p class="record__panel"><app-numbered-text [key]="done.key" [params]="done.params"/></p>
+
+          }
+        </div>
+
+        @if (reservations(); as held) {
+
+          @if (held.length) {
+
+            <ul class="record__panel book__list">
+              @for (reservation of held; track reservation.id) {
+
+                <li class="book__reservation">
+                  <div class="book__reservation-text">
+                    <p>
+                      <a class="book__reader" [routerLink]="['/readers', reservation.reader.id]">{{ reservation.reader.name }}</a>
+                      ·&ngsp;<span class="book__number">{{ reservation.reader.ticket }}</span>
+                    </p>
+                    <p class="book__days">
+                      @if (reservation.status === 'READY') {
+
+                        <span class="record__mark record__mark--held">{{ 'PAGES.RESERVATIONS.HELD' | translate }}</span>
+                        <span class="book__number">{{ reservation.inventoryNumber }}</span>
+                        <span>{{ 'PAGES.RESERVATIONS.ROW.UNTIL' | translate: {date: reservation.until} }}</span>
+
+                      } @else {
+
+                        <span>{{ 'PAGES.RESERVATIONS.ROW.PLACE' | translate: {place: reservation.queuePlace} }}</span>
+                        <span>{{ 'PAGES.RESERVATIONS.ROW.RESERVED_ON' | translate: {date: reservation.reservedDay} }}</span>
+
+                      }
+                    </p>
+                  </div>
+
+                  <button type="button"
+                          class="book__cancel"
+                          data-action="cancel-reservation"
+                          [attr.aria-label]="'PAGES.RESERVATIONS.CANCEL_LABEL' | translate:
+                              {title: data.title, name: reservation.reader.name}"
+                          (click)="askCancel(reservation, $event)">
+                    {{ 'PAGES.RESERVATIONS.CANCEL' | translate }}
+                  </button>
+                </li>
+
+              }
+            </ul>
+
+          } @else {
+
+            <div class="record__panel record__message">
+              <p>{{ 'PAGES.BOOK.RESERVATIONS.EMPTY' | translate }}</p>
+            </div>
+
+          }
+
+        } @else if (queue.error() && !queue.isLoading()) {
+
+          <div class="record__panel record__message" role="alert">
+            <p>{{ 'PAGES.BOOK.RESERVATIONS.ERROR' | translate }}</p>
+            <app-button data-action="retry-reservations"
+                        [label]="'BUTTON.RETRY' | translate"
+                        (click)="retryReservations()"></app-button>
+          </div>
+
+        } @else {
+
+          <div class="record__panel record__skeleton" aria-hidden="true">
+            @for (bar of bars; track bar) {
+
+              <span class="record__bar"></span>
+
+            }
+          </div>
+
+        }
+
+        <app-reserve-dialog (changed)="reread()" (done)="reserved($event)"></app-reserve-dialog>
+        <app-cancel-reservation-dialog (changed)="reread()" (done)="cancelled($event)"></app-cancel-reservation-dialog>
+      </section>
+
+    }
 
   } @else if (book.error() && !book.isLoading()) {
 

@@ -19,6 +19,16 @@
   white-space: nowrap;
 }
 
+// how an addition or a write-off ended, when it moved a reservation
+.book__done {
+  p {
+    margin: 0 0 0.75rem;
+    padding: 1rem;
+    color: var(--color-available);
+    background: var(--color-available-bg);
+  }
+}
+
 .book__condition {
   display: block;
   color: var(--color-text-muted);
@@ -100,6 +110,7 @@
   &--reserved {
     color: var(--color-warning);
     background-color: var(--color-warning-bg);
+    box-shadow: inset 0 0 0 1px var(--color-warning);
   }
 
   &--repair {
@@ -137,12 +148,6 @@
 
     .record__table .record__mark {
       padding-inline: 0.5rem;
-    }
-
-    // one under the other they stay close, each still higher than the 24 px a finger needs
-    .book__issue,
-    .book__write-off {
-      min-height: 2rem;
     }
   }
 }

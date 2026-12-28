@@ -4,6 +4,7 @@ import {
     ChangeDetectionStrategy,
     Component,
     computed,
+    DestroyRef,
     ElementRef,
     inject,
     Injector,
@@ -17,8 +18,11 @@ import {map} from 'rxjs/operators';
 import {BasicSelectComponent, ButtonComponent, DialogComponent, FormFieldComponent} from 'springest';
 import {ToastService} from 'springest/toast';
 
-import {BookDetails, catalogWrites, COPY_CONDITIONS, CopyCondition} from '../../catalog.api';
 import {unbroken, writeDialog} from '@shared/ui/write-dialog';
+import {dayFormat} from '@shared/utils';
+import {readerToast} from '@shared/ui/reader-toast';
+import {BookCopy, BookDetails, catalogWrites, COPY_CONDITIONS, CopyCondition} from '../../catalog.api';
+import {addedOutcome} from '../copy-outcome';
 
 const CONDITION_KEYS = COPY_CONDITIONS.map((id) => `PAGES.BOOK.CONDITION.${id}`);
 
@@ -40,6 +44,10 @@ const CONDITION_KEYS = COPY_CONDITIONS.map((id) => `PAGES.BOOK.CONDITION.${id}`)
 export class AddCopyDialogComponent {
     private readonly translate = inject(TranslateService);
     private readonly toast = inject(ToastService);
+    /** The messages that name a person: they do not come after the end of the session. */
+    private readonly personToast = readerToast();
+    private readonly day = dayFormat();
+    private destroyed = false;
     private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
     private readonly injector = inject(Injector);
     private readonly writes = catalogWrites();
@@ -47,6 +55,8 @@ export class AddCopyDialogComponent {
     readonly book = input.required<BookDetails>();
     /** The card no longer shows what the catalogue holds. */
     readonly changed = output<void>();
+    /** The copy is added; the page says for whom it was set aside, if it was. */
+    readonly done = output<BookCopy>();
 
     private readonly dialog = writeDialog(() => this.changed.emit());
     readonly visible = this.dialog.visible;
@@ -63,6 +73,10 @@ export class AddCopyDialogComponent {
     );
     protected readonly conditionOptions = computed(() =>
         COPY_CONDITIONS.map((id) => ({id, label: this.labels()[`PAGES.BOOK.CONDITION.${id}`]})));
+
+    constructor() {
+        inject(DestroyRef).onDestroy(() => this.destroyed = true);
+    }
 
     open(): void {
         this.form.reset();
@@ -82,8 +96,7 @@ export class AddCopyDialogComponent {
 
         this.dialog.send(
             this.writes.addCopy(id, this.form.controls.condition.value),
-            ({inventoryNumber}) => this.toast.mostrarToast(
-                this.translate.instant('PAGES.BOOK.ADD_COPY.DONE', {number: unbroken(inventoryNumber)})),
+            (copy) => this.added(copy),
             (error) => {
                 // the pressed button was off while it waited, the focus must not be lost with it
                 this.focusAction();
@@ -93,6 +106,21 @@ export class AddCopyDialogComponent {
             (reason, error) => this.toast.mostrarToast(
                 this.translate.instant(this.refusal(error) ?? reason), title, 'error'),
         );
+    }
+
+    /** A plain copy says so in a message; one that was set aside at once says for whom, in the page. */
+    private added(copy: BookCopy): void {
+        const outcome = addedOutcome(copy, this.day());
+
+        if (!outcome) {
+            this.toast.mostrarToast(
+                this.translate.instant('PAGES.BOOK.ADD_COPY.DONE', {number: unbroken(copy.inventoryNumber)}));
+        } else if (this.destroyed) {
+            // the page is gone, the message of the app says it, while the one who is there is
+            this.personToast(this.translate.instant(outcome.key, outcome.params));
+        } else {
+            this.done.emit(copy);
+        }
     }
 
     private refusal(error: unknown): string | null {

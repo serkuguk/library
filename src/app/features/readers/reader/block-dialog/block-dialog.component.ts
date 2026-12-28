@@ -13,7 +13,7 @@ import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {ButtonComponent, DialogComponent} from 'springest';
 
 import {writeDialog} from '@shared/ui/write-dialog';
-import {readerToast} from '../../reader-toast';
+import {readerToast} from '@shared/ui/reader-toast';
 import {ReaderDetails, readerWrites} from '../../readers.api';
 
 /** The window that asks before a reader is blocked. */

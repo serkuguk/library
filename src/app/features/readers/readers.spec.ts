@@ -19,9 +19,12 @@ import {ENV} from '@core/tokens/environment.token';
 import {environment} from '../../../environments/environment';
 import en from '../../../assets/i18n/en.json';
 import sp from '../../../assets/i18n/sp.json';
+import {book, bookPage} from '../../testing/books';
 import {loan, readerLoans} from '../../testing/loans';
 import {reader, readerDetails, readerPage} from '../../testing/readers';
+import {heldBy, reservation, setAside, waiting} from '../../testing/reservations';
 import {LIBRARIAN} from '../../testing/users';
+import type {Loan, ReaderRefusal, RenewRefusal} from './readers.api';
 import {ReaderFormComponent} from './reader-form/reader-form.component';
 import {ReaderComponent} from './reader/reader.component';
 import {ReadersComponent} from './readers.component';
@@ -94,8 +97,13 @@ describe('Readers', () => {
         request.request.params.keys().map((key) => [key, request.request.params.get(key)]));
 
     const loansAsked = (id = 7): TestRequest => http.expectOne(`${API}/${id}/loans`);
-    /** A card that is opened asks for the books of its reader too. */
-    const noBooks = (id = 7): Promise<void> => reply(loansAsked(id), readerLoans());
+    const reservationsAsked = (id = 7): TestRequest => http.expectOne(`${API}/${id}/reservations`);
+    const noReservations = (id = 7): Promise<void> => reply(reservationsAsked(id), heldBy(0));
+    /** A card that is opened asks for the books of its reader and for its reservations too. */
+    const noBooks = async (id = 7): Promise<void> => {
+        await reply(loansAsked(id), readerLoans());
+        await noReservations(id);
+    };
 
     async function openCard(data = KEPT): Promise<void> {
         await go('/readers/7');
@@ -316,6 +324,7 @@ describe('Readers', () => {
 
             if (status) {
                 await refuse(loansAsked(), status);
+                await refuse(reservationsAsked(), status);
                 await refuse(http.expectOne(`${API}/7`), status);
             }
 
@@ -337,6 +346,7 @@ describe('Readers', () => {
         it('QA-040 lists the books at home with their days and delays', async () => {
             await go('/readers/7');
             await reply(http.expectOne(`${API}/7`), KEPT);
+            await noReservations();
             const request = loansAsked();
             expect(request.request.method).toBe('GET');
             expect(text('h2')).toBe(card.LOANS);
@@ -385,6 +395,7 @@ describe('Readers', () => {
 
             await press(block());
             await reply(http.expectOne(`${API}/7/unblock`), KEPT);
+            await noBooks();
 
             expect(lend()!.textContent!.trim()).toBe(card.ISSUE);
             expect(lend()!.getAttribute('href')).toBe('/issue?reader=7');
@@ -393,6 +404,7 @@ describe('Readers', () => {
         it('QA-040 keeps the card when the books cannot be read, and reads them again', async () => {
             await go('/readers/7');
             await reply(http.expectOne(`${API}/7`), KEPT);
+            await noReservations();
             await refuse(loansAsked(), 500);
 
             expect(text('h1')).toBe('Lector 7');
@@ -403,7 +415,7 @@ describe('Readers', () => {
             await reply(loansAsked(), readerLoans(1));
 
             expect(text('h2')).toBe('En préstamo: 1 de 5');
-            expect(page().querySelector('.reader__loans [role="alert"]')).toBeNull();
+            expect(page().querySelector('.reader__loans [role="alert"] p')).toBeNull();
         });
 
         it('blocks only after a confirmation and keeps the button', async () => {
@@ -420,6 +432,7 @@ describe('Readers', () => {
             expect(request.request.method).toBe('POST');
             await reply(request, readerDetails(7, {blocked: true}));
             await reply(http.expectOne(`${API}/7`), readerDetails(7, {blocked: true}));
+            await noBooks();
 
             expect(toast.mock.calls).toEqual([[card.BLOCK.DONE]]);
             expect(text('.record__mark')).toBe(card.BLOCKED);
@@ -453,6 +466,7 @@ describe('Readers', () => {
             expect(block().disabled).toBe(true);
             block().blur();
             await reply(request, KEPT);
+            await noBooks();
 
             expect(dialog()).toBeNull();
             expect(toast.mock.calls).toEqual([[card.UNBLOCK.DONE]]);
@@ -468,7 +482,62 @@ describe('Readers', () => {
 
             expect(text('.reader__message')).toBe(sp.ERRORS.SAVE_NO_ANSWER);
             await reply(http.expectOne(`${API}/7`), KEPT);
+            await noBooks();
             expect(text('.record__mark')).toBe(card.ACTIVE);
+        });
+
+        /** A card of a reader whom the library will not lend to or reserve for, as long as the block stands. */
+        async function openBlocked(): Promise<void> {
+            await go('/readers/7');
+            await reply(http.expectOne(`${API}/7`), readerDetails(7, {blocked: true}));
+            await reply(loansAsked(), readerLoans(0, {refusal: 'reader-blocked'}));
+            await reply(reservationsAsked(), heldBy(0, {refusal: 'reader-blocked'}));
+        }
+
+        const reserveButton = (): HTMLElement | null => page().querySelector('[data-action="reserve"] button');
+
+        it('reads the books and the reservations again after an unblock, so that "Reservar" comes back', async () => {
+            await openBlocked();
+            expect(reserveButton()).toBeNull();
+            expect(text('.reader__why')).toContain(card.WHY.READER_BLOCKED);
+
+            await press(block());
+            await reply(http.expectOne(`${API}/7/unblock`), KEPT);
+            await reply(loansAsked(), readerLoans());
+            await reply(reservationsAsked(), heldBy(0));
+
+            expect(text('.record__mark')).toBe(card.ACTIVE);
+            expect(reserveButton()).not.toBeNull();
+            expect(page().querySelector('.reader__why')).toBeNull();
+        });
+
+        it('reads the books and the reservations again after a block, so that the actions are no longer offered',
+            async () => {
+                await openCard();
+                expect(reserveButton()).not.toBeNull();
+
+                await press(block());
+                await press(confirm());
+                await reply(http.expectOne(`${API}/7/block`), readerDetails(7, {blocked: true}));
+                await reply(http.expectOne(`${API}/7`), readerDetails(7, {blocked: true}));
+                await reply(loansAsked(), readerLoans(0, {refusal: 'reader-blocked'}));
+                await reply(reservationsAsked(), heldBy(0, {refusal: 'reader-blocked'}));
+
+                expect(reserveButton()).toBeNull();
+                expect(text('.reader__why')).toContain(card.WHY.READER_BLOCKED);
+            });
+
+        it('reads the books and the reservations again when an unblock was refused', async () => {
+            await openBlocked();
+            await press(block());
+
+            await refuse(http.expectOne(`${API}/7/unblock`), 0);
+            await reply(http.expectOne(`${API}/7`), KEPT);
+            await reply(loansAsked(), readerLoans());
+            await reply(reservationsAsked(), heldBy(0));
+
+            expect(text('.reader__message')).toBe(sp.ERRORS.SAVE_NO_ANSWER);
+            expect(reserveButton()).not.toBeNull();
         });
 
         it('tells of a failure also a user who has left', async () => {
@@ -494,6 +563,727 @@ describe('Readers', () => {
             await refuse(request, 500);
 
             expect(toast).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('the renewal of the books at home', () => {
+        const LOANS = `${environment.server_url}/loans`;
+        const problem = (name: string): string => `urn:library:problem:${name}`;
+        /** The words as they read: no word joiner, one space for any run of spaces. */
+        const words = (value: string): string => value.replace(/⁠/g, '').replace(/\s+/g, ' ').trim();
+        const plain = (element: Element | null): string => words(element?.textContent ?? '');
+        const renewable = (id: number, data: Partial<Loan> = {}): Loan => loan(id, {
+            book: {id: 10 + id, title: `Libro ${id}`, author: 'Autora'},
+            dueDate: '2026-12-29',
+            renewal: {used: 0, remaining: 2, newDueDate: '2027-01-12', refusal: null},
+            ...data,
+        });
+        const refused = (id: number, refusal: Exclude<RenewRefusal, 'loan-changed'>, data: Partial<Loan> = {}): Loan =>
+            renewable(id, {renewal: {used: refusal === 'renewals-exhausted' ? 2 : 0, remaining: 0, refusal}, ...data});
+        const once = (id: number, due: string): Loan => renewable(id, {
+            dueDate: due,
+            renewal: {used: 1, remaining: 1, newDueDate: '2027-01-26', refusal: null},
+        });
+        const rowOf = (id: number): HTMLElement => one(`[data-loan="${id}"]`);
+        const renewButton = (id: number): HTMLButtonElement | null =>
+            page().querySelector<HTMLButtonElement>(`[data-loan="${id}"] [data-action="renew"] button`);
+        const notes = (): string[] => all('.reader__loan .reader__note').map(plain);
+        const strip = (): string => plain(page().querySelector('.reader__loans .reader__outcome'));
+        const refusal = (): string => plain(page().querySelector('.reader__loans .reader__refusal'));
+        const renewAsked = (id: number): TestRequest => http.expectOne(`${LOANS}/${id}/renew`);
+
+        async function openBooks(loans: Loan[]): Promise<void> {
+            await go('/readers/7');
+            await reply(http.expectOne(`${API}/7`), KEPT);
+            await reply(loansAsked(), readerLoans(0, {loans}));
+            await noReservations();
+        }
+
+        /** The books are read again, and the reservations with them: both say what stops a loan or a reservation. */
+        async function reread(loans: Loan[]): Promise<void> {
+            await reply(loansAsked(), readerLoans(0, {loans}));
+            await noReservations();
+        }
+
+        // QA-049 / UI-2
+        it('QA-049 offers each book either its renewal with what is left and the new day, or the reason', async () => {
+            await openBooks([
+                renewable(1),
+                refused(2, 'book-awaited'),
+                refused(3, 'renewals-exhausted'),
+                refused(4, 'renewals-off'),
+                refused(5, 'reader-blocked'),
+                refused(6, 'reader-inactive'),
+            ]);
+
+            expect(notes()).toEqual([
+                'Renovaciones que quedan: 2. Nuevo plazo: 12 ene 2027',
+                'No se puede renovar: otro lector espera este libro',
+                'No se puede renovar: no quedan renovaciones',
+                'No se puede renovar: las renovaciones están desactivadas',
+                'No se puede renovar: el lector está bloqueado',
+                'No se puede renovar: el lector no está activo',
+            ]);
+            expect(all('[data-action="renew"]').map((button) => button.closest('[data-loan]')!.getAttribute('data-loan')))
+                .toEqual(['1']);
+            expect(plain(renewButton(1))).toBe(card.RENEWAL.ACTION);
+            expect(renewButton(1)!.getAttribute('aria-label')).toBe('Renovar «Libro 1»');
+            // no code of the server reaches the screen
+            expect(page().textContent).not.toMatch(/book-awaited|renewals-|PAGES\./);
+
+            TestBed.inject(TranslateService).use('en');
+            await settle();
+
+            expect(notes()[0]).toBe('Renewals left: 2. New due date: 12 Jan 2027');
+            expect(notes()[1]).toBe('Cannot be renewed: another reader is waiting for this book');
+            expect(plain(renewButton(1))).toBe('Renew');
+        });
+
+        // QA-052 / UI-5
+        it('QA-052 gives the button of a renewal the height of a finger on a phone', async () => {
+            await openBooks([renewable(1)]);
+
+            expect(one('[data-action="renew"]').classList).toContain('button-touch');
+            expect(one('[data-action="renew"] button').classList).toContain('p-button-outlined');
+        });
+
+        // QA-038
+        it('QA-038 renews at once with the number on the screen, keeps the button busy and sends once', async () => {
+            await openBooks([renewable(1), renewable(2)]);
+            renewButton(1)!.focus();
+
+            await press(renewButton(1)!);
+            await press(renewButton(1)!);
+
+            const request = renewAsked(1);
+            expect(request.request.method).toBe('POST');
+            expect(request.request.body).toEqual({renewalsUsed: 0});
+            // the pressed button is not turned off, that would take the focus from it; it is busy and does nothing
+            expect(renewButton(1)!.disabled).toBe(false);
+            expect(renewButton(1)!.getAttribute('aria-busy')).toBe('true');
+            expect(renewButton(1)!.getAttribute('aria-disabled')).toBe('true');
+            expect(document.activeElement).toBe(renewButton(1));
+            // the other book waits for this one: the line above the books has room for one answer
+            expect(renewButton(2)!.disabled).toBe(true);
+            expect(strip()).toBe('');
+        });
+
+        // QA-038 / QA-049
+        it('QA-038 shows the new day and what is left without a reload, and the focus stays on the same book', async () => {
+            await openBooks([renewable(1), renewable(2, {dueDate: '2027-01-02'})]);
+            renewButton(1)!.focus();
+
+            await press(renewButton(1)!);
+            await reply(renewAsked(1), once(1, '2027-01-12'));
+            // the books are read again: the renewed one goes to its place by its new day
+            await reread([renewable(2, {dueDate: '2027-01-02'}), once(1, '2027-01-12')]);
+
+            expect(strip()).toBe('«Libro 1» renovado hasta el 12 ene 2027. Renovaciones que quedan: 1.');
+            expect(page().querySelector('.reader__outcome')!.getAttribute('role')).toBe('status');
+            expect(all('.reader__loan .reader__book').map(plain)).toEqual(['Libro 2', 'Libro 1']);
+            expect(Array.from(rowOf(1).querySelectorAll('.reader__days > *'), plain))
+                .toEqual(['Prestado el 26 dic 2026', 'Vence el 12 ene 2027']);
+            expect(notes()[1]).toBe('Renovaciones que quedan: 1. Nuevo plazo: 26 ene 2027');
+            expect(renewButton(1)!.disabled).toBe(false);
+            expect(renewButton(2)!.disabled).toBe(false);
+            expect(document.activeElement).toBe(renewButton(1));
+        });
+
+        // QA-038
+        it('QA-038 reads the reservations again after a renewal: the last overdue book no longer stops a reservation',
+            async () => {
+                await go('/readers/7');
+                await reply(http.expectOne(`${API}/7`), KEPT);
+                await reply(loansAsked(), readerLoans(0, {loans: [renewable(1, {overdueDays: 3})], refusal: 'reader-overdue'}));
+                await reply(reservationsAsked(), heldBy(0, {refusal: 'reader-overdue'}));
+                expect(text('.reader__why')).toContain(card.WHY.READER_OVERDUE);
+                expect(page().querySelector('[data-action="reserve"] button')).toBeNull();
+
+                await press(renewButton(1)!);
+                await reply(renewAsked(1), once(1, '2027-01-12'));
+                await reply(loansAsked(), readerLoans(0, {loans: [once(1, '2027-01-12')]}));
+                await reply(reservationsAsked(), heldBy(0));
+
+                expect(page().querySelector('.reader__why')).toBeNull();
+                expect(page().querySelector('[data-action="reserve"] button')).not.toBeNull();
+            });
+
+        // QA-038
+        it('QA-038 takes the focus to the heading of the books when the book cannot be renewed any more', async () => {
+            const last = refused(1, 'renewals-exhausted', {dueDate: '2027-01-12'});
+            await openBooks([renewable(1)]);
+            renewButton(1)!.focus();
+
+            await press(renewButton(1)!);
+            await reply(renewAsked(1), {...last, renewal: {used: 2, remaining: 0, refusal: null}});
+            await reread([last]);
+
+            expect(renewButton(1)).toBeNull();
+            expect(notes()).toEqual(['No se puede renovar: no quedan renovaciones']);
+            expect(strip()).toBe('«Libro 1» renovado hasta el 12 ene 2027. Renovaciones que quedan: 0.');
+            expect(document.activeElement).toBe(one('#reader-loans'));
+        });
+
+        // QA-038
+        it('QA-038 forgets how the last renewal ended as soon as the next begins', async () => {
+            await openBooks([renewable(1), renewable(2)]);
+            await press(renewButton(1)!);
+            await reply(renewAsked(1), once(1, '2027-01-12'));
+            await reread([renewable(2), once(1, '2027-01-12')]);
+            expect(strip()).not.toBe('');
+
+            await press(renewButton(2)!);
+
+            expect(strip()).toBe('');
+            renewAsked(2);
+        });
+
+        // QA-042
+        it('QA-042 says why a book that another reader waits for is not renewed, and reads the books again', async () => {
+            await openBooks([renewable(1)]);
+            renewButton(1)!.focus();
+
+            await press(renewButton(1)!);
+            await refuse(renewAsked(1), 409, problem('book-awaited'));
+            await reread([refused(1, 'book-awaited')]);
+
+            expect(refusal()).toBe('No se ha renovado: otro lector espera este libro');
+            expect(page().querySelector('.reader__loans .reader__refusal')!.getAttribute('role')).toBe('alert');
+            expect(strip()).toBe('');
+            expect(notes()).toEqual(['No se puede renovar: otro lector espera este libro']);
+            expect(renewButton(1)).toBeNull();
+            expect(document.activeElement).toBe(one('#reader-loans'));
+            expect(toast).not.toHaveBeenCalled();
+        });
+
+        // QA-058
+        it.each([
+            ['loan-closed', 'el libro ya se ha devuelto'],
+            ['loan-changed', 'el préstamo ha cambiado: revísalo e inténtalo de nuevo'],
+            ['renewals-off', 'las renovaciones están desactivadas'],
+            ['reader-blocked', 'el lector está bloqueado'],
+            ['reader-inactive', 'el lector no está activo'],
+            ['renewals-exhausted', 'no quedan renovaciones'],
+        ])('QA-058 explains the refusal %s in words and reads the books again', async (code, reason) => {
+            await openBooks([renewable(1)]);
+
+            await press(renewButton(1)!);
+            await refuse(renewAsked(1), 409, problem(code));
+            await reread([once(1, '2027-01-12')]);
+
+            expect(refusal()).toBe(`No se ha renovado: ${reason}`);
+            expect(page().textContent).not.toContain(code);
+            expect(renewButton(1)!.disabled).toBe(false);
+            expect(document.activeElement).toBe(renewButton(1));
+        });
+
+        // QA-058
+        it('QA-058 says to press again when no answer came, does not read the books, and the repeat names the same number',
+            async () => {
+                await openBooks([once(1, '2027-01-12')]);
+                renewButton(1)!.focus();
+
+                await press(renewButton(1)!);
+                const first = renewAsked(1);
+                expect(first.request.body).toEqual({renewalsUsed: 1});
+                await refuse(first, 0);
+
+                expect(refusal()).toBe('No hay respuesta. Pulsa otra vez: no se creará un segundo registro.');
+                http.expectNone(`${API}/7/loans`);
+                expect(renewButton(1)!.disabled).toBe(false);
+                expect(document.activeElement).toBe(renewButton(1));
+
+                await press(renewButton(1)!);
+
+                expect(renewAsked(1).request.body).toEqual({renewalsUsed: 1});
+                expect(refusal()).toBe('');
+            });
+
+        // QA-058
+        it('QA-058 takes the "press again" away once another action reads the books again', async () => {
+            await openBooks([once(1, '2027-01-12')]);
+            await press(renewButton(1)!);
+            await refuse(renewAsked(1), 0);
+            expect(refusal()).toBe('No hay respuesta. Pulsa otra vez: no se creará un segundo registro.');
+
+            // the answer was only lost: the renewal was made, and the books that are read now say so
+            await press(one<HTMLButtonElement>('[data-action="block"] button'));
+            await press(document.querySelector<HTMLButtonElement>('[role="dialog"] [data-action="save"] button')!);
+            await reply(http.expectOne(`${API}/7/block`), readerDetails(7, {blocked: true}));
+            await reply(http.expectOne(`${API}/7`), readerDetails(7, {blocked: true}));
+            await reply(loansAsked(), readerLoans(0, {
+                loans: [renewable(1, {dueDate: '2027-01-26', renewal: {used: 2, remaining: 0, refusal: 'reader-blocked'}})],
+                refusal: 'reader-blocked',
+            }));
+            await noReservations();
+
+            expect(refusal()).toBe('');
+            expect(renewButton(1)).toBeNull();
+        });
+
+        // QA-058
+        it('QA-058 makes no promise and reads the books again when they were read while the answer was awaited',
+            async () => {
+                await openBooks([once(1, '2027-01-12')]);
+                await press(renewButton(1)!);
+                const waiting = renewAsked(1);
+
+                // another action reads the books again before the renewal answers
+                await press(one<HTMLButtonElement>('[data-action="block"] button'));
+                await press(document.querySelector<HTMLButtonElement>('[role="dialog"] [data-action="save"] button')!);
+                await reply(http.expectOne(`${API}/7/block`), readerDetails(7, {blocked: true}));
+                await reply(http.expectOne(`${API}/7`), readerDetails(7, {blocked: true}));
+                await reread([once(1, '2027-01-12')]);
+
+                await refuse(waiting, 0);
+
+                expect(refusal()).toBe(sp.ERRORS.SAVE_NO_ANSWER);
+                expect(refusal()).not.toContain('Pulsa otra vez');
+                // the books that the screen shows are read once more: they carry the renewal that was made
+                await reread([renewable(1, {dueDate: '2027-01-26', renewal: {used: 2, remaining: 0, refusal: null}})]);
+                expect(refusal()).toBe(sp.ERRORS.SAVE_NO_ANSWER);
+                expect(renewButton(1)!.disabled).toBe(false);
+            });
+
+        // QA-058
+        it.each([[500, sp.ERRORS.SAVE_FAILED], [403, sp.ERRORS.SAVE_FORBIDDEN]])(
+            'QA-058 says a failure %i in words and leaves the books as they were', async (status, words) => {
+                await openBooks([renewable(1)]);
+
+                await press(renewButton(1)!);
+                await refuse(renewAsked(1), status);
+
+                expect(refusal()).toBe(words);
+                http.expectNone(`${API}/7/loans`);
+                expect(renewButton(1)!.disabled).toBe(false);
+            });
+
+        // QA-058
+        it('QA-058 says that the loan is gone and reads the books again', async () => {
+            await openBooks([renewable(1), renewable(2)]);
+
+            await press(renewButton(1)!);
+            await refuse(renewAsked(1), 404);
+            await reread([renewable(2)]);
+
+            expect(refusal()).toBe(card.RENEWAL.GONE);
+            expect(all('.reader__loan')).toHaveLength(1);
+        });
+
+        // QA-038
+        it('QA-038 tells a user who has left how the renewal ended, in the message of the app', async () => {
+            await openBooks([renewable(1)]);
+            await press(renewButton(1)!);
+            const request = renewAsked(1);
+            await go('/other');
+
+            await reply(request, once(1, '2027-01-12'));
+
+            expect(toast.mock.calls.map(([message]) => words(message)))
+                .toEqual(['«Libro 1» renovado hasta el 12 ene 2027. Renovaciones que quedan: 1.']);
+            http.expectNone(`${API}/7/loans`);
+        });
+    });
+
+    describe('the reservations of the card', () => {
+        const BOOKS = `${environment.server_url}/books`;
+        const RESERVATIONS = `${environment.server_url}/reservations`;
+        const problem = (name: string): string => `urn:library:problem:${name}`;
+        /** The words as they read: no word joiner, one space for any run of spaces. */
+        const words = (value: string): string => value.replace(/⁠/g, '').replace(/\s+/g, ' ').trim();
+        const plain = (element: Element | null): string => words(element?.textContent ?? '');
+        const ofBook = (id: number, title: string) => ({id, title, author: 'Autora'});
+        const READY = reservation(1, {book: ofBook(31, 'El principito'), inventoryNumber: 'INV-2026-0017',
+            readyUntil: '2026-12-29'});
+        const WAITING = waiting(2, {book: ofBook(32, 'Reglas y consejos'), queuePlace: 2, reservedOn: '2026-12-22'});
+
+        const heading = (): string => text('#reader-reservations');
+        const reserveButton = (): HTMLButtonElement | null =>
+            page().querySelector<HTMLButtonElement>('[data-action="reserve"] button');
+        const cancelButtons = (): HTMLButtonElement[] =>
+            all('[data-action="cancel-reservation"]') as HTMLButtonElement[];
+        const lines = (): string[][] => all('.reader__reservation').map((row) => [
+            plain(row.querySelector('.reader__book')),
+            ...Array.from(row.querySelectorAll('.reader__days > *'), plain),
+            ...Array.from(row.querySelectorAll('.reader__note'), plain),
+            ...Array.from(row.querySelectorAll('.reader__actions-row > *'), plain),
+        ]);
+        const strip = (): string => plain(page().querySelector('.reader__reservations .reader__outcome'));
+        const dialog = (): HTMLElement | null => document.querySelector('[role="dialog"]');
+        const action = (name: 'cancel' | 'save' | 'back'): HTMLButtonElement | null =>
+            document.querySelector(`[role="dialog"] [data-action="${name}"] button`);
+        const field = (): HTMLInputElement => document.querySelector<HTMLInputElement>('[data-field="search"] input')!;
+        const message = (): string => plain(document.querySelector('.write-dialog__message'));
+        const posts = (): TestRequest[] => http.match((request) => request.method === 'POST');
+        const sent = (): TestRequest => {
+            const requests = posts();
+            expect(requests).toHaveLength(1);
+
+            return requests[0];
+        };
+        const booksAsked = (): TestRequest => http.expectOne(({url, method}) => url === BOOKS && method === 'GET');
+
+        async function openHeld(
+            open = heldBy([READY, WAITING]),
+            refusalOfLoans: ReaderRefusal | null = null,
+        ): Promise<void> {
+            await go('/readers/7');
+            await reply(http.expectOne(`${API}/7`), KEPT);
+            await reply(loansAsked(), readerLoans(0, {refusal: refusalOfLoans}));
+            await reply(reservationsAsked(), open);
+        }
+
+        /** What the window of a write is answered with: it closes after an animation. */
+        async function dialogReply(request: TestRequest, body: object, status = 200): Promise<void> {
+            request.flush(body, {status, statusText: 'Status'});
+            await settle(500);
+        }
+
+        async function dialogRefuse(request: TestRequest, status: number, type = 'about:blank'): Promise<void> {
+            if (status) {
+                request.flush({type, title: 'x', status, detail: 'server text', instance: '/x'},
+                    {status, statusText: 'Error'});
+            } else {
+                request.error(new ProgressEvent('error'));
+            }
+
+            await settle(500);
+        }
+
+        async function typeIn(value: string): Promise<void> {
+            field().value = value;
+            field().dispatchEvent(new Event('input', {bubbles: true}));
+            field().dispatchEvent(new KeyboardEvent('keyup', {bubbles: true}));
+            await settle();
+        }
+
+        async function enter(): Promise<void> {
+            field().dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}));
+            await settle();
+        }
+
+        /** The book is searched for, found alone and taken with Enter. */
+        async function pickBook(found = book(5, {availableCopies: 0})): Promise<void> {
+            await typeIn('libro');
+            await enter();
+            await reply(booksAsked(), bookPage([found]));
+            await enter();
+        }
+
+        async function pressInWindow(element: HTMLElement): Promise<void> {
+            element.click();
+            await settle(500);
+        }
+
+        /** What a change of the reservations makes the card read again. */
+        async function readAgain(open: ReturnType<typeof heldBy>, refusalOfLoans: ReaderRefusal | null = null): Promise<void> {
+            await reply(reservationsAsked(), open);
+            await reply(loansAsked(), readerLoans(0, {refusal: refusalOfLoans}));
+        }
+
+        // QA-051 / UI-4
+        it('QA-051 lists the copy set aside with its number and last day, and the place of one that waits', async () => {
+            await openHeld();
+
+            expect(heading()).toBe('Reservas: 2 de 5');
+            expect(lines()).toEqual([
+                ['El principito', 'Apartado', 'INV-2026-0017', 'Recoger hasta el 29 dic 2026', 'Prestar', 'Anular'],
+                ['Reglas y consejos', 'Puesto en la cola: 2', 'Reservado el 22 dic 2026', 'Anular'],
+            ]);
+            expect(all('.reader__reservation .reader__book').map((link) => link.getAttribute('href')))
+                .toEqual(['/catalog/31', '/catalog/32']);
+            expect(reserveButton()!.textContent!.trim()).toBe(sp.PAGES.RESERVATIONS.RESERVE.ACTION);
+            expect(page().querySelector('.reader__why')).toBeNull();
+            expect(page().textContent).not.toMatch(/reader-|reservation-limit|PAGES\./);
+
+            TestBed.inject(TranslateService).use('en');
+            await settle();
+
+            expect(heading()).toBe('Reservations: 2 of 5');
+            expect(lines()[0]).toEqual(
+                ['El principito', 'Set aside', 'INV-2026-0017', 'Pick up by 29 Dec 2026', 'Issue', 'Cancel']);
+            expect(lines()[1]).toEqual(['Reglas y consejos', 'Place in the queue: 2', 'Reserved on 22 Dec 2026', 'Cancel']);
+        });
+
+        // QA-051 / UI-4
+        it('QA-051 offers to issue the copy set aside to this reader, with the number and the reader in the address', async () => {
+            await openHeld();
+
+            const link = one<HTMLAnchorElement>('.reader__action[href^="/issue"]');
+            expect(link.getAttribute('href')).toBe('/issue?copy=INV-2026-0017&reader=7');
+            expect(link.getAttribute('aria-label')).toBe('Prestar el ejemplar INV-2026-0017 a Lector 7');
+            expect(all('.reader__action[href^="/issue"]')).toHaveLength(1);
+        });
+
+        // QA-051 / UI-4
+        it.each([
+            ['reader-overdue', 'Ahora no se le puede prestar: tiene un libro fuera de plazo'],
+            ['reader-limit', 'Ahora no se le puede prestar: ya tiene el máximo de libros permitido'],
+            ['reader-blocked', 'Ahora no se le puede prestar: está bloqueado'],
+            ['reader-inactive', 'Ahora no se le puede prestar: no está activo'],
+        ] as const)('QA-051 puts the reason in place of the issue when the loans refuse the reader (%s)', async (code, words) => {
+            await openHeld(heldBy([READY, WAITING]), code);
+
+            expect(lines()[0]).toEqual(
+                ['El principito', 'Apartado', 'INV-2026-0017', 'Recoger hasta el 29 dic 2026', words, 'Anular']);
+            expect(page().querySelector('.reader__action[href^="/issue"]')).toBeNull();
+            // the one that waits has nothing to issue and says nothing of it
+            expect(lines()[1]).toEqual(['Reglas y consejos', 'Puesto en la cola: 2', 'Reservado el 22 dic 2026', 'Anular']);
+        });
+
+        // QA-051
+        it.each([
+            ['reader-overdue', 'tiene un libro fuera de plazo'],
+            ['reservation-limit', 'ya tiene el máximo de reservas permitido'],
+            ['reader-blocked', 'está bloqueado'],
+            ['reader-inactive', 'no está activo'],
+        ] as const)('QA-051 says why no reservation can be made (%s) and offers no button', async (code, reason) => {
+            await openHeld(heldBy([READY, WAITING], {refusal: code}));
+
+            expect(text('.reader__why')).toBe(`No puede hacer otra reserva: ${reason}`);
+            expect(reserveButton()).toBeNull();
+            expect(heading()).toBe('Reservas: 2 de 5');
+            // the reservations that exist can still be cancelled
+            expect(cancelButtons()).toHaveLength(2);
+        });
+
+        // QA-052 / UI-5
+        it('QA-052 gives the button of a reservation the height of a finger on a phone', async () => {
+            await openHeld();
+
+            expect(one('[data-action="reserve"]').classList).toContain('button-touch');
+            expect(cancelButtons().every((button) => button.classList.contains('reader__action'))).toBe(true);
+        });
+
+        it('says that the reader has no reservations', async () => {
+            await openHeld(heldBy(0));
+
+            expect(heading()).toBe('Reservas: 0 de 5');
+            expect(text('.reader__reservations .record__message p')).toBe(card.RESERVATIONS.EMPTY);
+            expect(reserveButton()).not.toBeNull();
+        });
+
+        it('keeps the card when the reservations cannot be read, and reads only them again', async () => {
+            await go('/readers/7');
+            await reply(http.expectOne(`${API}/7`), KEPT);
+            await reply(loansAsked(), readerLoans(1));
+            await refuse(reservationsAsked(), 500);
+
+            expect(text('h1')).toBe('Lector 7');
+            expect(heading()).toBe(sp.PAGES.RESERVATIONS.TITLE);
+            expect(text('.reader__reservations [role="alert"] p')).toBe(card.RESERVATIONS.ERROR);
+            expect(reserveButton()).toBeNull();
+            expect(page().querySelectorAll('.reader__loan')).toHaveLength(1);
+
+            await press(one('[data-action="retry-reservations"] button'));
+            expect(document.activeElement).toBe(one('#reader-reservations'));
+            http.expectNone(`${API}/7/loans`);
+            await reply(reservationsAsked(), heldBy([READY]));
+
+            expect(heading()).toBe('Reservas: 1 de 5');
+            expect(page().querySelector('.reader__reservations .record__message')).toBeNull();
+        });
+
+        // QA-039
+        it('QA-039 opens the window of a reservation for this reader, and tells that a line begins', async () => {
+            await openHeld();
+
+            await pressInWindow(reserveButton()!);
+
+            expect(text('.p-dialog-title')).toBe(sp.PAGES.RESERVATIONS.RESERVE.TITLE);
+            expect(dialog()!.textContent).toContain('Lector 7');
+            expect(document.activeElement).toBe(field());
+            await pickBook();
+            expect(text('.reserve__hint')).toBe(sp.PAGES.RESERVATIONS.RESERVE.HINT_QUEUE);
+        });
+
+        // QA-039
+        it('QA-039 tells that a copy is set aside when the book has a free one', async () => {
+            await openHeld();
+
+            await pressInWindow(reserveButton()!);
+            await pickBook(book(5, {availableCopies: 1}));
+
+            expect(text('.reserve__hint')).toBe(sp.PAGES.RESERVATIONS.RESERVE.HINT_SHELF);
+        });
+
+        // QA-039
+        it('QA-039 reserves, names the book and the place in the line in the block, and keeps the cursor on the button',
+            async () => {
+                const next = waiting(11, {book: ofBook(5, 'Libro 5'), queuePlace: 3});
+                await openHeld();
+                await pressInWindow(reserveButton()!);
+                await pickBook();
+
+                await pressInWindow(action('save')!);
+                const request = sent();
+                expect(request.request.url).toBe(RESERVATIONS);
+                expect(request.request.body).toEqual({bookId: 5, readerId: 7});
+                await dialogReply(request, next, 201);
+                await readAgain(heldBy([READY, WAITING, next]));
+
+                expect(dialog()).toBeNull();
+                expect(strip()).toBe('«Libro 5» reservado. Puesto en la cola: 3.');
+                expect(page().querySelector('.reader__reservations .reader__outcome')!.getAttribute('role')).toBe('status');
+                expect(heading()).toBe('Reservas: 3 de 5');
+                expect(all('.reader__reservation')).toHaveLength(3);
+                expect(document.activeElement).toBe(reserveButton());
+            });
+
+        // QA-039
+        it('QA-039 says which copy is set aside, and until when, when the book had a free one', async () => {
+            await openHeld(heldBy(0));
+            await pressInWindow(reserveButton()!);
+            await pickBook(book(5, {availableCopies: 1}));
+            await pressInWindow(action('save')!);
+
+            await dialogReply(sent(),
+                reservation(11, {book: ofBook(5, 'Libro 5'), inventoryNumber: 'INV-2026-0011'}), 201);
+            await readAgain(heldBy(1));
+
+            expect(strip()).toBe('«Libro 5» reservado. Aparta el ejemplar INV-2026-0011, hasta el 29 dic 2026.');
+        });
+
+        // QA-039
+        it('QA-039 moves the focus to the heading when the last reservation allowed takes the button away', async () => {
+            await openHeld(heldBy([READY]));
+            await pressInWindow(reserveButton()!);
+            await pickBook();
+            await pressInWindow(action('save')!);
+
+            await dialogReply(sent(), waiting(11, {book: ofBook(5, 'Libro 5')}), 201);
+            await readAgain(heldBy([READY, WAITING], {refusal: 'reservation-limit'}));
+
+            expect(reserveButton()).toBeNull();
+            expect(strip()).not.toBe('');
+            expect(document.activeElement).toBe(one('#reader-reservations'));
+        });
+
+        // QA-058
+        it('QA-058 says the refusal in the window, reads the reservations and the books, and leaves the strip as it was',
+            async () => {
+                await openHeld();
+                await pressInWindow(reserveButton()!);
+                await pickBook();
+                await pressInWindow(action('save')!);
+
+                await dialogRefuse(sent(), 409, problem('reader-overdue'));
+                await readAgain(heldBy([READY, WAITING], {refusal: 'reader-overdue'}), 'reader-overdue');
+
+                expect(message()).toBe(sp.PAGES.RESERVATIONS.RESERVE.REFUSAL.READER_OVERDUE);
+                expect(strip()).toBe('');
+                expect(text('.reader__why')).toBe('No puede hacer otra reserva: tiene un libro fuera de plazo');
+                expect(lines()[0]).toContain('Ahora no se le puede prestar: tiene un libro fuera de plazo');
+                await pressInWindow(action('cancel')!);
+                expect(dialog()).toBeNull();
+            });
+
+        // QA-058
+        it('QA-058 says to check before a repeat when no answer came, and reads the reservations when the window closes',
+            async () => {
+                await openHeld();
+                await pressInWindow(reserveButton()!);
+                await pickBook();
+                await pressInWindow(action('save')!);
+
+                await dialogRefuse(sent(), 0);
+
+                expect(message()).toBe(sp.ERRORS.SAVE_NO_ANSWER);
+                http.expectNone(`${API}/7/reservations`);
+                await pressInWindow(action('cancel')!);
+                await readAgain(heldBy([READY, WAITING, waiting(11, {queuePlace: 3})]));
+                expect(all('.reader__reservation')).toHaveLength(3);
+            });
+
+        // QA-046
+        it('QA-046 asks before a reservation is cancelled, names the book, and sends nothing when the window is closed',
+            async () => {
+                await openHeld();
+                cancelButtons()[1].focus();
+
+                await pressInWindow(cancelButtons()[1]);
+
+                expect(text('.p-dialog-title')).toBe(sp.PAGES.RESERVATIONS.CANCEL_DIALOG.TITLE);
+                expect(dialog()!.textContent).toContain('Reglas y consejos');
+                expect(dialog()!.textContent).toContain('El lector pierde su puesto en la cola: 2.');
+                await pressInWindow(action('back')!);
+
+                expect(dialog()).toBeNull();
+                expect(posts()).toEqual([]);
+                expect(document.activeElement).toBe(cancelButtons()[1]);
+            });
+
+        // QA-046
+        it('QA-046 cancels a copy that is set aside, says in the block where the book goes and takes the focus',
+            async () => {
+                await openHeld();
+                await pressInWindow(cancelButtons()[0]);
+
+                await pressInWindow(action('cancel')!);
+                const request = sent();
+                expect(request.request.url).toBe(`${RESERVATIONS}/1/cancel`);
+                await dialogReply(request, {
+                    ...READY, status: 'CANCELLED',
+                    freedCopy: {inventoryNumber: 'INV-2026-0017', status: 'RESERVED', setAside: setAside(8)},
+                });
+                await readAgain(heldBy([WAITING]));
+
+                expect(strip()).toBe('Reserva de «El principito» anulada. Aparta ahora el ejemplar INV-2026-0017 para Lector 8 · RD-00008, hasta el 29 dic 2026.');
+                expect(heading()).toBe('Reservas: 1 de 5');
+                expect(all('.reader__reservation')).toHaveLength(1);
+                expect(document.activeElement).toBe(page().querySelector('.reader__reservations .reader__outcome'));
+            });
+
+        // QA-046
+        it('QA-046 says that the book goes back to the shelf, and cancels one that waits without a word of a copy',
+            async () => {
+                await openHeld();
+                await pressInWindow(cancelButtons()[0]);
+                await pressInWindow(action('cancel')!);
+                await dialogReply(sent(), {...READY, status: 'CANCELLED',
+                    freedCopy: {inventoryNumber: 'INV-2026-0017', status: 'AVAILABLE'}});
+                await readAgain(heldBy([WAITING]));
+
+                expect(strip()).toBe('Reserva de «El principito» anulada. El ejemplar INV-2026-0017 queda disponible: devuélvelo a la estantería.');
+
+                await pressInWindow(cancelButtons()[0]);
+                await pressInWindow(action('cancel')!);
+                await dialogReply(sent(), {...WAITING, status: 'CANCELLED'});
+                await readAgain(heldBy(0));
+
+                expect(strip()).toBe('Reserva de «Reglas y consejos» anulada.');
+                expect(heading()).toBe('Reservas: 0 de 5');
+            });
+
+        // QA-046
+        it('QA-046 forgets the outcome as soon as the next action begins', async () => {
+            await openHeld();
+            await pressInWindow(cancelButtons()[1]);
+            await pressInWindow(action('cancel')!);
+            await dialogReply(sent(), {...WAITING, status: 'CANCELLED'});
+            await readAgain(heldBy([READY]));
+            expect(strip()).not.toBe('');
+
+            await pressInWindow(reserveButton()!);
+
+            expect(strip()).toBe('');
+        });
+
+        // QA-058
+        it('QA-058 explains a reservation that is closed, reads the reservations, and only closes', async () => {
+            await openHeld();
+            await pressInWindow(cancelButtons()[1]);
+            await pressInWindow(action('cancel')!);
+
+            await dialogRefuse(sent(), 409, problem('reservation-closed'));
+            await readAgain(heldBy([READY]));
+
+            expect(message()).toBe(sp.PAGES.RESERVATIONS.CANCEL_DIALOG.CLOSED);
+            expect(all('.reader__reservation')).toHaveLength(1);
+            expect(strip()).toBe('');
+            await pressInWindow(action('back')!);
+            // the button that opened the window is gone: the focus goes to the heading
+            expect(document.activeElement).toBe(one('#reader-reservations'));
         });
     });
 

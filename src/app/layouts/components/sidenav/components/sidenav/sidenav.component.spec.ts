@@ -76,7 +76,7 @@ describe('SidenavComponent', () => {
         await TestBed.configureTestingModule({
             imports: [SidenavComponent],
             providers: [
-                provideRouter(['', 'login', 'dashboard', 'catalog', 'catalog/:id', 'readers']
+                provideRouter(['', 'login', 'dashboard', 'catalog', 'catalog/:id', 'readers', 'reservations']
                     .map((path) => ({path, component: BlankComponent}))),
                 provideTranslateService(),
                 provideMockStore({initialState: {[USERS_FEATURE_KEY]: initialState}}),
@@ -154,7 +154,7 @@ describe('SidenavComponent', () => {
     });
 
     const texts = (keys: string[]): string[] => keys.map((key) => sp.SIDENAV[key as keyof typeof sp.SIDENAV]);
-    const WORK_MENU = ['HOME', 'DASHBOARD', 'CATALOG', 'READERS', 'ISSUE', 'RETURN', 'FINES', 'REPAIRS', 'ORDERS'];
+    const WORK_MENU = ['HOME', 'DASHBOARD', 'CATALOG', 'READERS', 'ISSUE', 'RETURN', 'RESERVATIONS', 'FINES', 'REPAIRS', 'ORDERS'];
     const SHORT_MENU = ['HOME', 'CATALOG'];
 
     it.each([ADMIN, LIBRARIAN])('QA-045 offers $role the dashboard and the work items', async (user) => {
@@ -163,6 +163,18 @@ describe('SidenavComponent', () => {
         expect(names()).toEqual(texts(WORK_MENU));
         expect(element().querySelector('.sidenav-nav-group-header')!.textContent!.trim()).toBe(sp.SIDENAV.WORK);
     });
+
+    it.each([ADMIN, LIBRARIAN])('QA-031 offers $role the reservations after the return, and marks them on their page',
+        async (user) => {
+            await create(1280, true, user);
+
+            const hrefs = links().map((link) => link.getAttribute('href'));
+            expect(hrefs.indexOf('/reservations')).toBe(hrefs.indexOf('/return') + 1);
+            expect(hrefs.indexOf('/reservations')).toBeGreaterThan(-1);
+
+            await go('/reservations?status=waiting');
+            expect(active()).toEqual([sp.SIDENAV.RESERVATIONS]);
+        });
 
     it.each([
         ['a reader', READER],

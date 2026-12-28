@@ -7,6 +7,7 @@ import {ENV} from '@core/tokens/environment.token';
 import {WRITE_TIMEOUT_MS} from '@shared/api/write';
 import type {CopyCondition, CopyStatus} from '../catalog/catalog.api';
 import type {Loan, LoanBook, ReaderRefusal} from '../readers/readers.api';
+import type {FreedCopy, SetAside} from '../reservations/reservations.api';
 
 /** Why a copy cannot be lent, by the state it is in. */
 export const COPY_REFUSALS = {
@@ -42,6 +43,18 @@ export interface CopyLookup {
     book: LoanBook;
     /** Only of a lent copy. */
     loan?: Loan;
+    /** Who a reserved copy waits for and until when. Only of a copy with a reservation, and only the staff is told. */
+    setAside?: SetAside;
+}
+
+/** A loan as the issue answers: with the copy the reader no longer waits for, when they had one set aside. */
+export interface IssuedLoan extends Loan {
+    freedCopy?: FreedCopy;
+}
+
+/** A loan as the return answers: with the reader the copy is set aside for, when the book is waited for. */
+export interface ReturnedLoan extends Loan {
+    setAside?: SetAside;
 }
 
 export interface NewLoan {
@@ -73,9 +86,9 @@ export function loanWrites() {
     const url = `${apiUrl()}/loans`;
 
     return {
-        /** A repeat of a loan that is there answers that loan. */
-        issue: (loan: NewLoan) => http.post<Loan>(url, loan).pipe(timeout(WRITE_TIMEOUT_MS)),
-        /** A repeat answers the closed loan and changes nothing. */
-        return: (id: number) => http.post<Loan>(`${url}/${id}/return`, null).pipe(timeout(WRITE_TIMEOUT_MS)),
+        /** A repeat of a loan that is there answers that loan, without what the first one freed. */
+        issue: (loan: NewLoan) => http.post<IssuedLoan>(url, loan).pipe(timeout(WRITE_TIMEOUT_MS)),
+        /** A repeat answers the closed loan and changes nothing; it says for whom the copy is set aside now. */
+        return: (id: number) => http.post<ReturnedLoan>(`${url}/${id}/return`, null).pipe(timeout(WRITE_TIMEOUT_MS)),
     };
 }

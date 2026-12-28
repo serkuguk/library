@@ -81,6 +81,36 @@
     gap: 0.75rem;
   }
 
+  // set aside for the next reader: more prominent than anything else on the screen
+  &__hold {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    max-width: 40rem;
+    padding: 1.25rem;
+    background-color: var(--color-warning-bg);
+    border-color: var(--color-warning);
+  }
+
+  &__hold-label {
+    color: var(--color-warning);
+    font-weight: 600;
+  }
+
+  &__hold-name {
+    font-size: 1.5rem;
+  }
+
+  &__hold-until {
+    margin-top: 0.5rem;
+    font-weight: 600;
+  }
+
+  &__hold-item {
+    display: block;
+    font-weight: 600;
+  }
+
   &__accepted h2 {
     font-size: 1.25rem;
   }

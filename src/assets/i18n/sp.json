@@ -123,7 +123,8 @@
       "ADD_COPY": {
         "TITLE": "Añadir ejemplar",
         "NUMBER_HINT": "El sistema asigna el número de inventario.",
-        "DONE": "Ejemplar añadido: {{number}}"
+        "DONE": "Ejemplar añadido: {{number}}",
+        "DONE_HELD": "Ejemplar añadido: {{number}}. Apártalo para {{name}} · {{ticket}}, hasta el {{date}}."
       },
       "WRITE_OFF": {
         "ACTION": "Dar de baja",
@@ -138,16 +139,29 @@
           "OBSOLETE": "Edición obsoleta",
           "OTHER": "Otro motivo"
         },
-        "IN_USE": "Está prestado o reservado. Registra antes la devolución o anula la reserva.",
+        "IN_USE": "Está prestado. Registra antes la devolución.",
         "ALREADY": "Este ejemplar ya está dado de baja.",
         "GONE": "Este ejemplar ya no existe",
-        "DONE": "Ejemplar dado de baja: {{number}}"
+        "DONE": "Ejemplar dado de baja: {{number}}",
+        "HELD_FOR": "Está apartado para",
+        "FATE_QUEUE": "Su reserva no se pierde: vuelve a su puesto en la cola.",
+        "FATE_OTHER": "Su reserva no se pierde: se le apartará otro ejemplar disponible.",
+        "DONE_HELD": "Ejemplar dado de baja: {{number}}. Aparta ahora el ejemplar {{other}} para {{name}} · {{ticket}}, hasta el {{date}}.",
+        "DONE_QUEUE": "Ejemplar dado de baja: {{number}}. La reserva de {{name}} · {{ticket}} vuelve a la cola: puesto {{place}}."
       },
       "ISSUE": "Prestar",
       "READER": "Lector",
       "DUE": "Vence el {{date}}",
+      "HELD_FOR": "Apartado para",
+      "PICKUP_BY": "Recoger hasta el {{date}}",
       "OVERDUE_ONE": "Fuera de plazo: 1 día",
-      "OVERDUE_MANY": "Fuera de plazo: {{days}} días"
+      "OVERDUE_MANY": "Fuera de plazo: {{days}} días",
+      "RESERVATIONS": {
+        "TITLE": "Reservas: {{count}}",
+        "LOADING": "Cargando las reservas",
+        "EMPTY": "Nadie espera este libro",
+        "ERROR": "No se pudieron cargar las reservas"
+      }
     },
     "BOOK_FORM": {
       "NEW_TITLE": "Nuevo libro",
@@ -224,7 +238,48 @@
       "ISSUED": "Prestado el {{date}}",
       "DUE": "Vence el {{date}}",
       "OVERDUE_ONE": "Fuera de plazo: 1 día",
-      "OVERDUE_MANY": "Fuera de plazo: {{days}} días"
+      "OVERDUE_MANY": "Fuera de plazo: {{days}} días",
+      "RENEWAL": {
+        "ACTION": "Renovar",
+        "LABEL": "Renovar «{{title}}»",
+        "INFO": "Renovaciones que quedan: {{remaining}}. Nuevo plazo: {{date}}",
+        "REFUSED": "No se puede renovar: {{reason}}",
+        "DONE": "«{{title}}» renovado hasta el {{date}}. Renovaciones que quedan: {{remaining}}.",
+        "NOT_RENEWED": "No se ha renovado: {{reason}}",
+        "NO_ANSWER": "No hay respuesta. Pulsa otra vez: no se creará un segundo registro.",
+        "GONE": "El préstamo ya no existe. La lista se ha actualizado.",
+        "WHY": {
+          "LOAN_CLOSED": "el libro ya se ha devuelto",
+          "LOAN_CHANGED": "el préstamo ha cambiado: revísalo e inténtalo de nuevo",
+          "RENEWALS_OFF": "las renovaciones están desactivadas",
+          "READER_BLOCKED": "el lector está bloqueado",
+          "READER_INACTIVE": "el lector no está activo",
+          "BOOK_AWAITED": "otro lector espera este libro",
+          "RENEWALS_EXHAUSTED": "no quedan renovaciones"
+        }
+      },
+      "RESERVATIONS": {
+        "TITLE": "Reservas: {{count}} de {{max}}",
+        "LOADING": "Cargando las reservas",
+        "EMPTY": "No tiene reservas",
+        "ERROR": "No se pudieron cargar las reservas"
+      },
+      "WHY": {
+        "READER_BLOCKED": "está bloqueado",
+        "READER_INACTIVE": "no está activo",
+        "READER_OVERDUE": "tiene un libro fuera de plazo",
+        "READER_LIMIT": "ya tiene el máximo de libros permitido",
+        "RESERVATION_LIMIT": "ya tiene el máximo de reservas permitido"
+      },
+      "RESERVE_NO": "No puede hacer otra reserva: {{reason}}",
+      "LEND_NO": "Ahora no se le puede prestar: {{reason}}",
+      "OUTCOME": {
+        "RESERVED_READY": "«{{title}}» reservado. Aparta el ejemplar {{number}}, hasta el {{date}}.",
+        "RESERVED_QUEUE": "«{{title}}» reservado. Puesto en la cola: {{place}}.",
+        "CANCELLED": "Reserva de «{{title}}» anulada.",
+        "CANCELLED_SHELF": "Reserva de «{{title}}» anulada. El ejemplar {{number}} queda disponible: devuélvelo a la estantería.",
+        "CANCELLED_NEXT": "Reserva de «{{title}}» anulada. Aparta ahora el ejemplar {{number}} para {{next}} · {{ticket}}, hasta el {{date}}."
+      }
     },
     "READER_FORM": {
       "NEW_TITLE": "Nuevo lector",
@@ -268,9 +323,15 @@
       "DONE": "«{{title}}» ({{number}}) prestado a {{name}}. Devolver hasta el {{date}}.",
       "NO_ANSWER": "No hay respuesta. Pulsa otra vez: no se creará un segundo registro.",
       "GONE": "El ejemplar o el lector ya no existe",
+      "HELD_FOR": "Apartado para",
+      "HELD_UNTIL": "hasta el {{date}}",
+      "TAKE_HELD": "Elegir a este lector",
+      "FREED_SHELF": "Su reserva queda cumplida. El ejemplar que tenía apartado, {{number}}, queda disponible: devuélvelo a la estantería.",
+      "FREED_NEXT": "Su reserva queda cumplida. El ejemplar que tenía apartado, {{number}}, se aparta ahora para {{name}} · {{ticket}}, hasta el {{date}}.",
       "REFUSAL": {
         "COPY_ON_LOAN": "Este ejemplar ya está prestado",
         "COPY_RESERVED": "Este ejemplar está reservado",
+        "COPY_RESERVED_OTHER": "Este ejemplar está reservado para otra persona",
         "COPY_IN_REPAIR": "Este ejemplar está en reparación",
         "COPY_WRITTEN_OFF": "Este ejemplar está dado de baja",
         "COPY_CHANGED": "El ejemplar ha cambiado. Compruébalo y vuelve a prestarlo.",
@@ -299,7 +360,94 @@
       "ACCEPTED": "Recibidos ahora",
       "DONE": "«{{title}}» ({{number}}) devuelto por {{name}}.",
       "NO_ANSWER": "No hay respuesta. Pulsa otra vez: no se creará un segundo registro.",
-      "GONE": "Este préstamo ya no existe"
+      "GONE": "Este préstamo ya no existe",
+      "HELD": "Este ejemplar no está prestado. Está apartado para {{name}} · {{ticket}}, hasta el {{date}}.",
+      "HOLD": {
+        "LABEL": "Apartar para",
+        "UNTIL": "Recoger hasta el {{date}}",
+        "ITEM": "Apartar para {{name}}, hasta el {{date}}"
+      }
+    },
+    "RESERVATIONS": {
+      "TITLE": "Reservas",
+      "LISTS_LABEL": "Listas de reservas",
+      "LISTS": {
+        "READY": "Para recoger",
+        "WAITING": "En cola",
+        "EXPIRED": "Caducadas"
+      },
+      "COUNT": "{{list}}: {{count}}",
+      "LOADING": "Cargando las reservas",
+      "ERROR": "No se pudo cargar la lista de reservas",
+      "EXPIRED_HINT": "Últimos 7 días. Los ejemplares disponibles vuelven a la estantería.",
+      "EMPTY": {
+        "READY": "No hay ningún libro apartado",
+        "WAITING": "Nadie espera ningún libro",
+        "EXPIRED": "No ha caducado ninguna reserva"
+      },
+      "EMPTY_HINT": "Una reserva se hace desde la ficha del libro o del lector.",
+      "COL": {
+        "BOOK": "Libro",
+        "COPY": "Ejemplar",
+        "READER": "Lector",
+        "UNTIL": "Recoger hasta",
+        "PLACE": "Puesto en la cola",
+        "RESERVED_ON": "Reservado el",
+        "COPY_NOW": "Ejemplar ahora",
+        "DEADLINE": "Plazo hasta",
+        "ACTIONS": "Acciones"
+      },
+      "ROW": {
+        "UNTIL": "Recoger hasta el {{date}}",
+        "PLACE": "Puesto en la cola: {{place}}",
+        "RESERVED_ON": "Reservado el {{date}}",
+        "DEADLINE": "Plazo hasta el {{date}}"
+      },
+      "ISSUE": "Prestar",
+      "CANCEL": "Anular",
+      "HELD": "Apartado",
+      "ISSUE_LABEL": "Prestar el ejemplar {{number}} a {{name}}",
+      "CANCEL_LABEL": "Anular la reserva de «{{title}}» de {{name}}",
+      "CANCEL_DIALOG": {
+        "TITLE": "Anular la reserva",
+        "WARNING_READY": "El lector pierde el ejemplar apartado. No se puede deshacer.",
+        "WARNING_WAITING": "El lector pierde su puesto en la cola: {{place}}. No se puede deshacer.",
+        "BACK": "Volver",
+        "ACTION": "Anular reserva",
+        "GONE": "La reserva ya no existe. La lista se ha actualizado.",
+        "CLOSED": "La reserva ya está cerrada: se ha prestado, anulado o ha caducado. La lista se ha actualizado."
+      },
+      "RESERVE": {
+        "TITLE": "Reservar libro",
+        "FOR": "Para",
+        "CHANGE": "Cambiar",
+        "HINT_SHELF": "Hay un ejemplar disponible: se aparta para el lector.",
+        "HINT_QUEUE": "No hay ejemplares disponibles: el lector entra en la cola.",
+        "ACTION": "Reservar",
+        "SEARCHING": "Buscando",
+        "FOUND": "Encontrados: {{count}}",
+        "NO_MATCH": "No se ha encontrado nada",
+        "MORE": "Se muestran {{shown}} de {{total}}. Precisa la búsqueda.",
+        "COPIES": "{{available}} de {{total}} disponibles",
+        "SEARCH_ERROR": "No se pudo buscar",
+        "GONE": "El libro o el lector ya no existe",
+        "REFUSAL": {
+          "RESERVATION_EXISTS": "El lector ya tiene una reserva de este libro",
+          "BOOK_ON_HAND": "El lector ya tiene este libro en préstamo",
+          "BOOK_NO_COPIES": "Este libro no tiene ejemplares",
+          "READER_BLOCKED": "El lector está bloqueado",
+          "READER_INACTIVE": "El lector no está activo",
+          "READER_OVERDUE": "El lector tiene un libro fuera de plazo",
+          "RESERVATION_LIMIT": "El lector ya tiene el máximo de reservas"
+        }
+      },
+      "OUTCOME": {
+        "RESERVED_READY": "Reservado para {{name}} · {{ticket}}. Aparta el ejemplar {{number}}, hasta el {{date}}.",
+        "RESERVED_QUEUE": "Reservado para {{name}} · {{ticket}}. Puesto en la cola: {{place}}.",
+        "CANCELLED": "Reserva de {{name}} anulada.",
+        "CANCELLED_SHELF": "Reserva de {{name}} anulada. El ejemplar {{number}} queda disponible: devuélvelo a la estantería.",
+        "CANCELLED_NEXT": "Reserva de {{name}} anulada. Aparta ahora el ejemplar {{number}} para {{next}} · {{ticket}}, hasta el {{date}}."
+      }
     },
     "NOT_FOUND": {
       "TITLE": "Página no encontrada",
@@ -321,6 +469,7 @@
     "READERS": "Lectores",
     "ISSUE": "Préstamo",
     "RETURN": "Devolución",
+    "RESERVATIONS": "Reservas",
     "FINES": "Multas",
     "REPAIRS": "Reparaciones",
     "ORDERS": "Pedidos",

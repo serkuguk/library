@@ -14,7 +14,7 @@
     margin-top: -1.5rem;
   }
 
-  &__done p {
+  &__done .record__panel {
     padding: 1rem 1.25rem;
     color: var(--color-available);
     background-color: var(--color-available-bg);
@@ -60,6 +60,18 @@
   &__number {
     font-family: var(--font-mono);
     white-space: nowrap;
+  }
+
+  // for whom the copy waits, under what is known of the copy
+  &__held {
+    margin-top: 0.75rem;
+  }
+
+  // not as wide as the block
+  &__take {
+    display: block;
+    width: fit-content;
+    margin-top: 0.75rem;
   }
 
   &__refusal {

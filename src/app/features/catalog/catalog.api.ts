@@ -7,6 +7,7 @@ import {ENV} from '@core/tokens/environment.token';
 import {PAGE_SIZE, PageResponse} from '@shared/api/page';
 import {WRITE_TIMEOUT_MS} from '@shared/api/write';
 import {CategoryId} from '@shared/models/book-category';
+import type {Reservation, SetAside} from '../reservations/reservations.api';
 
 /** The languages a book is written in; a book kept with another one shows it as it came. */
 export const LANGUAGES = ['ES', 'EN', 'RU'] as const;
@@ -77,7 +78,20 @@ export interface BookCopy {
     writeOff?: WriteOff;
     /** Only of a lent copy, and only the staff is told. */
     loan?: CopyLoan;
+    /** Who a reserved copy waits for and until when. Only of a copy with a reservation, and only the staff is told. */
+    setAside?: SetAside;
 }
+
+/**
+ * A copy as the write-off answers: with the reservation it held, when it was set aside. That reservation is now
+ * waiting again, with its place in the line, or set aside on another copy, with its number and last day.
+ */
+export interface WrittenOffCopy extends BookCopy {
+    reservation?: Reservation;
+}
+
+/** The reservations of a book, as the page of the book lists them: the ones set aside first, then the line. */
+export type BookReservations = Reservation[];
 
 export interface BookDetails extends BookSummary {
     publisher: string | null;
@@ -149,6 +163,17 @@ export function bookResource(id: () => number | undefined) {
     });
 }
 
+/** The open reservations of a book, for the staff only: no request without a number or for others. */
+export function bookReservationsResource(id: () => number | undefined, staff: () => boolean) {
+    const url = booksUrl();
+
+    return httpResource<BookReservations>(() => {
+        const book = id();
+
+        return book === undefined || !staff() ? undefined : `${url}/${book}/reservations`;
+    });
+}
+
 /**
  * The requests that change the catalogue, and the fresh read that follows a refused change. To be
  * called where `inject()` works.
@@ -166,7 +191,7 @@ export function catalogWrites() {
         addCopy: (id: number, condition: CopyCondition) =>
             http.post<BookCopy>(copiesUrl(id), {condition}).pipe(timeout(WRITE_TIMEOUT_MS)),
         writeOffCopy: (id: number, inventoryNumber: string, writeOff: NewWriteOff) => http
-            .post<BookCopy>(`${copiesUrl(id)}/${encodeURIComponent(inventoryNumber)}/write-off`, writeOff)
+            .post<WrittenOffCopy>(`${copiesUrl(id)}/${encodeURIComponent(inventoryNumber)}/write-off`, writeOff)
             .pipe(timeout(WRITE_TIMEOUT_MS)),
     };
 }

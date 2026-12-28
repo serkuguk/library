@@ -6,7 +6,8 @@
   container-type: inline-size;
   overflow-wrap: anywhere;
 
-  &__heading {
+  &__heading,
+  &__reservations-head {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -25,7 +26,6 @@
   // the button beside the title is written as the other buttons of the page are
   &__heading .pill-link {
     font-size: 0.875rem;
-    font-weight: var(--p-button-label-font-weight, 500);
 
     .pi {
       font-size: 0.875rem;
@@ -64,6 +64,88 @@
   // the paragraphs of a description are kept
   &__description p {
     white-space: pre-line;
+  }
+
+  // who has a copy set aside, and who waits for the book
+  &__reservations {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+
+    h2 {
+      margin-bottom: 0;
+    }
+  }
+
+  // how a reservation or a cancel ended; an empty region takes no room, so that the gaps do not add up
+  &__outcome {
+    &:not(:has(p)) {
+      margin-block: -0.375rem;
+    }
+
+    p {
+      padding: 1rem 1.25rem;
+      color: var(--color-available);
+      background-color: var(--color-available-bg);
+    }
+  }
+
+  &__list {
+    list-style: none;
+  }
+
+  &__reservation {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.875rem 1.25rem;
+
+    & + & {
+      border-top: 1px solid var(--color-border);
+    }
+  }
+
+  &__reservation-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+
+    // the words may be long, they break instead of leaving the card
+    .record__mark {
+      white-space: normal;
+    }
+  }
+
+  &__reader {
+    color: var(--color-accent);
+    text-decoration: underline;
+  }
+
+  &__number {
+    font-family: var(--font-mono);
+    white-space: nowrap;
+  }
+
+  &__days {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1.5rem;
+    color: var(--color-text-muted);
+  }
+
+  &__cancel {
+    min-height: 2.75rem;
+    padding: 0;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: inherit;
+    color: var(--color-danger);
+    text-decoration: underline;
+    white-space: nowrap;
   }
 }
 

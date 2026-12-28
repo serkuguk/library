@@ -13,6 +13,15 @@
 
     <p class="write-off__warning">{{ 'PAGES.BOOK.WRITE_OFF.WARNING' | translate }}</p>
 
+    @if (held(); as set) {
+
+      <p class="write-off__held">
+        {{ 'PAGES.BOOK.WRITE_OFF.HELD_FOR' | translate }}&ngsp;<b>{{ set.name }}</b>.
+        {{ set.fate | translate }}
+      </p>
+
+    }
+
     <app-form-field #reasonField
                     data-field="reason"
                     [showLabel]="true"
@@ -53,7 +62,8 @@
   </form>
 
   <div class="write-dialog__actions" dialogActions>
-    <app-button data-action="cancel"
+    <app-button class="button-touch"
+                data-action="cancel"
                 styleClass="p-button-outlined"
                 [label]="(refused() ? 'BUTTON.CLOSE' : 'BUTTON.CANCEL') | translate"
                 [disabled]="sending()"

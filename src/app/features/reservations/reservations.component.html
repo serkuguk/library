@@ -1,0 +1,256 @@
+<div class="reservations">
+
+  <header class="reservations__header">
+    <h1 class="reservations__title">{{ 'PAGES.RESERVATIONS.TITLE' | translate }}</h1>
+
+    <!-- stays while the next answer is on its way -->
+    <p class="reservations__count" aria-hidden="true">
+      @if (answer(); as shown) {
+        {{ 'PAGES.RESERVATIONS.COUNT' | translate: {list: ('PAGES.RESERVATIONS.LISTS.' + shown.status | translate), count: shown.page.total} }}
+      }
+    </p>
+
+    <!-- every request takes the count away, so that each answer is announced, also with the same number -->
+    <p class="sr-only" role="status">
+      @if (reservations.isLoading()) {
+        {{ 'PAGES.RESERVATIONS.LOADING' | translate }}
+      } @else if (answer(); as shown) {
+        {{ 'PAGES.RESERVATIONS.COUNT' | translate: {list: ('PAGES.RESERVATIONS.LISTS.' + shown.status | translate), count: shown.page.total} }}
+      }
+    </p>
+  </header>
+
+  <app-segmented-control
+      class="reservations__lists"
+      data-field="lists"
+      [ariaLabel]="'PAGES.RESERVATIONS.LISTS_LABEL' | translate"
+      [items]="listOptions()"
+      [value]="list()"
+      (changed)="chooseList($event)"
+  ></app-segmented-control>
+
+  @if (list() === 'EXPIRED') {
+
+    <p class="reservations__muted">{{ 'PAGES.RESERVATIONS.EXPIRED_HINT' | translate }}</p>
+
+  }
+
+  <!-- the region stays, so that how a cancel ended is announced and may take the focus -->
+  <div class="reservations__done" role="status" tabindex="-1">
+    @if (outcome(); as done) {
+
+      <p class="record__panel"><app-numbered-text [key]="done.key" [params]="done.params"/></p>
+
+    }
+  </div>
+
+  <!-- a retry keeps the error until its answer comes -->
+  @if (reservations.error() && !reservations.isLoading()) {
+
+    <div class="record__panel record__message" role="alert">
+      <p>{{ 'PAGES.RESERVATIONS.ERROR' | translate }}</p>
+      <app-button data-action="retry" [label]="'BUTTON.RETRY' | translate" (click)="retry()"></app-button>
+    </div>
+
+  } @else if (answer(); as shown) {
+
+    @if (!shown.page.items.length) {
+
+      <div class="record__panel record__message">
+        <p>{{ 'PAGES.RESERVATIONS.EMPTY.' + shown.status | translate }}</p>
+        <p class="reservations__muted">{{ 'PAGES.RESERVATIONS.EMPTY_HINT' | translate }}</p>
+      </div>
+
+    } @else {
+
+      <div class="record__panel">
+        <div class="record__scroll">
+          <table
+              class="record__table reservations__table"
+              [class.record__table--stale]="reservations.isLoading()"
+              [attr.aria-busy]="reservations.isLoading()">
+            <caption class="sr-only">{{ 'PAGES.RESERVATIONS.LISTS.' + shown.status | translate }}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{{ 'PAGES.RESERVATIONS.COL.BOOK' | translate }}</th>
+
+                @if (shown.status === 'READY') {
+
+                  <th scope="col" [hidden]="phone()">{{ 'PAGES.RESERVATIONS.COL.COPY' | translate }}</th>
+                  <th scope="col" [hidden]="phone()">{{ 'PAGES.RESERVATIONS.COL.READER' | translate }}</th>
+                  <th scope="col" [hidden]="phone()">{{ 'PAGES.RESERVATIONS.COL.UNTIL' | translate }}</th>
+                  <th scope="col"><span class="sr-only">{{ 'PAGES.RESERVATIONS.COL.ACTIONS' | translate }}</span></th>
+
+                } @else if (shown.status === 'WAITING') {
+
+                  <th scope="col" [hidden]="phone()">{{ 'PAGES.RESERVATIONS.COL.READER' | translate }}</th>
+                  <th scope="col" [hidden]="phone()">{{ 'PAGES.RESERVATIONS.COL.PLACE' | translate }}</th>
+                  <th scope="col" [hidden]="phone()">{{ 'PAGES.RESERVATIONS.COL.RESERVED_ON' | translate }}</th>
+                  <th scope="col"><span class="sr-only">{{ 'PAGES.RESERVATIONS.COL.ACTIONS' | translate }}</span></th>
+
+                } @else {
+
+                  <th scope="col" [hidden]="phone()">{{ 'PAGES.RESERVATIONS.COL.COPY' | translate }}</th>
+                  <th scope="col">{{ 'PAGES.RESERVATIONS.COL.COPY_NOW' | translate }}</th>
+                  <th scope="col" [hidden]="phone()">{{ 'PAGES.RESERVATIONS.COL.READER' | translate }}</th>
+                  <th scope="col" [hidden]="phone()">{{ 'PAGES.RESERVATIONS.COL.DEADLINE' | translate }}</th>
+
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.id) {
+
+                <tr>
+                  <td>
+                    <a class="reservations__book" [routerLink]="['/catalog', row.book.id]">{{ row.book.title }}</a>
+
+                    <!-- on a phone there is no room for the other columns -->
+                    @if (phone()) {
+
+                      @if (row.inventoryNumber) {
+                        <span class="reservations__sub reservations__number">{{ row.inventoryNumber }}</span>
+                      }
+
+                      <span class="reservations__sub">
+                        <a class="reservations__reader" [routerLink]="['/readers', row.reader.id]">{{ row.reader.name }}</a>
+                        &ngsp;<span class="reservations__number reservations__ticket">{{ row.reader.ticket }}</span>
+                      </span>
+
+                      @if (shown.status === 'READY') {
+
+                        <span class="reservations__sub">
+                          {{ 'PAGES.RESERVATIONS.ROW.UNTIL' | translate: {date: row.until} }}
+                        </span>
+
+                      } @else if (shown.status === 'WAITING') {
+
+                        <span class="reservations__sub">
+                          {{ 'PAGES.RESERVATIONS.ROW.PLACE' | translate: {place: row.queuePlace} }}
+                        </span>
+                        <span class="reservations__sub">
+                          {{ 'PAGES.RESERVATIONS.ROW.RESERVED_ON' | translate: {date: row.reservedDay} }}
+                        </span>
+
+                      } @else {
+
+                        <span class="reservations__sub">
+                          {{ 'PAGES.RESERVATIONS.ROW.DEADLINE' | translate: {date: row.until} }}
+                        </span>
+
+                      }
+
+                    }
+                  </td>
+
+                  @if (shown.status === 'READY') {
+
+                    <td [hidden]="phone()"><span class="reservations__number">{{ row.inventoryNumber }}</span></td>
+                    <td [hidden]="phone()">
+                      <a class="reservations__reader" [routerLink]="['/readers', row.reader.id]">{{ row.reader.name }}</a>
+                      &ngsp;<span class="reservations__number reservations__ticket">{{ row.reader.ticket }}</span>
+                    </td>
+                    <td [hidden]="phone()" class="reservations__day">{{ row.until }}</td>
+                    <td>
+                      <div class="reservations__actions">
+                        <a class="reservations__action"
+                           routerLink="/issue"
+                           [queryParams]="{copy: row.inventoryNumber, reader: row.reader.id}"
+                           [attr.aria-label]="'PAGES.RESERVATIONS.ISSUE_LABEL' | translate:
+                               {number: row.inventoryNumber, name: row.reader.name}">
+                          {{ 'PAGES.RESERVATIONS.ISSUE' | translate }}
+                        </a>
+                        <button type="button"
+                                class="reservations__action reservations__action--danger"
+                                data-action="cancel"
+                                [attr.aria-label]="'PAGES.RESERVATIONS.CANCEL_LABEL' | translate:
+                                    {title: row.book.title, name: row.reader.name}"
+                                (click)="askCancel(row, $event)">
+                          {{ 'PAGES.RESERVATIONS.CANCEL' | translate }}
+                        </button>
+                      </div>
+                    </td>
+
+                  } @else if (shown.status === 'WAITING') {
+
+                    <td [hidden]="phone()">
+                      <a class="reservations__reader" [routerLink]="['/readers', row.reader.id]">{{ row.reader.name }}</a>
+                      &ngsp;<span class="reservations__number reservations__ticket">{{ row.reader.ticket }}</span>
+                    </td>
+                    <td [hidden]="phone()">{{ row.queuePlace }}</td>
+                    <td [hidden]="phone()" class="reservations__day">{{ row.reservedDay }}</td>
+                    <td>
+                      <div class="reservations__actions">
+                        <button type="button"
+                                class="reservations__action reservations__action--danger"
+                                data-action="cancel"
+                                [attr.aria-label]="'PAGES.RESERVATIONS.CANCEL_LABEL' | translate:
+                                    {title: row.book.title, name: row.reader.name}"
+                                (click)="askCancel(row, $event)">
+                          {{ 'PAGES.RESERVATIONS.CANCEL' | translate }}
+                        </button>
+                      </div>
+                    </td>
+
+                  } @else {
+
+                    <td [hidden]="phone()"><span class="reservations__number">{{ row.inventoryNumber }}</span></td>
+                    <td>
+                      @if (row.copyStatus; as copy) {
+
+                        <span class="record__mark"
+                              [class.record__mark--held]="copy === 'RESERVED'"
+                              [class.record__mark--none]="copy !== 'AVAILABLE' && copy !== 'RESERVED'">
+                          {{ 'PAGES.BOOK.STATUS.' + copy | translate }}
+                        </span>
+
+                      }
+                    </td>
+                    <td [hidden]="phone()">
+                      <a class="reservations__reader" [routerLink]="['/readers', row.reader.id]">{{ row.reader.name }}</a>
+                      &ngsp;<span class="reservations__number reservations__ticket">{{ row.reader.ticket }}</span>
+                    </td>
+                    <td [hidden]="phone()" class="reservations__day">{{ row.until }}</td>
+
+                  }
+                </tr>
+
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (shown.page.total > pageSize) {
+
+          <!-- a new one for every list: its own page must not outlive the list it turned -->
+          @for (asked of [shown.asked]; track asked) {
+
+            <app-pagination
+                [first]="(markedPage() - 1) * pageSize"
+                [rows]="pageSize"
+                [totalRecords]="shown.page.total"
+                (pageChange)="choosePage($event)"
+            ></app-pagination>
+
+          }
+
+        }
+      </div>
+
+    }
+
+  } @else {
+
+    <div class="record__panel record__skeleton" aria-hidden="true">
+      @for (bar of bars; track bar) {
+
+        <span class="record__bar"></span>
+
+      }
+    </div>
+
+  }
+
+  <app-cancel-reservation-dialog (changed)="reservations.reload()" (done)="cancelDone($event)"></app-cancel-reservation-dialog>
+
+</div>

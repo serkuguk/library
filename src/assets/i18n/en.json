@@ -123,7 +123,8 @@
       "ADD_COPY": {
         "TITLE": "Add copy",
         "NUMBER_HINT": "The system assigns the inventory number.",
-        "DONE": "Copy added: {{number}}"
+        "DONE": "Copy added: {{number}}",
+        "DONE_HELD": "Copy added: {{number}}. Set it aside for {{name}} · {{ticket}}, until {{date}}."
       },
       "WRITE_OFF": {
         "ACTION": "Write off",
@@ -138,16 +139,29 @@
           "OBSOLETE": "Outdated edition",
           "OTHER": "Other reason"
         },
-        "IN_USE": "It is on loan or reserved. Register the return or cancel the reservation first.",
+        "IN_USE": "It is on loan. Register the return first.",
         "ALREADY": "This copy is already written off.",
         "GONE": "This copy no longer exists",
-        "DONE": "Copy written off: {{number}}"
+        "DONE": "Copy written off: {{number}}",
+        "HELD_FOR": "It is set aside for",
+        "FATE_QUEUE": "Their reservation is not lost: it goes back to its place in the queue.",
+        "FATE_OTHER": "Their reservation is not lost: another available copy is set aside for them.",
+        "DONE_HELD": "Copy written off: {{number}}. Set aside copy {{other}} now for {{name}} · {{ticket}}, until {{date}}.",
+        "DONE_QUEUE": "Copy written off: {{number}}. The reservation of {{name}} · {{ticket}} goes back to the queue: place {{place}}."
       },
       "ISSUE": "Issue",
       "READER": "Reader",
       "DUE": "Due on {{date}}",
+      "HELD_FOR": "Set aside for",
+      "PICKUP_BY": "Pick up by {{date}}",
       "OVERDUE_ONE": "Overdue by 1 day",
-      "OVERDUE_MANY": "Overdue by {{days}} days"
+      "OVERDUE_MANY": "Overdue by {{days}} days",
+      "RESERVATIONS": {
+        "TITLE": "Reservations: {{count}}",
+        "LOADING": "Loading the reservations",
+        "EMPTY": "Nobody is waiting for this book",
+        "ERROR": "Could not load the reservations"
+      }
     },
     "BOOK_FORM": {
       "NEW_TITLE": "New book",
@@ -224,7 +238,48 @@
       "ISSUED": "Issued on {{date}}",
       "DUE": "Due on {{date}}",
       "OVERDUE_ONE": "Overdue by 1 day",
-      "OVERDUE_MANY": "Overdue by {{days}} days"
+      "OVERDUE_MANY": "Overdue by {{days}} days",
+      "RENEWAL": {
+        "ACTION": "Renew",
+        "LABEL": "Renew “{{title}}”",
+        "INFO": "Renewals left: {{remaining}}. New due date: {{date}}",
+        "REFUSED": "Cannot be renewed: {{reason}}",
+        "DONE": "“{{title}}” renewed until {{date}}. Renewals left: {{remaining}}.",
+        "NOT_RENEWED": "Not renewed: {{reason}}",
+        "NO_ANSWER": "No answer. Press again: no second renewal will be made.",
+        "GONE": "The loan no longer exists. The list has been refreshed.",
+        "WHY": {
+          "LOAN_CLOSED": "the book has already been returned",
+          "LOAN_CHANGED": "the loan has changed: check it and try again",
+          "RENEWALS_OFF": "renewals are turned off",
+          "READER_BLOCKED": "the reader is blocked",
+          "READER_INACTIVE": "the reader is not active",
+          "BOOK_AWAITED": "another reader is waiting for this book",
+          "RENEWALS_EXHAUSTED": "no renewals are left"
+        }
+      },
+      "RESERVATIONS": {
+        "TITLE": "Reservations: {{count}} of {{max}}",
+        "LOADING": "Loading the reservations",
+        "EMPTY": "No reservations",
+        "ERROR": "Could not load the reservations"
+      },
+      "WHY": {
+        "READER_BLOCKED": "they are blocked",
+        "READER_INACTIVE": "they are not active",
+        "READER_OVERDUE": "they have an overdue book",
+        "READER_LIMIT": "they already have the most books allowed",
+        "RESERVATION_LIMIT": "they already have the most reservations allowed"
+      },
+      "RESERVE_NO": "Cannot make another reservation: {{reason}}",
+      "LEND_NO": "Cannot be issued to them now: {{reason}}",
+      "OUTCOME": {
+        "RESERVED_READY": "“{{title}}” reserved. Copy {{number}} is set aside, until {{date}}.",
+        "RESERVED_QUEUE": "“{{title}}” reserved. Place in the queue: {{place}}.",
+        "CANCELLED": "Reservation of “{{title}}” cancelled.",
+        "CANCELLED_SHELF": "Reservation of “{{title}}” cancelled. Copy {{number}} is available again: put it back on the shelf.",
+        "CANCELLED_NEXT": "Reservation of “{{title}}” cancelled. Set aside copy {{number}} now for {{next}} · {{ticket}}, until {{date}}."
+      }
     },
     "READER_FORM": {
       "NEW_TITLE": "New reader",
@@ -268,9 +323,15 @@
       "DONE": "“{{title}}” ({{number}}) issued to {{name}}. Return by {{date}}.",
       "NO_ANSWER": "No answer. Press again: no second record will be made.",
       "GONE": "The copy or the reader no longer exists",
+      "HELD_FOR": "Set aside for",
+      "HELD_UNTIL": "until {{date}}",
+      "TAKE_HELD": "Choose this reader",
+      "FREED_SHELF": "Their reservation is fulfilled. The copy that was set aside for them, {{number}}, is available again: put it back on the shelf.",
+      "FREED_NEXT": "Their reservation is fulfilled. The copy that was set aside for them, {{number}}, is now set aside for {{name}} · {{ticket}}, until {{date}}.",
       "REFUSAL": {
         "COPY_ON_LOAN": "This copy is already on loan",
         "COPY_RESERVED": "This copy is reserved",
+        "COPY_RESERVED_OTHER": "This copy is reserved for someone else",
         "COPY_IN_REPAIR": "This copy is in repair",
         "COPY_WRITTEN_OFF": "This copy is written off",
         "COPY_CHANGED": "The copy has changed. Check it and issue it again.",
@@ -299,7 +360,94 @@
       "ACCEPTED": "Accepted now",
       "DONE": "“{{title}}” ({{number}}) returned by {{name}}.",
       "NO_ANSWER": "No answer. Press again: no second record will be made.",
-      "GONE": "This loan no longer exists"
+      "GONE": "This loan no longer exists",
+      "HELD": "This copy is not on loan. It is set aside for {{name}} · {{ticket}}, until {{date}}.",
+      "HOLD": {
+        "LABEL": "Set aside for",
+        "UNTIL": "Pick up by {{date}}",
+        "ITEM": "Set aside for {{name}}, until {{date}}"
+      }
+    },
+    "RESERVATIONS": {
+      "TITLE": "Reservations",
+      "LISTS_LABEL": "Lists of reservations",
+      "LISTS": {
+        "READY": "Ready for pickup",
+        "WAITING": "In the queue",
+        "EXPIRED": "Expired"
+      },
+      "COUNT": "{{list}}: {{count}}",
+      "LOADING": "Loading the reservations",
+      "ERROR": "Could not load the reservations",
+      "EXPIRED_HINT": "Last 7 days. Copies that are available go back to the shelf.",
+      "EMPTY": {
+        "READY": "No book is set aside",
+        "WAITING": "Nobody is waiting for a book",
+        "EXPIRED": "No reservation has expired"
+      },
+      "EMPTY_HINT": "A reservation is made from the page of the book or of the reader.",
+      "COL": {
+        "BOOK": "Book",
+        "COPY": "Copy",
+        "READER": "Reader",
+        "UNTIL": "Pick up by",
+        "PLACE": "Place in the queue",
+        "RESERVED_ON": "Reserved on",
+        "COPY_NOW": "Copy now",
+        "DEADLINE": "Deadline",
+        "ACTIONS": "Actions"
+      },
+      "ROW": {
+        "UNTIL": "Pick up by {{date}}",
+        "PLACE": "Place in the queue: {{place}}",
+        "RESERVED_ON": "Reserved on {{date}}",
+        "DEADLINE": "Deadline {{date}}"
+      },
+      "ISSUE": "Issue",
+      "CANCEL": "Cancel",
+      "HELD": "Set aside",
+      "ISSUE_LABEL": "Issue copy {{number}} to {{name}}",
+      "CANCEL_LABEL": "Cancel the reservation of “{{title}}” by {{name}}",
+      "CANCEL_DIALOG": {
+        "TITLE": "Cancel the reservation",
+        "WARNING_READY": "The reader loses the copy set aside for them. This cannot be undone.",
+        "WARNING_WAITING": "The reader loses their place in the queue: {{place}}. This cannot be undone.",
+        "BACK": "Go back",
+        "ACTION": "Cancel reservation",
+        "GONE": "The reservation no longer exists. The list has been refreshed.",
+        "CLOSED": "The reservation is already closed: it was fulfilled, cancelled or has expired. The list has been refreshed."
+      },
+      "RESERVE": {
+        "TITLE": "Reserve a book",
+        "FOR": "For",
+        "CHANGE": "Change",
+        "HINT_SHELF": "A copy is available: it is set aside for the reader.",
+        "HINT_QUEUE": "No copies are available: the reader joins the queue.",
+        "ACTION": "Reserve",
+        "SEARCHING": "Searching",
+        "FOUND": "Found: {{count}}",
+        "NO_MATCH": "Nothing found",
+        "MORE": "Showing {{shown}} of {{total}}. Narrow the search.",
+        "COPIES": "{{available}} of {{total}} available",
+        "SEARCH_ERROR": "Could not search",
+        "GONE": "The book or the reader no longer exists",
+        "REFUSAL": {
+          "RESERVATION_EXISTS": "The reader already has a reservation for this book",
+          "BOOK_ON_HAND": "The reader already has this book on loan",
+          "BOOK_NO_COPIES": "This book has no copies",
+          "READER_BLOCKED": "The reader is blocked",
+          "READER_INACTIVE": "The reader is not active",
+          "READER_OVERDUE": "The reader has an overdue book",
+          "RESERVATION_LIMIT": "The reader already has the most reservations allowed"
+        }
+      },
+      "OUTCOME": {
+        "RESERVED_READY": "Reserved for {{name}} · {{ticket}}. Copy {{number}} is set aside, until {{date}}.",
+        "RESERVED_QUEUE": "Reserved for {{name}} · {{ticket}}. Place in the queue: {{place}}.",
+        "CANCELLED": "Reservation of {{name}} cancelled.",
+        "CANCELLED_SHELF": "Reservation of {{name}} cancelled. Copy {{number}} is available again: put it back on the shelf.",
+        "CANCELLED_NEXT": "Reservation of {{name}} cancelled. Set aside copy {{number}} now for {{next}} · {{ticket}}, until {{date}}."
+      }
     },
     "NOT_FOUND": {
       "TITLE": "Page not found",
@@ -321,6 +469,7 @@
     "READERS": "Readers",
     "ISSUE": "Issue",
     "RETURN": "Return",
+    "RESERVATIONS": "Reservations",
     "FINES": "Fines",
     "REPAIRS": "Repairs",
     "ORDERS": "Orders",

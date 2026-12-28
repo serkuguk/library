@@ -32,6 +32,11 @@
     font-family: var(--font-body);
     font-weight: 600;
 
+    // Aura gives the label its own weight, 500, which is not loaded: a button drew 400 whatever it asked for
+    .p-button-label {
+      font-weight: inherit;
+    }
+
     &:not(:disabled):hover {
       box-shadow: 0 4px 12px var(--springest-shadow-hover);
     }
@@ -62,6 +67,46 @@
     padding: 0.25rem 1rem;
     font-size: 0.875rem;
     font-weight: 400;
+  }
+
+  // A button that waits for an answer and has to keep the focus is not turned off, a button that is off loses it.
+  // It says `aria-disabled`, does nothing, and looks as an off button does, with a turning ring in front.
+  .p-button[aria-disabled='true']:not(:disabled) {
+    gap: 0.5rem;
+    border-color: var(--springest-border-disabled);
+    background: transparent;
+    color: var(--springest-text-disabled);
+    box-shadow: none;
+    pointer-events: none;
+
+    &::before {
+      content: '';
+      width: 0.875rem;
+      height: 0.875rem;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: button-wait 0.8s linear infinite;
+    }
+  }
+}
+
+@keyframes button-wait {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root app-button .p-button[aria-disabled='true']:not(:disabled)::before {
+    animation: none;
+  }
+}
+
+// a button that is tall enough for a finger on a phone, where the outlined ones of this project are smaller
+@media (max-width: 768px) {
+  :root app-button.button-touch .p-button.p-button-outlined {
+    min-height: 2.75rem;
   }
 }
 
@@ -239,6 +284,12 @@
   }
 }
 
+// the list of conditions opens inside the window: the content of a window clips what sticks out of it and scrolls
+// to it, which closes the list, so the last condition could not be chosen
+:root app-add-copy-dialog .p-dialog-content {
+  overflow: visible;
+}
+
 // a button that does away with something for good
 :root app-button.button-danger {
   --springest-accent: var(--color-danger);
@@ -283,6 +334,65 @@
     .p-togglebutton-checked {
       font-weight: 600;
     }
+  }
+}
+
+// the three lists of the reservations: one pill, the chosen list tinted
+:root app-reservations app-segmented-control {
+  --p-togglebutton-background: transparent;
+  --p-togglebutton-checked-background: var(--color-accent-bg);
+  --p-togglebutton-hover-background: var(--color-surface);
+  --p-togglebutton-border-color: transparent;
+  --p-togglebutton-checked-border-color: transparent;
+  --p-togglebutton-color: var(--color-text-primary);
+  --p-togglebutton-hover-color: var(--color-text-primary);
+  --p-togglebutton-checked-color: var(--color-accent);
+  --p-togglebutton-content-checked-background: transparent;
+  --p-togglebutton-content-checked-shadow: none;
+  --p-togglebutton-focus-ring-color: var(--color-accent);
+  --p-togglebutton-focus-ring-width: 2px;
+
+  .p-selectbutton {
+    display: flex;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border: 1.5px solid var(--color-field-border);
+    border-radius: var(--radius-md);
+    background-color: var(--color-field);
+  }
+
+  .p-togglebutton {
+    flex: auto;
+    justify-content: center;
+    min-height: 2.5rem;
+    padding: 0 0.25rem;
+    border-radius: 9px;
+    font-weight: 400;
+  }
+
+  .p-togglebutton-content {
+    padding: 0 1rem;
+    white-space: nowrap;
+  }
+
+  .p-togglebutton-checked {
+    font-weight: 600;
+  }
+}
+
+@media (max-width: 768px) {
+  :root app-reservations app-segmented-control .p-togglebutton {
+    min-height: 2.75rem;
+    font-size: 0.9375rem;
+  }
+
+  :root app-reservations app-segmented-control .p-togglebutton {
+    flex: 1;
+  }
+
+  :root app-reservations app-segmented-control .p-togglebutton-content {
+    padding: 0 0.25rem;
+    white-space: normal;
   }
 }
 

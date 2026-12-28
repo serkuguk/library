@@ -6,7 +6,15 @@
   <div class="issue__done" role="status">
     @if (done(); as loan) {
 
-      <p class="record__panel">{{ 'PAGES.ISSUE.DONE' | translate: loan }}</p>
+      <div class="record__panel">
+        <p><app-numbered-text key="PAGES.ISSUE.DONE" [params]="loan"/></p>
+
+        @if (loan.freedNow; as freed) {
+
+          <p><app-numbered-text [key]="freed.key" [params]="freed.params"/></p>
+
+        }
+      </div>
 
     }
   </div>
@@ -63,10 +71,35 @@
           <p>{{ copy.book.author }}</p>
           <p class="issue__line">
             <span class="issue__number">{{ copy.inventoryNumber }}</span>
-            <span class="record__mark" [class.record__mark--none]="copy.status !== 'AVAILABLE'">
+            <span class="record__mark"
+                  [class.record__mark--held]="copy.status === 'RESERVED'"
+                  [class.record__mark--none]="copy.status !== 'AVAILABLE' && copy.status !== 'RESERVED'">
               {{ 'PAGES.BOOK.STATUS.' + copy.status | translate }}
             </span>
           </p>
+
+          <!-- for whom the copy waits, and the way to take that reader -->
+          @if (held(); as hold) {
+
+            <p class="issue__held">
+              {{ 'PAGES.ISSUE.HELD_FOR' | translate }}
+              <b>{{ hold.reader.name }}</b> · <span class="issue__number">{{ hold.reader.ticket }}</span>,
+              {{ 'PAGES.ISSUE.HELD_UNTIL' | translate: {date: heldDay()} }}
+            </p>
+
+            @if (canTakeHeld()) {
+
+              <!-- no press of a pointer takes the focus: the number keeps it, so that a scan is not lost -->
+              <app-button class="issue__take button-touch"
+                          data-action="take-held"
+                          styleClass="p-button-outlined"
+                          (pointerdown)="$event.preventDefault()"
+                          [label]="'PAGES.ISSUE.TAKE_HELD' | translate"
+                          (click)="takeHeld()"></app-button>
+
+            }
+
+          }
         </div>
 
       } @else if (found.isLoading()) {

@@ -1,12 +1,15 @@
 import {
     afterNextRender,
+    afterRenderEffect,
     ChangeDetectionStrategy,
     Component,
     computed,
     ElementRef,
     inject,
+    Injector,
     input,
     linkedSignal,
+    signal,
     viewChild,
 } from '@angular/core';
 import {Params, Router, RouterLink} from '@angular/router';
@@ -15,8 +18,13 @@ import {ButtonComponent} from 'springest';
 
 import {isStaff} from '@core/auth/staff';
 import {categoryKey} from '@shared/models/book-category';
-import {toRecordNumber} from '@shared/utils';
-import {BookDetails, bookResource, LANGUAGES} from '../catalog.api';
+import {dayFormat, toRecordNumber, wholeDay} from '@shared/utils';
+import {NumberedTextComponent} from '@shared/ui/numbered-text/numbered-text.component';
+import {CancelReservationDialogComponent} from '../../reservations/cancel-dialog/cancel-reservation-dialog.component';
+import {cancelledOutcome, Outcome, reservedOutcome} from '../../reservations/reservation-outcome';
+import {CancelledReservation, Reservation} from '../../reservations/reservations.api';
+import {ReserveDialogComponent} from '../../reservations/reserve-dialog/reserve-dialog.component';
+import {BookDetails, bookReservationsResource, bookResource, LANGUAGES} from '../catalog.api';
 import {FROM_BOOK_FORM} from '../catalog.navigation';
 import {BookCopiesComponent} from './book-copies/book-copies.component';
 
@@ -49,13 +57,28 @@ const factsOf = ({category, year, isbn, publisher, language}: BookDetails): Fact
 
 @Component({
     selector: 'app-book',
-    imports: [RouterLink, TranslatePipe, ButtonComponent, BookCopiesComponent],
+    imports: [
+        RouterLink,
+        TranslatePipe,
+        ButtonComponent,
+        BookCopiesComponent,
+        ReserveDialogComponent,
+        CancelReservationDialogComponent,
+        NumberedTextComponent,
+    ],
     templateUrl: './book.component.html',
     styleUrls: ['../../../shared/ui/_record.scss', './book.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class BookComponent {
+    private readonly injector = inject(Injector);
+    private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
     private readonly backLink = viewChild.required<ElementRef<HTMLAnchorElement>>('backLink');
+    private readonly reservationsHeading = viewChild<ElementRef<HTMLElement>>('reservationsHeading');
+    private readonly reserveDialog = viewChild(ReserveDialogComponent);
+    private readonly cancelDialog = viewChild(CancelReservationDialogComponent);
+    /** The button that has opened a window. */
+    private opener: HTMLElement | null = null;
 
     /** The number of the book, bound by the router. */
     readonly id = input<string>();
@@ -83,6 +106,18 @@ export class BookComponent {
 
         return book ? factsOf(book) : [];
     });
+    private readonly day = dayFormat();
+    /** The open reservations of the book, for the staff only: whom the copies are set aside for, and the line. */
+    protected readonly queue = bookReservationsResource(this.number, this.staff);
+    protected readonly reservations = computed(() => (this.queue.hasValue() ? this.queue.value() : null)?.map(
+        (reservation) => ({
+            ...reservation,
+            until: reservation.readyUntil ? wholeDay(this.day()(reservation.readyUntil)) : '',
+            reservedDay: wholeDay(this.day()(reservation.reservedOn)),
+        })) ?? null);
+    /** How the last reservation or cancel ended; it stays until the next action. */
+    private readonly done = signal<Outcome | null>(null);
+    protected readonly outcome = this.done.asReadonly();
     protected readonly backParams = computed<Params>(() => ({
         q: this.q(),
         category: this.category(),
@@ -98,11 +133,77 @@ export class BookComponent {
         if (inject(Router).currentNavigation()?.extras.info === FROM_BOOK_FORM) {
             afterNextRender(() => this.backLink().nativeElement.focus());
         }
+
+        // the button that opened a window may be gone once the list is read again
+        afterRenderEffect(() => {
+            this.reservations();
+
+            if (this.reserveDialog()?.visible() || this.cancelDialog()?.visible()) {
+                return;
+            }
+
+            const focused = document.activeElement;
+            // nothing has the focus, or something of the window that is going away
+            const lost = !focused || focused === document.body || !!focused.closest('[role="dialog"]');
+
+            if (this.opener && !this.opener.isConnected && lost) {
+                this.opener = null;
+                this.reservationsHeading()?.nativeElement.focus();
+            }
+        });
     }
 
     protected retry(): void {
         this.book.reload();
         // the pressed button disappears, the focus must not be lost with it
         this.backLink().nativeElement.focus();
+    }
+
+    protected retryReservations(): void {
+        this.queue.reload();
+        // the pressed button disappears, the focus must not be lost with it
+        this.reservationsHeading()?.nativeElement.focus();
+    }
+
+    /** What the copies show and what the line holds go together: a change of one is read in both. */
+    protected reread(): void {
+        this.book.reload();
+        this.queue.reload();
+    }
+
+    protected reserve(book: BookDetails, event: Event): void {
+        this.done.set(null);
+        this.keepOpener(event);
+        this.reserveDialog()!.forBook({id: book.id, title: book.title, availableCopies: book.availableCopies});
+    }
+
+    /** The reader is in the line or has a copy set aside, the button of the window is where the next one starts. */
+    protected reserved(reservation: Reservation): void {
+        this.done.set(reservedOutcome(reservation, this.day()));
+        this.focus('[data-action="reserve"] button');
+    }
+
+    protected askCancel(reservation: Reservation, event: Event): void {
+        this.done.set(null);
+        this.keepOpener(event);
+        this.cancelDialog()!.open(reservation);
+    }
+
+    /** The reservation is gone from its list, the outcome takes the focus: it says where the book goes. */
+    protected cancelled(cancelled: CancelledReservation): void {
+        this.done.set(cancelledOutcome(cancelled, this.day()));
+        this.focus('.book__outcome');
+    }
+
+    /** The window gives the focus back to what has it now, and not every browser gives it on a press. */
+    private keepOpener(event: Event): void {
+        this.opener = (event.target as HTMLElement).closest('button');
+        this.opener?.focus();
+    }
+
+    /** After the render: what gets the focus may be new on the screen. */
+    private focus(selector: string): void {
+        afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(),
+            {injector: this.injector});
     }
 }

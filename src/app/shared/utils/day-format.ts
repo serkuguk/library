@@ -15,3 +15,6 @@ export function dayFormat(): Signal<(day: string) => string> {
         return (day) => format.format(new Date(day));
     });
 }
+
+/** A written day that no line breaks inside: its spaces do not break. */
+export const wholeDay = (day: string): string => day.replace(/ /g, ' ');

@@ -39,7 +39,6 @@
     // the link is written as the button beside it
     .pill-link {
       font-size: 0.875rem;
-      font-weight: var(--p-button-label-font-weight, 500);
 
       .pi {
         font-size: 0.875rem;
@@ -72,7 +71,8 @@
     color: var(--color-text-muted);
   }
 
-  &__loans {
+  &__loans,
+  &__reservations {
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
@@ -82,14 +82,53 @@
     }
   }
 
+  &__block-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    // the heading keeps its height when the button comes and goes, so that the list below does not jump
+    min-height: 2.75rem;
+  }
+
+  // how a renewal, a reservation or a cancel ended; an empty region takes no room, so that the gaps do not add up
+  &__outcome,
+  &__refusal {
+    &:not(:has(p)) {
+      margin-block: -0.375rem;
+    }
+  }
+
+  // the region takes the focus after a cancel, its ring follows the corners of the strip
+  &__outcome {
+    border-radius: var(--radius-lg);
+  }
+
+  &__outcome p {
+    padding: 1rem 1.25rem;
+    color: var(--color-available);
+    background-color: var(--color-available-bg);
+  }
+
+  &__refusal {
+    color: var(--color-danger);
+  }
+
+  &__why {
+    color: var(--color-text-muted);
+  }
+
   &__list {
     list-style: none;
   }
 
-  &__loan {
+  &__loan,
+  &__reservation {
     display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
     padding: 0.875rem 1.25rem;
 
     & + & {
@@ -99,6 +138,43 @@
     // the words may be long, they break instead of leaving the card
     .record__mark {
       white-space: normal;
+    }
+  }
+
+  &__loan-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  &__note {
+    color: var(--color-text-muted);
+  }
+
+  &__actions-row {
+    display: flex;
+    flex-shrink: 0;
+    gap: 0 1.25rem;
+    font-size: 0.9375rem;
+  }
+
+  // the actions of a reservation are written as links, as on the page of the reservations
+  &__action {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: inherit;
+    color: var(--color-accent);
+    text-decoration: underline;
+    white-space: nowrap;
+
+    &--danger {
+      color: var(--color-danger);
     }
   }
 
@@ -124,5 +200,17 @@
 @media (max-width: 768px) {
   .reader {
     padding: 1rem;
+
+    // the button of a renewal goes under the words here
+    &__loan {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    // two actions of a reservation stand one under the other, so that the words keep their room
+    &__actions-row {
+      flex-direction: column;
+      align-items: flex-end;
+    }
   }
 }

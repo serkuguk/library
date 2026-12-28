@@ -1,0 +1,5 @@
+@for (part of (key() | translate: params() | numberedParts: numbers()); track $index) {
+
+  <span [class.number]="part.number">{{ part.text }}</span>
+
+}

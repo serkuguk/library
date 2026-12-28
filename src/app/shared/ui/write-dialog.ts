@@ -42,6 +42,11 @@ export function writeDialog(reload: () => void) {
             visible.set(true);
         },
 
+        /** What was said no longer holds: the user has changed what it was about. */
+        clearMessage(): void {
+            message.set(null);
+        },
+
         /** Nothing is sent; while an answer is on its way the window stays. */
         close(): void {
             if (!visible() || sending()) {
