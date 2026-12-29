@@ -1,0 +1,131 @@
+<div class="repairs">
+
+  <header class="repairs__header">
+    <h1 class="repairs__title">{{ 'PAGES.REPAIRS.TITLE' | translate }}</h1>
+    <app-button data-action="new" [label]="'PAGES.REPAIRS.NEW' | translate" (click)="askNew($event)"></app-button>
+  </header>
+
+  <p class="sr-only" role="status">
+    @if (board.isLoading()) {
+
+      {{ 'PAGES.REPAIRS.LOADING' | translate }}
+
+    } @else if (columns(); as shown) {
+
+      {{ 'PAGES.REPAIRS.SUMMARY' | translate: {
+          queued: shown[0].repairs.length,
+          inProgress: shown[1].repairs.length,
+          completed: shown[2].repairs.length
+      } }}
+
+    }
+  </p>
+
+  <!-- the region stays, so that how an action ended is announced and may take the focus -->
+  <div class="repairs__done" role="status" tabindex="-1">
+    @if (outcome(); as done) {
+
+      <p class="record__panel"><app-numbered-text [key]="done.key" [params]="done.params"/></p>
+
+    }
+  </div>
+
+  <div class="repairs__failure" role="alert" tabindex="-1">
+    @if (failure(); as key) {
+
+      <p class="record__panel">{{ key | translate }}</p>
+
+    }
+  </div>
+
+  @if (board.error() && !board.isLoading()) {
+
+    <div class="record__panel record__message" role="alert">
+      <p>{{ 'PAGES.REPAIRS.ERROR' | translate }}</p>
+      <app-button data-action="retry" [label]="'BUTTON.RETRY' | translate" (click)="retry()"></app-button>
+    </div>
+
+  } @else if (columns(); as shown) {
+
+    @if (phone()) {
+
+      <app-segmented-control
+          class="repairs__tabs segmented-pill"
+          data-field="tabs"
+          [ariaLabel]="'PAGES.REPAIRS.TABS_LABEL' | translate"
+          [items]="tabOptions()"
+          [value]="tab()"
+          (changed)="chooseTab($event)"
+      ></app-segmented-control>
+
+    }
+
+    <div class="repairs__board">
+      @for (column of shown; track column.id) {
+
+        <section class="repairs__column"
+                 [attr.data-column]="column.id"
+                 [attr.aria-labelledby]="'repairs-' + column.id"
+                 [hidden]="phone() && tab() !== column.id">
+          <!-- on a phone the tab already names the list -->
+          <h2 class="repairs__heading" [id]="'repairs-' + column.id" [class.sr-only]="phone()">
+            {{ 'PAGES.REPAIRS.COLUMN.' + column.id | translate }}
+            <small class="repairs__count">
+              @if (column.id === 'COMPLETED') {
+
+                {{ 'PAGES.REPAIRS.LAST_DAYS' | translate }}
+
+              } @else {
+
+                {{ column.repairs.length }}
+
+              }
+            </small>
+          </h2>
+
+          @if (column.repairs.length) {
+
+            <ul class="repairs__list">
+              @for (repair of column.repairs; track repair.id) {
+
+                <li>
+                  <app-repair-card [repair]="repair"
+                                   [busy]="starting() === repair.id"
+                                   (start)="start(repair)"
+                                   (finish)="askFinish(repair, $event)"
+                                   (writeOff)="askWriteOff(repair, $event)"></app-repair-card>
+                </li>
+
+              }
+            </ul>
+
+          } @else {
+
+            <p class="record__panel repairs__empty">{{ 'PAGES.REPAIRS.EMPTY.' + column.id | translate }}</p>
+
+          }
+        </section>
+
+      }
+    </div>
+
+  } @else {
+
+    <div class="record__panel record__skeleton" aria-hidden="true">
+      @for (bar of bars; track bar) {
+
+        <span class="record__bar"></span>
+
+      }
+    </div>
+
+  }
+
+  <app-new-repair-dialog (changed)="board.reload()" (done)="created($event)"></app-new-repair-dialog>
+  <app-finish-repair-dialog (changed)="board.reload()" (done)="completed($event)"></app-finish-repair-dialog>
+  <app-write-off-dialog [book]="writingOff()"
+                        [ownOutcome]="true"
+                        (changed)="board.reload()"
+                        (done)="writtenOff($event)"></app-write-off-dialog>
+
+</div>

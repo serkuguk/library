@@ -571,6 +571,95 @@
         "DAMAGE": "Daños",
         "LOST": "Pérdida"
       }
+    },
+    "REPAIRS": {
+      "TITLE": "Reparaciones",
+      "NEW": "Nueva reparación",
+      "LOADING": "Cargando las reparaciones",
+      "ERROR": "No se han podido cargar las reparaciones.",
+      "SUMMARY": "En cola: {{queued}}. En reparación: {{inProgress}}. Cerradas: {{completed}}.",
+      "TABS_LABEL": "Listas de reparaciones",
+      "TABS": {
+        "QUEUED": "En cola",
+        "IN_PROGRESS": "En curso",
+        "COMPLETED": "Cerradas"
+      },
+      "COLUMN": {
+        "QUEUED": "En cola",
+        "IN_PROGRESS": "En reparación",
+        "COMPLETED": "Cerradas"
+      },
+      "LAST_DAYS": "últimos 30 días",
+      "EMPTY": {
+        "QUEUED": "No hay ejemplares esperando.",
+        "IN_PROGRESS": "No hay ninguna reparación en curso.",
+        "COMPLETED": "Nada cerrado en los últimos 30 días."
+      },
+      "TYPE": {
+        "BINDING": "Encuadernación",
+        "PAGES": "Páginas",
+        "COVER": "Cubierta",
+        "CLEANING": "Limpieza",
+        "OTHER": "Otro"
+      },
+      "PRIORITY": {
+        "LOW": "Baja",
+        "NORMAL": "Normal",
+        "HIGH": "Alta"
+      },
+      "PRIORITY_MARK": {
+        "LOW": "Prioridad baja",
+        "HIGH": "Prioridad alta"
+      },
+      "CARD": {
+        "UNASSIGNED": "Sin asignar",
+        "QUEUED": "{{master}} · desde el {{date}}",
+        "IN_PROGRESS": "{{master}} · en reparación desde el {{date}}",
+        "COMPLETED": "Terminada el {{date}}",
+        "WRITTEN_OFF": "Dada de baja el {{date}}"
+      },
+      "ACTION": {
+        "START": "Empezar",
+        "FINISH": "Terminar",
+        "WRITE_OFF": "Dar de baja",
+        "START_LABEL": "Empezar la reparación de {{number}}",
+        "FINISH_LABEL": "Terminar la reparación de {{number}}",
+        "WRITE_OFF_LABEL": "Dar de baja el ejemplar {{number}}"
+      },
+      "OUTCOME": {
+        "SENT": "Enviado a reparar: {{number}}.",
+        "SENT_HELD": "Enviado a reparar: {{number}}. Aparta ahora el ejemplar {{other}} para {{name}} · {{ticket}}, hasta el {{date}}.",
+        "STARTED": "Reparación empezada: {{number}}.",
+        "DONE_HELD": "Reparación terminada: {{number}}. Apártalo para {{name}} · {{ticket}}, hasta el {{date}}.",
+        "DONE_FREE": "Reparación terminada: {{number}}. Ya está disponible.",
+        "WRITTEN_OFF": "Ejemplar dado de baja: {{number}}. La reparación queda cerrada."
+      },
+      "CREATE": {
+        "TITLE": "Nueva reparación",
+        "NUMBER": "Número de inventario",
+        "SEARCHING": "Buscando",
+        "NOT_FOUND": "No hay ningún ejemplar con este número.",
+        "LOOKUP_ERROR": "No se ha podido buscar el ejemplar.",
+        "HELD": "Está apartado para {{name}}: la reserva vuelve a la cola o recibe otro ejemplar.",
+        "TYPE": "Tipo de trabajo",
+        "PRIORITY": "Prioridad",
+        "PROBLEM": "Problema",
+        "MASTER": "Taller o persona (opcional)",
+        "SEND": "Enviar a reparar",
+        "GONE": "El ejemplar ya no existe.",
+        "REFUSAL": {
+          "COPY_IN_USE": "Este ejemplar está prestado. Primero hay que devolverlo.",
+          "COPY_WRITTEN_OFF": "Este ejemplar está dado de baja.",
+          "REPAIR_EXISTS": "Este ejemplar ya tiene una reparación abierta."
+        }
+      },
+      "FINISH": {
+        "TITLE": "Terminar la reparación",
+        "CONDITION": "Estado del ejemplar",
+        "ACTION": "Terminar",
+        "GONE": "La reparación ya no existe.",
+        "CLOSED": "La reparación ya está cerrada. El tablero se ha actualizado."
+      }
     }
   },
   "SIDENAV": {

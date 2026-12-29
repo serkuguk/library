@@ -1,0 +1,51 @@
+<app-dialog [visible]="visible()"
+            (visibleChange)="$event || close()"
+            [header]="'PAGES.REPAIRS.FINISH.TITLE' | translate"
+            [closeAriaLabel]="'BUTTON.CLOSE' | translate"
+            [closable]="!sending()"
+            [closeOnEscape]="!sending()">
+
+  <div class="write-dialog">
+    @if (repair(); as item) {
+
+      <p>
+        <b>{{ item.book.title }}</b> ·
+        <span class="finish-repair__number">{{ item.inventoryNumber }}</span>
+      </p>
+
+    }
+
+    <p id="finish-condition">{{ 'PAGES.REPAIRS.FINISH.CONDITION' | translate }}</p>
+    <app-segmented-control class="segmented-pill finish-repair__condition"
+                           data-field="condition"
+                           ariaLabelledBy="finish-condition"
+                           [items]="conditionOptions()"
+                           [value]="condition()"
+                           (changed)="choose($event)"></app-segmented-control>
+
+    <!-- the region stays and interrupts, so that a refusal is announced as soon as it comes -->
+    <div class="write-dialog__message" role="alert">
+      @if (message(); as key) {
+        <p>{{ key | translate }}</p>
+      }
+    </div>
+  </div>
+
+  <div class="write-dialog__actions" dialogActions>
+    <app-button class="button-touch"
+                data-action="cancel"
+                styleClass="p-button-outlined"
+                [label]="(refused() ? 'BUTTON.CLOSE' : 'BUTTON.CANCEL') | translate"
+                [disabled]="sending()"
+                (click)="close()"></app-button>
+
+    @if (!refused()) {
+
+      <app-button data-action="save"
+                  [label]="'PAGES.REPAIRS.FINISH.ACTION' | translate"
+                  [loading]="sending()"
+                  (click)="save()"></app-button>
+
+    }
+  </div>
+</app-dialog>

@@ -1,0 +1,152 @@
+<app-dialog [visible]="visible()"
+            (visibleChange)="$event || close()"
+            [header]="'PAGES.REPAIRS.CREATE.TITLE' | translate"
+            [closeAriaLabel]="'BUTTON.CLOSE' | translate"
+            [closable]="!sending()"
+            [closeOnEscape]="!sending()">
+
+  <div class="write-dialog new-repair">
+    <div class="new-repair__field">
+      <label for="repair-number">{{ 'PAGES.REPAIRS.CREATE.NUMBER' | translate }}</label>
+      <app-basic-input data-field="number"
+                       inputId="repair-number"
+                       autocomplete="off"
+                       autocapitalize="characters"
+                       placeholder=""
+                       [spellcheck]="false"
+                       [floatLabel]="false"
+                       [value]="typed()"
+                       (changed)="type($event)"
+                       (keydown.enter)="submitNumber($event)"></app-basic-input>
+    </div>
+
+    <p class="sr-only" role="status">
+      @if (found.isLoading()) {
+
+        {{ 'PAGES.REPAIRS.CREATE.SEARCHING' | translate }}
+
+      } @else if (copy(); as item) {
+
+        {{ item.book.title }}, {{ 'PAGES.BOOK.STATUS.' + item.status | translate }}
+
+      }
+    </p>
+
+    @if (copy(); as item) {
+
+      <p>
+        <b>{{ item.book.title }}</b> ·
+        <span class="record__mark"
+              [class.record__mark--held]="item.status === 'RESERVED'"
+              [class.record__mark--none]="item.status !== 'AVAILABLE' && item.status !== 'RESERVED'">
+          {{ 'PAGES.BOOK.STATUS.' + item.status | translate }}
+        </span>
+      </p>
+
+    }
+
+    <div class="write-dialog__message" role="alert">
+      @if (lookupMessage(); as key) {
+
+        <p>{{ key | translate }}</p>
+
+      }
+    </div>
+
+    @if (lookupFailed()) {
+
+      <div class="new-repair__failure" role="alert">
+        <p>{{ 'PAGES.REPAIRS.CREATE.LOOKUP_ERROR' | translate }}</p>
+        <app-button data-action="retry" [label]="'BUTTON.RETRY' | translate" (click)="retry()"></app-button>
+      </div>
+
+    }
+
+    @if (repairable(); as item) {
+
+      @if (item.setAside; as held) {
+
+        <p class="write-dialog__hint">{{ 'PAGES.REPAIRS.CREATE.HELD' | translate: {name: held.reader.name} }}</p>
+
+      }
+
+      <!-- Enter in the only field of one line sends it -->
+      <form class="write-dialog new-repair__work" [formGroup]="form" (ngSubmit)="save()">
+        <app-form-field #typeField
+                        data-field="type"
+                        [showLabel]="true"
+                        [isInline]="false"
+                        [required]="true"
+                        [label]="'PAGES.REPAIRS.CREATE.TYPE' | translate"
+                        [field]="form.controls.type"
+                        [errorMessages]="{required: 'ERRORS.FIELD_REQUIRED' | translate}">
+          <app-segmented-control class="segmented-cards"
+                                 formControlName="type"
+                                 variant="cards"
+                                 [items]="typeOptions()"
+                                 [attr.data-error-reserve]="typeField.errorMessage"></app-segmented-control>
+        </app-form-field>
+
+        <app-form-field data-field="priority"
+                        [showLabel]="true"
+                        [isInline]="false"
+                        [label]="'PAGES.REPAIRS.CREATE.PRIORITY' | translate"
+                        [field]="form.controls.priority">
+          <app-segmented-control class="segmented-pill new-repair__priority" formControlName="priority" [items]="priorityOptions()"></app-segmented-control>
+        </app-form-field>
+
+        <app-form-field #problemField
+                        data-field="problem"
+                        [showLabel]="true"
+                        [isInline]="false"
+                        [required]="true"
+                        [label]="'PAGES.REPAIRS.CREATE.PROBLEM' | translate"
+                        [field]="form.controls.problem"
+                        [errorMessages]="{
+                          required: 'ERRORS.FIELD_REQUIRED' | translate,
+                          maxlength: 'PAGES.BOOK_FORM.ERROR.TOO_LONG' | translate: {max: maxProblem}
+                        }">
+          <app-textarea formControlName="problem"
+                        [rows]="3"
+                        [maxLength]="maxProblem"
+                        [attr.data-error-reserve]="problemField.errorMessage"></app-textarea>
+        </app-form-field>
+
+        <app-form-field #masterField
+                        data-field="master"
+                        [showLabel]="true"
+                        [isInline]="false"
+                        [label]="'PAGES.REPAIRS.CREATE.MASTER' | translate"
+                        [field]="form.controls.master"
+                        [errorMessages]="{maxlength: 'PAGES.BOOK_FORM.ERROR.TOO_LONG' | translate: {max: maxMaster}}">
+          <app-basic-input formControlName="master"
+                           autocomplete="off"
+                           placeholder=""
+                           [floatLabel]="false"
+                           [attr.data-error-reserve]="masterField.errorMessage"></app-basic-input>
+        </app-form-field>
+      </form>
+
+    }
+
+    <!-- the region stays and interrupts, so that a refusal is announced as soon as it comes -->
+    <div class="write-dialog__message" role="alert">
+      @if (message(); as key) {
+        <p>{{ key | translate }}</p>
+      }
+    </div>
+  </div>
+
+  <div class="write-dialog__actions" dialogActions>
+    <app-button class="button-touch"
+                data-action="cancel"
+                styleClass="p-button-outlined"
+                [label]="'BUTTON.CANCEL' | translate"
+                [disabled]="sending()"
+                (click)="close()"></app-button>
+    <app-button data-action="save"
+                [label]="'PAGES.REPAIRS.CREATE.SEND' | translate"
+                [loading]="sending()"
+                (click)="save()"></app-button>
+  </div>
+</app-dialog>

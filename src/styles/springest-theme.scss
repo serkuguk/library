@@ -337,8 +337,51 @@
   }
 }
 
-// the three lists of the reservations: one pill, the chosen list tinted
-:root app-reservations app-segmented-control {
+// the choices of a new repair: cards beside each other, the chosen one tinted
+:root app-segmented-control.segmented-cards {
+  --p-togglebutton-background: var(--color-field);
+  --p-togglebutton-checked-background: var(--color-accent-bg);
+  --p-togglebutton-hover-background: var(--color-surface);
+  --p-togglebutton-border-color: var(--color-field-border);
+  --p-togglebutton-checked-border-color: var(--color-field-border);
+  --p-togglebutton-color: var(--color-text-primary);
+  --p-togglebutton-hover-color: var(--color-text-primary);
+  --p-togglebutton-checked-color: var(--color-accent);
+  --p-togglebutton-content-checked-background: transparent;
+  --p-togglebutton-content-checked-shadow: none;
+  --p-togglebutton-focus-ring-color: var(--color-accent);
+  --p-togglebutton-focus-ring-width: 2px;
+
+  .p-selectbutton.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    gap: 0.5rem;
+
+    .p-togglebutton {
+      justify-content: flex-start;
+      min-height: 2.75rem;
+      padding: 0.25rem 0.5rem;
+      border-width: 1.5px;
+      border-radius: var(--radius-md);
+      font-weight: 400;
+    }
+
+    // two cards stand side by side on a phone, a long word has to fit into one
+    .p-togglebutton-content {
+      justify-content: flex-start;
+      width: 100%;
+      padding-inline: 0;
+    }
+
+    .p-togglebutton-checked {
+      font-weight: 600;
+    }
+  }
+}
+
+// one pill, the chosen part tinted: the lists of the reservations, the tabs and the choices of the repairs
+:root app-reservations app-segmented-control,
+:root app-segmented-control.segmented-pill {
   --p-togglebutton-background: transparent;
   --p-togglebutton-checked-background: var(--color-accent-bg);
   --p-togglebutton-hover-background: var(--color-surface);
@@ -381,16 +424,15 @@
 }
 
 @media (max-width: 768px) {
-  :root app-reservations app-segmented-control .p-togglebutton {
+  :root app-reservations app-segmented-control .p-togglebutton,
+  :root app-segmented-control.segmented-pill .p-togglebutton {
+    flex: 1;
     min-height: 2.75rem;
     font-size: 0.9375rem;
   }
 
-  :root app-reservations app-segmented-control .p-togglebutton {
-    flex: 1;
-  }
-
-  :root app-reservations app-segmented-control .p-togglebutton-content {
+  :root app-reservations app-segmented-control .p-togglebutton-content,
+  :root app-segmented-control.segmented-pill .p-togglebutton-content {
     padding: 0 0.25rem;
     white-space: normal;
   }
@@ -423,6 +465,17 @@
 
 :root .form-field_error app-textarea textarea.p-textarea {
   border-color: var(--color-danger);
+}
+
+// the window of a new repair holds four fields: the line each keeps for its error is space enough
+:root app-new-repair-dialog app-form-field .form-field {
+  padding-bottom: 0;
+}
+
+// as an inline box it would leave room under itself, more than the other fields do
+:root app-new-repair-dialog app-textarea textarea.p-textarea {
+  display: block;
+  width: 100%;
 }
 
 /* ------------------------------- Select ------------------------------- */

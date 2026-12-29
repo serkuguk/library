@@ -65,10 +65,16 @@ export class WriteOffDialogComponent {
     private readonly injector = inject(Injector);
     private readonly writes = catalogWrites();
 
-    readonly book = input.required<BookDetails>();
+    /** What the window reads of the book: the board of the repairs knows no more of it. */
+    readonly book = input.required<Pick<BookDetails, 'id' | 'title' | 'copies'>>();
+    /** The page says the outcome of every write-off itself: the window then shows no message of its own. */
+    readonly ownOutcome = input(false);
     /** The card no longer shows what the catalogue holds. */
     readonly changed = output<void>();
-    /** The copy is written off; the page says what became of the reservation it held, if it did. */
+    /**
+     * The copy is written off; the page says what became of the reservation it held, if it did. With `ownOutcome`
+     * every write-off is told here.
+     */
     readonly done = output<WrittenOffCopy>();
 
     private readonly dialog = writeDialog(() => this.changed.emit());
@@ -77,7 +83,7 @@ export class WriteOffDialogComponent {
     protected readonly message = this.dialog.message;
 
     /** The copy the window was opened for, as it was then. */
-    protected readonly copy = signal<BookCopy | null>(null);
+    protected readonly copy = signal<Pick<BookCopy, 'inventoryNumber' | 'setAside'> | null>(null);
     /** The server has said the copy cannot be written off, there is nothing left but to close. */
     protected readonly refused = signal(false);
 
@@ -127,7 +133,7 @@ export class WriteOffDialogComponent {
         });
     }
 
-    open(copy: BookCopy): void {
+    open(copy: Pick<BookCopy, 'inventoryNumber' | 'setAside'>): void {
         this.copy.set(copy);
         this.refused.set(false);
         this.form.reset();
@@ -172,6 +178,12 @@ export class WriteOffDialogComponent {
         const outcome = writtenOffOutcome(copy, this.day());
 
         if (!outcome) {
+            if (this.ownOutcome() && !this.destroyed) {
+                this.done.emit(copy);
+
+                return;
+            }
+
             this.toast.mostrarToast(
                 this.translate.instant('PAGES.BOOK.WRITE_OFF.DONE', {number: unbroken(copy.inventoryNumber)}));
 

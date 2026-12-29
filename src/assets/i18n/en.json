@@ -571,6 +571,95 @@
         "DAMAGE": "Damage",
         "LOST": "Loss"
       }
+    },
+    "REPAIRS": {
+      "TITLE": "Repairs",
+      "NEW": "New repair",
+      "LOADING": "Loading the repairs",
+      "ERROR": "Could not load the repairs.",
+      "SUMMARY": "Queued: {{queued}}. In repair: {{inProgress}}. Closed: {{completed}}.",
+      "TABS_LABEL": "Lists of repairs",
+      "TABS": {
+        "QUEUED": "Queued",
+        "IN_PROGRESS": "Ongoing",
+        "COMPLETED": "Closed"
+      },
+      "COLUMN": {
+        "QUEUED": "Queued",
+        "IN_PROGRESS": "In repair",
+        "COMPLETED": "Closed"
+      },
+      "LAST_DAYS": "last 30 days",
+      "EMPTY": {
+        "QUEUED": "No copy is waiting.",
+        "IN_PROGRESS": "No repair is in progress.",
+        "COMPLETED": "Nothing was closed in the last 30 days."
+      },
+      "TYPE": {
+        "BINDING": "Binding",
+        "PAGES": "Pages",
+        "COVER": "Cover",
+        "CLEANING": "Cleaning",
+        "OTHER": "Other"
+      },
+      "PRIORITY": {
+        "LOW": "Low",
+        "NORMAL": "Normal",
+        "HIGH": "High"
+      },
+      "PRIORITY_MARK": {
+        "LOW": "Low priority",
+        "HIGH": "High priority"
+      },
+      "CARD": {
+        "UNASSIGNED": "Unassigned",
+        "QUEUED": "{{master}} · since {{date}}",
+        "IN_PROGRESS": "{{master}} · in repair since {{date}}",
+        "COMPLETED": "Finished on {{date}}",
+        "WRITTEN_OFF": "Written off on {{date}}"
+      },
+      "ACTION": {
+        "START": "Start",
+        "FINISH": "Finish",
+        "WRITE_OFF": "Write off",
+        "START_LABEL": "Start the repair of {{number}}",
+        "FINISH_LABEL": "Finish the repair of {{number}}",
+        "WRITE_OFF_LABEL": "Write off copy {{number}}"
+      },
+      "OUTCOME": {
+        "SENT": "Sent to repair: {{number}}.",
+        "SENT_HELD": "Sent to repair: {{number}}. Now set copy {{other}} aside for {{name}} · {{ticket}}, until {{date}}.",
+        "STARTED": "Repair started: {{number}}.",
+        "DONE_HELD": "Repair finished: {{number}}. Set it aside for {{name}} · {{ticket}}, until {{date}}.",
+        "DONE_FREE": "Repair finished: {{number}}. It is available.",
+        "WRITTEN_OFF": "Copy written off: {{number}}. The repair is closed."
+      },
+      "CREATE": {
+        "TITLE": "New repair",
+        "NUMBER": "Inventory number",
+        "SEARCHING": "Searching",
+        "NOT_FOUND": "No copy has this number.",
+        "LOOKUP_ERROR": "Could not look the copy up.",
+        "HELD": "It is set aside for {{name}}: the reservation goes back to the queue or gets another copy.",
+        "TYPE": "Kind of work",
+        "PRIORITY": "Priority",
+        "PROBLEM": "Problem",
+        "MASTER": "Workshop or person (optional)",
+        "SEND": "Send to repair",
+        "GONE": "The copy no longer exists.",
+        "REFUSAL": {
+          "COPY_IN_USE": "This copy is on loan. It has to be returned first.",
+          "COPY_WRITTEN_OFF": "This copy is written off.",
+          "REPAIR_EXISTS": "This copy already has an open repair."
+        }
+      },
+      "FINISH": {
+        "TITLE": "Finish the repair",
+        "CONDITION": "State of the copy",
+        "ACTION": "Finish",
+        "GONE": "The repair no longer exists.",
+        "CLOSED": "The repair is already closed. The board has been refreshed."
+      }
     }
   },
   "SIDENAV": {

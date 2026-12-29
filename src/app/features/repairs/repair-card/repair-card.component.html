@@ -1,0 +1,68 @@
+<article class="record__panel card">
+  <a class="card__title" [routerLink]="['/catalog', repair().book.id]">{{ repair().book.title }}</a>
+
+  <p class="card__tags">
+    <span class="card__number">{{ repair().inventoryNumber }}</span>
+    <span class="record__mark">{{ 'PAGES.REPAIRS.TYPE.' + repair().type | translate }}</span>
+
+    @if (open() && repair().priority !== 'NORMAL') {
+
+      <span class="record__mark" [class.record__mark--none]="repair().priority === 'HIGH'">
+        {{ 'PAGES.REPAIRS.PRIORITY_MARK.' + repair().priority | translate }}
+      </span>
+
+    }
+  </p>
+
+  <p>{{ repair().problem }}</p>
+
+  <p class="card__meta">
+    @if (open()) {
+
+      {{ 'PAGES.REPAIRS.CARD.' + repair().status | translate: {
+          master: repair().master || ('PAGES.REPAIRS.CARD.UNASSIGNED' | translate),
+          date: date()
+      } }}
+
+    } @else {
+
+      {{ 'PAGES.REPAIRS.CARD.' + repair().status | translate: {date: date()} }}
+
+    }
+  </p>
+
+  @if (open()) {
+
+    <div class="card__foot">
+      <button type="button"
+              class="card__write-off"
+              data-action="write-off"
+              [attr.aria-label]="'PAGES.REPAIRS.ACTION.WRITE_OFF_LABEL' | translate: {number: repair().inventoryNumber}"
+              (click)="writeOff.emit($event)">
+        {{ 'PAGES.REPAIRS.ACTION.WRITE_OFF' | translate }}
+      </button>
+
+      @if (repair().status === 'QUEUED') {
+
+        <app-button class="button-touch"
+                    data-action="start"
+                    styleClass="p-button-outlined"
+                    [aria]="{'aria-label': ('PAGES.REPAIRS.ACTION.START_LABEL' | translate: {number: repair().inventoryNumber})}"
+                    [label]="'PAGES.REPAIRS.ACTION.START' | translate"
+                    [loading]="busy()"
+                    (click)="start.emit()"></app-button>
+
+      } @else {
+
+        <app-button class="button-touch"
+                    data-action="finish"
+                    styleClass="p-button-outlined"
+                    [aria]="{'aria-label': ('PAGES.REPAIRS.ACTION.FINISH_LABEL' | translate: {number: repair().inventoryNumber})}"
+                    [label]="'PAGES.REPAIRS.ACTION.FINISH' | translate"
+                    (click)="finish.emit($event)"></app-button>
+
+      }
+    </div>
+
+  }
+</article>

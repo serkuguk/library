@@ -1,0 +1,102 @@
+.repairs {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 1.5rem;
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  &__title {
+    font-size: 2rem;
+  }
+
+  // an empty region takes no room, so that the gaps do not add up
+  &__done,
+  &__failure {
+    &:not(:has(p)) {
+      margin-block: -0.75rem;
+    }
+
+    p {
+      padding: 1rem 1.25rem;
+    }
+  }
+
+  &__done p {
+    color: var(--color-available);
+    background-color: var(--color-available-bg);
+  }
+
+  &__failure p {
+    color: var(--color-danger);
+    background-color: var(--color-danger-bg);
+  }
+
+  &__tabs {
+    align-self: stretch;
+  }
+
+  &__board {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+    gap: 1rem;
+  }
+
+  &__column {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  &__heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.75rem;
+    font-size: 1.25rem;
+  }
+
+  &__count {
+    font-family: var(--font-body);
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    list-style: none;
+  }
+
+  &__empty {
+    padding: 1.25rem;
+    color: var(--color-text-muted);
+  }
+}
+
+// narrower than the three columns need, one goes under the other
+@media (max-width: 1100px) {
+  .repairs__board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .repairs {
+    padding: 1rem;
+  }
+}

@@ -1,0 +1,9 @@
+.finish-repair__number {
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+// as wide as its two states, not as the window
+.finish-repair__condition {
+  align-self: flex-start;
+}
