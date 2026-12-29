@@ -1,3 +1,5 @@
+import {standing} from './testing/fines';
+import '@pages/fines/fines.component';
 import {provideHttpClient, withInterceptors} from '@angular/common/http';
 import {HttpTestingController, provideHttpClientTesting, TestRequest} from '@angular/common/http/testing';
 import {TestBed} from '@angular/core/testing';
@@ -119,6 +121,9 @@ describe('Routes', () => {
                 heldOf.push(request);
                 request.flush({reservations: [], maxReservations: 5, refusal: null});
             });
+            http.match(({url}) => url.endsWith('/standing')).forEach(request => request.flush(standing()));
+            http.match(({url}) => url.endsWith('/fines') || url.endsWith('/payments'))
+                .forEach(request => request.flush({items: [], page: 1, size: 10, total: 0}));
             http.match(ONE_READER).forEach((request) => request.flush(readerDetails(7)));
         }
     }
@@ -398,7 +403,7 @@ describe('Routes', () => {
         expect(page().querySelector('app-home')).not.toBeNull();
         expect(await open('/catalog', token)).toBe('/catalog');
         expect(await open('/fines', token)).toBe('/fines');
-        expect(page().querySelector('app-notfound-page')).not.toBeNull();
+        expect(page().querySelector('app-fines')).not.toBeNull();
         expect(await open('/', token)).toBe('/');
         expect(asked).toHaveLength(1);
     });
@@ -413,6 +418,9 @@ describe('Routes', () => {
         expect(await open('/', token)).toBe('/');
         expect(await open('/login', token)).toBe('/catalog');
         expect(await open('/dashboard', token)).toBe('/catalog');
+        expect(await open('/fines?reader=7', token)).toBe('/catalog');
+        expect(page().querySelector('app-fines')).toBeNull();
+        http.expectNone(({url}) => url.includes('/fines') || url.includes('/payments') || url.includes('/standing'));
         expect(asked).toHaveLength(1);
     });
 

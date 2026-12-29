@@ -30,6 +30,8 @@ export const ISSUE_REFUSALS: readonly IssueRefusal[] = [
     'reader-blocked',
     'reader-inactive',
     'reader-overdue',
+    'reader-temporarily-blocked',
+    'reader-debt',
     'reader-limit',
 ];
 

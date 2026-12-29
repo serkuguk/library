@@ -1,0 +1,183 @@
+.fines {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-width: 0;
+  padding: 1.5rem;
+  overflow-wrap: anywhere;
+
+  // one line: the search field, the two lists, then the buttons at the end; the boxes sit on the bottom edge
+  &__filters {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.75rem;
+  }
+
+  &__search {
+    flex: 2 1 12rem;
+    min-width: 0;
+  }
+
+  // a column is wide enough for the longest status
+  &__filters > div:not(&__search) {
+    flex: 1 1 12rem;
+    min-width: 0;
+  }
+
+  // as tall as the search field of the library, so the boxes of the line are level
+  &__filters select {
+    min-height: 3rem;
+  }
+
+  &__filters app-button {
+    flex: 0 0 auto;
+  }
+
+  &__reader,
+  &__pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  &__pagination {
+    margin-top: 1rem;
+    // the line is over the whole bar, not only over the buttons of the library
+    border-top: 1px solid var(--color-border);
+    // without the buttons the words would touch the line
+    padding-top: 0.5rem;
+  }
+
+  &__pagination app-pagination {
+    border-top: none;
+  }
+
+  &__table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    // `anywhere` of the page would let the columns shrink until words and amounts are cut
+    overflow-wrap: break-word;
+
+    th,
+    td {
+      padding: 0.75rem;
+      border-bottom: 1px solid var(--color-border);
+      vertical-align: top;
+    }
+
+    a {
+      display: inline-flex;
+      align-items: center;
+    }
+  }
+
+  // the headers of the amounts too
+  &__table &__amount {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__mobile-label {
+    display: none;
+  }
+
+  &__journal,
+  &__reader-results {
+    display: grid;
+    gap: 1rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__journal > li {
+    padding: 1rem;
+  }
+
+  &__journal ul {
+    padding-inline-start: 1.25rem;
+  }
+
+  button,
+  summary,
+  a {
+    min-height: 2.75rem;
+    color: var(--color-accent);
+  }
+
+  button {
+    display: block;
+    padding: 0.5rem;
+    background: transparent;
+    border: 1px solid var(--color-border);
+    font: inherit;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .record__skeleton {
+    padding: 0;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+}
+
+// the side menu leaves the eight columns little room here
+@media (min-width: 901px) and (max-width: 1100px) {
+  .fines__table th,
+  .fines__table td {
+    padding-inline: 0.5rem;
+  }
+}
+
+@media (max-width: 900px) {
+  .fines {
+    padding: 1rem;
+
+    &__filters {
+      display: grid;
+      grid-template-columns: 1fr;
+      align-items: stretch;
+    }
+
+    &__table,
+    &__table tbody,
+    &__table tr,
+    &__table td {
+      display: block;
+    }
+
+    &__table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+      overflow: hidden;
+    }
+
+    &__table tr {
+      padding: 0.75rem;
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    &__table td {
+      padding: 0.4rem;
+      border: none;
+      text-align: left;
+    }
+
+    &__table &__amount {
+      text-align: left;
+    }
+
+    &__mobile-label {
+      display: inline;
+    }
+  }
+}

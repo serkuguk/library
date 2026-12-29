@@ -11,6 +11,7 @@ import {
     linkedSignal,
     OnInit,
     signal,
+    viewChild,
 } from '@angular/core';
 import {RouterLink} from '@angular/router';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
@@ -23,6 +24,7 @@ import {readerToast} from '@shared/ui/reader-toast';
 import {SetAside} from '../../reservations/reservations.api';
 import {lateFocus} from '../late-focus';
 import {copyResource, inventoryNumberOf, loanWrites} from '../loans.api';
+import {AssessmentDialogComponent, AssessmentDone, moneyFormat, StandingComponent} from '../../fines';
 
 /** How many of the accepted books stay on the screen. */
 const ACCEPTED_KEPT = 10;
@@ -38,6 +40,15 @@ interface Accepted {
     setAside?: SetAside;
 }
 
+/** The fine that the window of an assessment has just written down. */
+interface Assessed {
+    lost: boolean;
+    title: string;
+    number: string;
+    name: string;
+    amount: string;
+}
+
 /** The words under the number: a key and what goes into it. */
 interface Message {
     key: string;
@@ -50,7 +61,7 @@ interface Message {
  */
 @Component({
     selector: 'app-return',
-    imports: [RouterLink, TranslatePipe, BasicInputComponent, ButtonComponent],
+    imports: [RouterLink, TranslatePipe, BasicInputComponent, ButtonComponent, AssessmentDialogComponent, StandingComponent],
     templateUrl: './return.component.html',
     styleUrls: ['../../../shared/ui/_record.scss', './return.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush
@@ -64,6 +75,13 @@ export class ReturnComponent implements OnInit {
     private readonly day = dayFormat();
     private readonly turn = lateFocus();
     private destroyed = false;
+    protected readonly assessmentDialog = viewChild(AssessmentDialogComponent);
+    private readonly standing = viewChild(StandingComponent);
+    /** The reader of the last book that was taken back or lost: their standing is shown. */
+    protected readonly standingReader = signal<{id: number; name: string} | undefined>(undefined);
+    /** It stays until the next search. */
+    protected readonly assessed = signal<Assessed | null>(null);
+    protected readonly money = moneyFormat();
 
     /** The text of the number field. */
     protected readonly typed = signal('');
@@ -187,6 +205,9 @@ export class ReturnComponent implements OnInit {
 
         this.failure.set(null);
         this.done.set(null);
+        this.assessed.set(null);
+        // the standing is of the reader of the book before
+        this.standingReader.set(undefined);
 
         if (number === this.asked()) {
             this.found.reload();
@@ -208,6 +229,11 @@ export class ReturnComponent implements OnInit {
         const loan = this.loan();
 
         if (!loan) {
+            return;
+        }
+
+        if (this.assessmentDialog()?.hasPending(loan.id)) {
+            this.assessmentDialog()?.open(loan, false);
             return;
         }
 
@@ -239,15 +265,10 @@ export class ReturnComponent implements OnInit {
                 }
 
                 this.sending.set(false);
-                this.done.set(done);
-                this.accepted.update((list) =>
-                    [done, ...list.filter(({id}) => id !== done.id)].slice(0, ACCEPTED_KEPT));
+                this.refreshStanding(returned.reader.id, returned.reader.name);
+                this.take(done);
                 this.asked.set(null);
-
-                // a number typed while the answer was on its way stays
-                if (inventoryNumberOf(this.typed()) === number) {
-                    this.typed.set('');
-                }
+                this.clearNumber(number);
 
                 if (this.turn.allowed()) {
                     this.focusNumber();
@@ -277,6 +298,45 @@ export class ReturnComponent implements OnInit {
                 }
             },
         });
+    }
+
+    /** The window has closed a loan: the book is taken back with a fine, or written down as lost. */
+    protected assessmentDone({loan, lost, result}: AssessmentDone): void {
+        const number = loan.inventoryNumber;
+        const book = {title: loan.book.title, number, name: loan.reader.name};
+
+        this.failure.set(null);
+        this.refreshStanding(result.assessment.readerId, result.assessment.readerName);
+        this.assessed.set({...book, lost, amount: result.assessment.amount});
+
+        // a lost book has not come back
+        if (!lost) {
+            this.take({...book, id: loan.id, overdueDays: result.overdueDays ?? 0, setAside: result.setAside});
+        }
+
+        if (this.asked() === number) {
+            this.asked.set(null);
+        }
+
+        this.clearNumber(number);
+        this.focusNumber();
+    }
+
+    private refreshStanding(id: number, name: string): void {
+        this.standingReader.set({id, name});
+        this.standing()?.reload();
+    }
+
+    private take(book: Accepted): void {
+        this.done.set(book);
+        this.accepted.update((list) => [book, ...list.filter(({id}) => id !== book.id)].slice(0, ACCEPTED_KEPT));
+    }
+
+    /** A number typed while the answer was on its way stays. */
+    private clearNumber(number: string): void {
+        if (inventoryNumberOf(this.typed()) === number) {
+            this.typed.set('');
+        }
     }
 
     private reasonOf(error: unknown): string {

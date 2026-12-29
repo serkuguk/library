@@ -7,6 +7,7 @@ import {ENV} from '@core/tokens/environment.token';
 import {PAGE_SIZE, PageResponse} from '@shared/api/page';
 import {WRITE_TIMEOUT_MS} from '@shared/api/write';
 import type {Reservation} from '../reservations/reservations.api';
+import type {ReaderStanding} from '../fines';
 
 /** The `type` of the refusals of a write that the form tells apart. */
 export const PROBLEM = {
@@ -64,6 +65,9 @@ export const RENEW_REFUSALS = [
     'renewals-off',
     'reader-blocked',
     'reader-inactive',
+    'reader-overdue',
+    'reader-temporarily-blocked',
+    'reader-debt',
     'book-awaited',
     'renewals-exhausted',
 ] as const;
@@ -76,7 +80,7 @@ export interface Renewal {
     used: number;
     remaining: number;
     /** The due day after a renewal made today. Of every open loan, also one that is refused: look at `refusal`. */
-    newDueDate?: string;
+    newDueDate?: string | null;
     /** The first reason the server would refuse a renewal for, `null` when it would not. */
     refusal: Exclude<RenewRefusal, 'loan-changed'> | null;
 }
@@ -97,9 +101,11 @@ export interface Loan {
 }
 
 /** Why a reader cannot be lent a book now, by the last part of the `type` of that refusal. */
-export type ReaderRefusal = 'reader-blocked' | 'reader-inactive' | 'reader-overdue' | 'reader-limit';
+export type ReaderRefusal = 'reader-blocked' | 'reader-inactive' | 'reader-overdue' | 'reader-limit' |
+    'reader-temporarily-blocked' | 'reader-debt';
 
 export interface ReaderLoans {
+    standing?: ReaderStanding;
     /** The open ones, the nearest due day first. */
     loans: Loan[];
     maxLoans: number;
@@ -109,7 +115,7 @@ export interface ReaderLoans {
 }
 
 /** Why a reader cannot make a new reservation, by the last part of the `type` of that refusal. */
-export type ReservingRefusal = 'reader-blocked' | 'reader-inactive' | 'reader-overdue' | 'reservation-limit';
+export type ReservingRefusal = Exclude<ReaderRefusal, 'reader-limit'> | 'reservation-limit';
 
 export interface ReaderReservations {
     /** The open ones of the reader. */

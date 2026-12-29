@@ -1,3 +1,4 @@
+import {standing} from '../../testing/fines';
 import {provideHttpClient, withInterceptors} from '@angular/common/http';
 import {HttpTestingController, provideHttpClientTesting, TestRequest} from '@angular/common/http/testing';
 import {BreakpointObserver} from '@angular/cdk/layout';
@@ -63,6 +64,8 @@ describe('Readers', () => {
         for (let turn = 0; turn < 3; turn++) {
             await jest.advanceTimersByTimeAsync(1);
             TestBed.tick();
+            http?.match(({url, method}) => method === 'GET' && url.endsWith('/standing'))
+                .filter(request => !request.cancelled).forEach(request => request.flush(standing()));
         }
     }
 
@@ -349,7 +352,7 @@ describe('Readers', () => {
             await noReservations();
             const request = loansAsked();
             expect(request.request.method).toBe('GET');
-            expect(text('h2')).toBe(card.LOANS);
+            expect(text('#reader-loans')).toBe(card.LOANS);
 
             await reply(request, readerLoans(0, {
                 loans: [
@@ -359,7 +362,7 @@ describe('Readers', () => {
                 ],
             }));
 
-            expect(text('h2')).toBe('En préstamo: 3 de 5');
+            expect(text('#reader-loans')).toBe('En préstamo: 3 de 5');
             expect(all('.reader__book').map((link) => [link.textContent!.trim(), link.getAttribute('href')])).toEqual(
                 [['Libro 1', '/catalog/3'], ['Libro 2', '/catalog/3'], ['Otro libro', '/catalog/9']]);
             expect(texts('.reader__number')).toEqual(['INV-2026-0001', 'INV-2026-0002', 'INV-2026-0003']);
@@ -375,7 +378,7 @@ describe('Readers', () => {
             TestBed.inject(TranslateService).use('en');
             await settle();
 
-            expect(text('h2')).toBe('On loan: 3 of 5');
+            expect(text('#reader-loans')).toBe('On loan: 3 of 5');
             expect(days()[0]).toEqual(['Issued on 26 Dec 2026', 'Due on 23 Dec 2026', 'Overdue by 3 days']);
             expect(days()[1][2]).toBe('Overdue by 1 day');
         });
@@ -383,7 +386,7 @@ describe('Readers', () => {
         it('QA-040 says that a reader has no books', async () => {
             await openCard();
 
-            expect(text('h2')).toBe('En préstamo: 0 de 5');
+            expect(text('#reader-loans')).toBe('En préstamo: 0 de 5');
             expect(text('.reader__loans p')).toBe(card.NO_LOANS);
             expect(page().querySelector('.reader__list')).toBeNull();
         });
@@ -414,7 +417,7 @@ describe('Readers', () => {
             expect(focused()).toBe(one('#reader-loans'));
             await reply(loansAsked(), readerLoans(1));
 
-            expect(text('h2')).toBe('En préstamo: 1 de 5');
+            expect(text('#reader-loans')).toBe('En préstamo: 1 de 5');
             expect(page().querySelector('.reader__loans [role="alert"] p')).toBeNull();
         });
 
@@ -690,23 +693,36 @@ describe('Readers', () => {
         });
 
         // QA-038
-        it('QA-038 reads the reservations again after a renewal: the last overdue book no longer stops a reservation',
-            async () => {
-                await go('/readers/7');
-                await reply(http.expectOne(`${API}/7`), KEPT);
-                await reply(loansAsked(), readerLoans(0, {loans: [renewable(1, {overdueDays: 3})], refusal: 'reader-overdue'}));
-                await reply(reservationsAsked(), heldBy(0, {refusal: 'reader-overdue'}));
-                expect(text('.reader__why')).toContain(card.WHY.READER_OVERDUE);
-                expect(page().querySelector('[data-action="reserve"] button')).toBeNull();
+        it('QA-038 reads the reservations again after a renewal: what stops a reservation now is said', async () => {
+            await go('/readers/7');
+            await reply(http.expectOne(`${API}/7`), KEPT);
+            await reply(loansAsked(), readerLoans(0, {loans: [renewable(1)]}));
+            await reply(reservationsAsked(), heldBy(0));
+            expect(page().querySelector('.reader__why')).toBeNull();
+            expect(page().querySelector('[data-action="reserve"] button')).not.toBeNull();
 
-                await press(renewButton(1)!);
-                await reply(renewAsked(1), once(1, '2027-01-12'));
-                await reply(loansAsked(), readerLoans(0, {loans: [once(1, '2027-01-12')]}));
-                await reply(reservationsAsked(), heldBy(0));
+            await press(renewButton(1)!);
+            await reply(renewAsked(1), once(1, '2027-01-12'));
+            await reply(loansAsked(), readerLoans(0, {loans: [once(1, '2027-01-12')]}));
+            await reply(reservationsAsked(), heldBy(0, {refusal: 'reservation-limit'}));
 
-                expect(page().querySelector('.reader__why')).toBeNull();
-                expect(page().querySelector('[data-action="reserve"] button')).not.toBeNull();
-            });
+            expect(text('.reader__why')).toContain('ya tiene el máximo de reservas permitido');
+            expect(page().querySelector('[data-action="reserve"] button')).toBeNull();
+        });
+
+        // QA-010
+        it('T9 QA-010 explains that an overdue book must be returned and offers no renewal', async () => {
+            await go('/readers/7');
+            await reply(http.expectOne(`${API}/7`), KEPT);
+            await reply(loansAsked(), readerLoans(0, {
+                loans: [refused(1, 'reader-overdue', {overdueDays: 3})], refusal: 'reader-overdue',
+            }));
+            await reply(reservationsAsked(), heldBy(0, {refusal: 'reader-overdue'}));
+            expect(notes()[0]).toContain(sp.PAGES.READER.RENEWAL.WHY.LOAN_OVERDUE);
+            expect(renewButton(1)).toBeNull();
+            expect(page().querySelector('[data-action="reserve"] button')).toBeNull();
+            http.expectNone(request => request.method === 'POST');
+        });
 
         // QA-038
         it('QA-038 takes the focus to the heading of the books when the book cannot be renewed any more', async () => {

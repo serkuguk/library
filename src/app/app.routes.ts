@@ -103,6 +103,13 @@ export const routes: Routes = [
     data: {roles: STAFF_ROLES}
   },
   {
+    path: 'fines',
+    loadComponent: () => import('@pages/fines/fines.component').then(c => c.FinesComponent),
+    canMatch: [isAuthCanMatch],
+    canActivate: [loggedGuard],
+    data: {roles: STAFF_ROLES}
+  },
+  {
     path: '**',
     canActivate: [loggedGuard],
     loadComponent: () => import('@pages/notfound-page/notfound-page.component').then(c => c.NotfoundPageComponent)

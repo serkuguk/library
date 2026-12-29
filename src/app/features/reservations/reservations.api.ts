@@ -28,6 +28,8 @@ export const RESERVE_REFUSALS = [
     'reader-blocked',
     'reader-inactive',
     'reader-overdue',
+    'reader-temporarily-blocked',
+    'reader-debt',
     'reservation-limit',
 ] as const;
 

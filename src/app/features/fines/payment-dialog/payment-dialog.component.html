@@ -1,0 +1,171 @@
+<app-dialog [visible]="visible()" (visibleChange)="$event || close()"
+            [header]="'PAGES.FINES.PAYMENT' | translate" [closeAriaLabel]="'BUTTON.CLOSE' | translate"
+            [closable]="!sending()" [closeOnEscape]="!sending()">
+  <form class="fine-form" novalidate (submit)="save($event)">
+
+    @if (name(); as reader) {
+
+      <p class="write-dialog__book">{{ reader }}</p>
+
+    }
+
+    @if (balance(); as owed) {
+
+      <p data-field="balance">{{ 'PAGES.FINES.BALANCE' | translate }}: {{ money()(owed) }}</p>
+
+    } @else {
+
+      <p data-field="balance">{{ 'PAGES.FINES.BALANCE_UNKNOWN' | translate }}</p>
+
+    }
+
+    <p>{{ 'PAGES.FINES.RECEIVED_ONLY' | translate }}</p>
+
+    @if (attempt(); as pending) {
+
+      <dl>
+        <dt>{{ 'PAGES.FINES.PAYMENT_AMOUNT' | translate }}</dt>
+        <dd>{{ money()(pending.body.amount) }}</dd>
+        <dt>{{ 'PAGES.FINES.METHOD' | translate }}</dt>
+        <dd>{{ ('PAGES.FINES.' + pending.body.method) | translate }}</dd>
+
+        @if (pending.body.method === 'CARD') {
+
+          <dt>{{ 'PAGES.FINES.CARD_CONFIRMED' | translate }}</dt>
+          <dd>{{ 'PAGES.FINES.CONFIRMED' | translate }}</dd>
+
+        }
+      </dl>
+
+      <!-- right after the answer the region below says it, then these words are not written twice -->
+      @if (pending.state === 'unknown' && message() !== 'PAGES.FINES.PAYMENT_UNKNOWN') {
+
+        <p>{{ 'PAGES.FINES.PAYMENT_UNKNOWN' | translate }}</p>
+
+      } @else if (pending.state === 'conflict') {
+
+        @if (message() !== 'PAGES.FINES.PAYMENT_CONFLICT') {
+
+          <p>{{ 'PAGES.FINES.PAYMENT_CONFLICT' | translate }}</p>
+
+        }
+
+        <p>{{ 'PAGES.FINES.EXTERNAL_RECONCILIATION' | translate }}</p>
+        <a routerLink="/fines" [queryParams]="{reader: readerId(), status: 'ALL'}"
+           (click)="showHistory()">{{ 'PAGES.FINES.HISTORY' | translate }}</a>
+        <label class="fine-form__check">
+          <input type="checkbox" name="reconciled" [ngModel]="reconciled()" (ngModelChange)="reconciled.set($event)">
+          {{ 'PAGES.FINES.EXTERNALLY_RECONCILED' | translate }}
+        </label>
+        <app-button class="button-touch"
+                    data-action="new-payment"
+                    styleClass="p-button-outlined"
+                    [label]="'PAGES.FINES.NEW_SEPARATE_PAYMENT' | translate"
+                    [disabled]="!reconciled()"
+                    (click)="newPayment()"></app-button>
+
+      }
+
+    } @else {
+
+      <fieldset>
+        <legend>{{ 'PAGES.FINES.METHOD' | translate }}</legend>
+        <label class="fine-form__check">
+          <input type="radio" name="method" value="CASH" [ngModel]="method()" (ngModelChange)="choose($event)">
+          {{ 'PAGES.FINES.CASH' | translate }}
+        </label>
+        <label class="fine-form__check">
+          <input type="radio" name="method" value="CARD" [ngModel]="method()" (ngModelChange)="choose($event)">
+          {{ 'PAGES.FINES.CARD' | translate }}
+        </label>
+      </fieldset>
+      <label for="payment-amount">{{ 'PAGES.FINES.PAYMENT_AMOUNT' | translate }} (EUR)</label>
+      <input id="payment-amount" name="amount" inputmode="decimal" required autocomplete="off"
+             [attr.aria-invalid]="invalid() === 'amount' ? 'true' : null"
+             [attr.aria-describedby]="invalid() === 'amount' ? 'payment-amount-error' : null"
+             [ngModel]="amount()" (ngModelChange)="typeAmount($event)">
+
+      @if (invalid() === 'amount') {
+
+        <p id="payment-amount-error" class="fine-form__error">{{ 'PAGES.FINES.INVALID_AMOUNT' | translate }}</p>
+
+      }
+
+      @if (method() === 'CARD') {
+
+        <label class="fine-form__check">
+          <input name="confirmed" type="checkbox" required
+                 [attr.aria-invalid]="invalid() === 'confirmed' ? 'true' : null"
+                 [attr.aria-describedby]="invalid() === 'confirmed' ? 'payment-card-error' : null"
+                 [ngModel]="confirmed()" (ngModelChange)="confirm($event)">
+          {{ 'PAGES.FINES.CARD_CONFIRMED' | translate }}
+        </label>
+
+        @if (invalid() === 'confirmed') {
+
+          <p id="payment-card-error" class="fine-form__error">{{ 'PAGES.FINES.CONFIRM_CARD' | translate }}</p>
+
+        }
+
+      }
+
+      @if (after(); as left) {
+
+        <p data-field="after">{{ 'PAGES.FINES.BALANCE_AFTER' | translate: {amount: money()(left)} }}</p>
+
+      }
+
+    }
+
+    @if (others().length) {
+
+      <p>{{ 'PAGES.FINES.OTHER_RESTRICTIONS' | translate }}</p>
+      <ul data-field="others">
+        @for (restriction of others(); track restriction.code) {
+
+          <li>
+            {{ restrictionKey(restriction.code) | translate }}
+
+            @if (restriction.until; as until) {
+
+              <span>{{ 'PAGES.FINES.UNTIL' | translate: {date: moment()(until, standing()!.timezone)} }}</span>
+
+            }
+          </li>
+
+        }
+      </ul>
+
+    }
+
+    <div class="write-dialog__message" role="alert" tabindex="-1">
+      @if (message(); as key) {
+
+        <p>{{ key | translate }}</p>
+
+      }
+    </div>
+  </form>
+
+  <div class="write-dialog__actions" dialogActions>
+    <app-button class="button-touch"
+                data-action="cancel"
+                styleClass="p-button-outlined"
+                [label]="'BUTTON.CLOSE' | translate"
+                [disabled]="sending()"
+                (click)="close()"></app-button>
+
+    @if (attempt()?.state !== 'conflict') {
+
+      <app-button class="button-touch"
+                  data-action="pay"
+                  [label]="attempt() ? ('PAGES.FINES.CHECK_PAYMENT' | translate)
+                      : paying() ? ('PAGES.FINES.REGISTER_AMOUNT' | translate: {amount: money()(paying()!)})
+                      : ('PAGES.FINES.REGISTER_PAYMENT' | translate)"
+                  [disabled]="!attempt() && !standing()"
+                  [loading]="sending()"
+                  (click)="save()"></app-button>
+
+    }
+  </div>
+</app-dialog>

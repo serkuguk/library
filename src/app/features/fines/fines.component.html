@@ -1,0 +1,309 @@
+<div class="fines">
+  <h1>{{ 'PAGES.FINES.TITLE' | translate }}</h1>
+
+  <div class="fines__filters fine-form">
+    <div class="fines__search">
+      <app-basic-input data-field="fine-reader" [floatLabel]="false" [value]="typed()" (changed)="typed.set($event)"
+                       [placeholder]="'PAGES.FINES.SEARCH_READER' | translate" [ariaLabel]="'PAGES.FINES.SEARCH_READER' | translate"
+                       (keydown.enter)="search()"></app-basic-input>
+    </div>
+    <div>
+      <label for="fine-status">{{ 'PAGES.FINES.STATUS' | translate }}</label>
+      <select id="fine-status" name="status" [ngModel]="filter()" (ngModelChange)="chooseStatus($event)">
+        @for (status of statuses; track status) {
+
+          <option [value]="status">{{ ('PAGES.FINES.STATUSES.' + status) | translate }}</option>
+
+        }
+      </select>
+    </div>
+    <div>
+      <label for="fine-type">{{ 'PAGES.FINES.TYPE' | translate }}</label>
+      <select id="fine-type" name="type" [ngModel]="kind()" (ngModelChange)="chooseType($event)">
+        <option value="">{{ 'PAGES.FINES.ALL_TYPES' | translate }}</option>
+        <option value="DAMAGE">{{ 'PAGES.FINES.TYPES.DAMAGE' | translate }}</option>
+        <option value="LOST">{{ 'PAGES.FINES.TYPES.LOST' | translate }}</option>
+      </select>
+    </div>
+    <app-button class="button-touch"
+                data-action="search-reader"
+                [label]="'PAGES.FINES.SEARCH' | translate"
+                (click)="search()"></app-button>
+    <app-button class="button-touch"
+                data-action="reset-filters"
+                styleClass="p-button-outlined"
+                [label]="'PAGES.FINES.RESET_FILTERS' | translate"
+                (click)="reset()"></app-button>
+  </div>
+
+  @if (readers.isLoading()) {
+
+    <p class="sr-only" role="status">{{ 'PAGES.FINES.LOADING' | translate }}</p>
+    <div class="record__skeleton" aria-hidden="true">
+      @for (bar of bars; track bar) {
+
+        <span class="record__bar"></span>
+
+      }
+    </div>
+
+  } @else if (readers.error()) {
+
+    <p role="alert">{{ 'PAGES.FINES.READ_ERROR' | translate }}</p>
+    <app-button class="button-touch"
+                styleClass="p-button-outlined"
+                [label]="'BUTTON.RETRY' | translate"
+                (click)="readers.reload()"></app-button>
+
+  } @else if (readers.hasValue()) {
+
+    <ul class="fines__reader-results">
+      @for (reader of readers.value().items; track reader.id) {
+
+        <li><button type="button" (click)="choose(reader.id)">{{ reader.name }} · {{ reader.ticket }}</button></li>
+
+      } @empty {
+
+        <li>{{ 'PAGES.FINES.NO_READERS' | translate }}</li>
+
+      }
+    </ul>
+
+    @if (readers.value().total > readers.value().items.length) {
+
+      <p class="fines__more">
+        {{ 'PAGES.FINES.MORE_READERS' | translate: {shown: readers.value().items.length, total: readers.value().total} }}
+      </p>
+
+    }
+
+  }
+
+  @if (readerId(); as id) {
+
+    <div class="fines__reader" tabindex="-1">
+      @if (selected.hasValue()) {
+
+        <a [routerLink]="['/readers', id]">{{ selected.value().name }} · {{ selected.value().ticket }}</a>
+
+      } @else if (selected.isLoading()) {
+
+        <p role="status">{{ 'PAGES.FINES.LOADING' | translate }}</p>
+
+      } @else if (selected.error()) {
+
+        <p role="alert">{{ 'PAGES.FINES.READ_ERROR' | translate }}</p>
+        <app-button class="button-touch"
+                    styleClass="p-button-outlined"
+                    [label]="'BUTTON.RETRY' | translate"
+                    (click)="selected.reload()"></app-button>
+
+      }
+
+      <app-button class="button-touch"
+                  data-action="all-readers"
+                  styleClass="p-button-outlined"
+                  [label]="'PAGES.FINES.ALL_READERS' | translate"
+                  (click)="choose(undefined)"></app-button>
+    </div>
+    <app-reader-standing [readerId]="id" [name]="selected.hasValue() ? selected.value().name : undefined"
+                         (historyAsked)="showHistory()"
+                         (changed)="reload()"></app-reader-standing>
+
+  }
+
+  <section #list tabindex="-1" [attr.aria-label]="'PAGES.FINES.TITLE' | translate">
+    @if (fines.isLoading()) {
+
+      <p class="sr-only" role="status">{{ 'PAGES.FINES.LOADING' | translate }}</p>
+
+    }
+
+    @if (fineList(); as shown) {
+
+      @if (shown.page.items.length) {
+
+        <table class="fines__table record__panel"
+               [class.record__table--stale]="fines.isLoading()"
+               [attr.aria-busy]="fines.isLoading()">
+          <caption class="sr-only">{{ 'PAGES.FINES.TITLE' | translate }}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{{ 'PAGES.FINES.NUMBER' | translate }}</th>
+              <th scope="col">{{ 'PAGES.FINES.READER' | translate }}</th>
+              <th scope="col">{{ 'PAGES.FINES.BOOK' | translate }}</th>
+              <th scope="col">{{ 'PAGES.FINES.TYPE' | translate }}</th>
+              <th class="fines__amount" scope="col">{{ 'PAGES.FINES.AMOUNT' | translate }}</th>
+              <th class="fines__amount" scope="col">{{ 'PAGES.FINES.PAID' | translate }}</th>
+              <th class="fines__amount" scope="col">{{ 'PAGES.FINES.OUTSTANDING' | translate }}</th>
+              <th scope="col">{{ 'PAGES.FINES.STATUS' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (fine of shown.page.items; track fine.id) {
+
+              <tr>
+                <td><span class="fines__mobile-label">{{ 'PAGES.FINES.NUMBER' | translate }}: </span>{{ fine.id }}</td>
+                <td>
+                  <a [routerLink]="['/readers', fine.readerId]">{{ fine.readerName }} · {{ fine.ticket }}</a>
+                  <button type="button" (click)="choose(fine.readerId)">{{ 'PAGES.FINES.READER_ACCOUNT' | translate }}</button>
+                </td>
+                <td>
+                  {{ fine.bookTitle }} · {{ fine.inventoryNumber }}
+
+                  @if (fine.description || fine.amountChangeReason) {
+
+                    <details>
+                      <summary>{{ 'PAGES.FINES.DETAILS' | translate }}</summary>
+                      <p>{{ fine.description }}</p>
+                      <p>{{ fine.amountChangeReason }}</p>
+                    </details>
+
+                  }
+                </td>
+                <td>{{ (fine.templateLabelKey ?? ('PAGES.FINES.TYPES.' + fine.type)) | translate }}</td>
+                <td class="fines__amount"><span class="fines__mobile-label">{{ 'PAGES.FINES.AMOUNT' | translate }}: </span>{{ money()(fine.amount) }}</td>
+                <td class="fines__amount"><span class="fines__mobile-label">{{ 'PAGES.FINES.PAID' | translate }}: </span>{{ money()(fine.paidAmount) }}</td>
+                <td class="fines__amount"><span class="fines__mobile-label">{{ 'PAGES.FINES.OUTSTANDING' | translate }}: </span>{{ money()(fine.outstandingAmount) }}</td>
+                <td>{{ ('PAGES.FINES.STATUSES.' + fine.status) | translate }}</td>
+              </tr>
+
+            }
+          </tbody>
+        </table>
+
+      } @else {
+
+        <p class="record__panel record__message">{{ 'PAGES.FINES.EMPTY' | translate }}</p>
+
+      }
+
+      <nav #finePages class="fines__pagination" [attr.aria-label]="'PAGES.FINES.PAGES' | translate">
+        <p>
+          {{ (shown.page.total === 1 ? 'PAGES.FINES.PAGE_ONE' : 'PAGES.FINES.PAGE')
+              | translate: {page: shown.page.page, total: shown.page.total} }}
+        </p>
+
+        @if (shown.page.total > pageSize) {
+
+          <!-- a new one for every list: its own page must not outlive the list it turned -->
+          @for (list of [shown.list]; track list) {
+
+            <app-pagination [first]="(markedPage() - 1) * pageSize"
+                            [rows]="pageSize"
+                            [totalRecords]="shown.page.total"
+                            (pageChange)="choosePage($event, finePages)"></app-pagination>
+
+          }
+
+        }
+      </nav>
+
+    } @else if (fines.isLoading()) {
+
+      <div class="record__skeleton" aria-hidden="true">
+        @for (bar of bars; track bar) {
+
+          <span class="record__bar"></span>
+
+        }
+      </div>
+
+    } @else if (fines.error()) {
+
+      <p role="alert">{{ 'PAGES.FINES.READ_ERROR' | translate }}</p>
+      <app-button class="button-touch"
+                  data-action="retry-fines"
+                  styleClass="p-button-outlined"
+                  [label]="'BUTTON.RETRY' | translate"
+                  (click)="fines.reload(); list.focus()"></app-button>
+
+    }
+  </section>
+
+  @if (readerId()) {
+
+    <section class="fines__payments" [attr.aria-label]="'PAGES.FINES.PAYMENT_HISTORY' | translate">
+      <h2 #historyHeading data-field="payment-history" tabindex="-1">{{ 'PAGES.FINES.PAYMENT_HISTORY' | translate }}</h2>
+
+      @if (payments.isLoading()) {
+
+        <p class="sr-only" role="status">{{ 'PAGES.FINES.LOADING' | translate }}</p>
+
+      }
+
+      @if (paymentList(); as history) {
+
+        <ul class="fines__journal" [attr.aria-busy]="payments.isLoading()">
+          @for (payment of history.page.items; track payment.id) {
+
+            <li class="record__panel">
+              <p>{{ 'PAGES.FINES.PAYMENT_NUMBER' | translate: {id: payment.id} }} · {{ money()(payment.amount) }} · {{ ('PAGES.FINES.' + payment.method) | translate }}</p>
+              <p data-field="paid-at">
+                @if (zone(); as timezone) {
+
+                  {{ moment()(payment.paidAt, timezone) }} ·
+
+                }
+
+                {{ payment.receivedByDisplayName }}
+              </p>
+              <ul>
+                @for (allocation of payment.allocations; track allocation.fineId) {
+
+                  <li>{{ 'PAGES.FINES.ALLOCATION' | translate: {id: allocation.fineId, amount: money()(allocation.amount)} }}</li>
+
+                }
+              </ul>
+            </li>
+
+          } @empty {
+
+            <li>{{ 'PAGES.FINES.NO_PAYMENTS' | translate }}</li>
+
+          }
+        </ul>
+        <nav #paymentPages class="fines__pagination" [attr.aria-label]="'PAGES.FINES.PAYMENT_PAGES' | translate">
+          <p>
+            {{ (history.page.total === 1 ? 'PAGES.FINES.PAGE_ONE' : 'PAGES.FINES.PAGE')
+                | translate: {page: history.page.page, total: history.page.total} }}
+          </p>
+
+          @if (history.page.total > pageSize) {
+
+            <!-- a new one for every list: its own page must not outlive the list it turned -->
+            @for (list of [history.list]; track list) {
+
+              <app-pagination [first]="(markedPaymentPage() - 1) * pageSize"
+                              [rows]="pageSize"
+                              [totalRecords]="history.page.total"
+                              (pageChange)="choosePaymentPage($event, paymentPages)"></app-pagination>
+
+            }
+
+          }
+        </nav>
+
+      } @else if (payments.isLoading()) {
+
+        <div class="record__skeleton" aria-hidden="true">
+          @for (bar of bars; track bar) {
+
+            <span class="record__bar"></span>
+
+          }
+        </div>
+
+      } @else if (payments.error()) {
+
+        <p role="alert">{{ 'PAGES.FINES.READ_ERROR' | translate }}</p>
+        <app-button class="button-touch"
+                    styleClass="p-button-outlined"
+                    [label]="'BUTTON.RETRY' | translate"
+                    (click)="payments.reload(); historyHeading.focus()"></app-button>
+
+      }
+    </section>
+
+  }
+</div>

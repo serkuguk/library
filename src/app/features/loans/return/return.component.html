@@ -101,8 +101,24 @@
 
       }
 
+      <div class="return__assess">
+        <app-button class="button-touch"
+                    data-action="assess"
+                    styleClass="p-button-outlined"
+                    [label]="'PAGES.FINES.ASSESS_DAMAGE' | translate"
+                    [disabled]="sending() || found.isLoading()"
+                    (click)="assessmentDialog()?.open(open, false, $event)"></app-button>
+        <app-button class="button-touch"
+                    data-action="lost"
+                    styleClass="p-button-outlined"
+                    [label]="'PAGES.FINES.LOST' | translate"
+                    [aria]="{'aria-label': ('PAGES.FINES.LOST_LABEL' | translate: {title: open.book.title})}"
+                    [disabled]="sending() || found.isLoading()"
+                    (click)="assessmentDialog()?.open(open, true, $event)"></app-button>
+      </div>
+
       <!-- no press of a pointer takes the focus, not even one on the button while it is off: the scan stays -->
-      <app-button class="return__accept"
+      <app-button class="return__accept button-touch"
                   data-action="accept"
                   (pointerdown)="$event.preventDefault()"
                   [label]="'PAGES.RETURN.ACTION' | translate"
@@ -149,6 +165,26 @@
 
     }
   </div>
+
+  <!-- the region stays, so that the outcome of an assessment is announced -->
+  <div role="status">
+    @if (assessed(); as written) {
+
+      <article class="record__panel return__card" data-field="assessed">
+        <p>{{ (written.lost ? 'PAGES.RETURN.LOSS_DONE' : 'PAGES.RETURN.DAMAGE_DONE') | translate: written }}</p>
+        <p class="return__amount">{{ 'PAGES.RETURN.ASSESSED' | translate: {amount: money()(written.amount)} }}</p>
+      </article>
+
+    }
+  </div>
+
+  <app-assessment-dialog (done)="assessmentDone($event)" (changed)="found.reload()"></app-assessment-dialog>
+
+  @if (standingReader(); as reader) {
+
+    <app-reader-standing [readerId]="reader.id" [name]="reader.name"></app-reader-standing>
+
+  }
 
   @if (accepted().length) {
 

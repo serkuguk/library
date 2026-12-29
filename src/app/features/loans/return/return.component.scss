@@ -70,8 +70,19 @@
     color: var(--color-text-muted);
   }
 
+  &__assess {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
   &__accept {
     align-self: flex-end;
+  }
+
+  &__amount {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
 
   &__failure {

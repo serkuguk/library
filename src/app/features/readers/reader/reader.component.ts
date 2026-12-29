@@ -38,6 +38,7 @@ import {readerToast} from '@shared/ui/reader-toast';
 import {NumberedTextComponent} from '@shared/ui/numbered-text/numbered-text.component';
 import {FROM_READER_FORM} from '../readers.navigation';
 import {BlockDialogComponent} from './block-dialog/block-dialog.component';
+import {AssessmentDialogComponent, StandingComponent} from '../../fines';
 
 /** The key of a reason in a group of the texts of the card: `reader-blocked` is `READER_BLOCKED`. */
 const reasonKey = (group: string, code: string): string => `PAGES.READER.${group}.${code.replace(/-/g, '_').toUpperCase()}`;
@@ -65,6 +66,8 @@ interface Problem {
         ReserveDialogComponent,
         CancelReservationDialogComponent,
         NumberedTextComponent,
+        StandingComponent,
+        AssessmentDialogComponent,
     ],
     templateUrl: './reader.component.html',
     styleUrls: ['../../../shared/ui/_record.scss', './reader.component.scss'],
@@ -84,6 +87,8 @@ export class ReaderComponent {
     private readonly cancelDialog = viewChild(CancelReservationDialogComponent);
     private readonly blockButton = viewChild('blockButton', {read: ElementRef<HTMLElement>});
     private readonly blockDialog = viewChild(BlockDialogComponent);
+    private readonly standing = viewChild(StandingComponent);
+    protected readonly assessmentDialog = viewChild(AssessmentDialogComponent);
     private destroyed = false;
     /** The button that has opened a window. */
     private opener: HTMLElement | null = null;
@@ -129,13 +134,19 @@ export class ReaderComponent {
     protected readonly loans = computed(() => {
         const day = this.day();
 
-        return (this.holdings()?.loans ?? []).map((loan) => ({
-            ...loan,
-            issuedOn: day(loan.issuedAt),
-            dueOn: day(loan.dueDate),
-            newDueOn: loan.renewal.newDueDate ? wholeDay(day(loan.renewal.newDueDate)) : '',
-            why: loan.renewal.refusal ? reasonKey('RENEWAL.WHY', loan.renewal.refusal) : null,
-        }));
+        return (this.holdings()?.loans ?? []).map((loan) => {
+            const refusal = loan.renewal.refusal;
+            // the late book itself is to be brought back, the others say that the reader has one
+            const why = refusal === 'reader-overdue' && loan.overdueDays ? 'loan-overdue' : refusal;
+
+            return {
+                ...loan,
+                issuedOn: day(loan.issuedAt),
+                dueOn: day(loan.dueDate),
+                newDueOn: loan.renewal.newDueDate ? wholeDay(day(loan.renewal.newDueDate)) : '',
+                why: why ? reasonKey('RENEWAL.WHY', why) : null,
+            };
+        });
     });
 
     /** The loan that is being renewed. Only one at a time: the line above the books has room for one answer. */
@@ -379,7 +390,7 @@ export class ReaderComponent {
     }
 
     /** The books are read again, and the focus goes to the book that was renewed. */
-    private reread(loanId: number): void {
+    protected reread(loanId: number): void {
         this.refocus = loanId;
         // what stops a reservation or a loan, such as an overdue book, comes from the same books
         this.readAgain();
@@ -414,6 +425,7 @@ export class ReaderComponent {
     private readAgain(): void {
         this.pending.reload();
         this.onHand.reload();
+        this.standing()?.reload();
     }
 
     /**

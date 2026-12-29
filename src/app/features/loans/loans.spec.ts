@@ -1,3 +1,4 @@
+import {fine, standing} from '../../testing/fines';
 import {provideHttpClient, withInterceptors} from '@angular/common/http';
 import {HttpTestingController, provideHttpClientTesting, TestRequest} from '@angular/common/http/testing';
 import {Component} from '@angular/core';
@@ -67,6 +68,8 @@ describe('Loans', () => {
         for (let turn = 0; turn < 3; turn++) {
             await jest.advanceTimersByTimeAsync(1);
             TestBed.tick();
+            http?.match(({url, method}) => method === 'GET' && url.endsWith('/standing'))
+                .filter(request => !request.cancelled).forEach(request => request.flush(standing()));
         }
     }
 
@@ -555,6 +558,31 @@ describe('Loans', () => {
                 expect(text('.issue__action [role="alert"]')).toBe('');
                 expect(focused()).toBe(numberField());
                 expect(selected(numberField())).toBe(NUMBER);
+            });
+
+        // QA-010: the term is counted by the server, the page only writes the day it was given
+        it.each([
+            ['a summer loan', '2027-07-31', '31 jul 2027'],
+            ['a regular loan', '2027-10-15', '15 oct 2027'],
+        ])('T9 QA-010 shows the day the server gives for %s', async (_, nextDueDate, day) => {
+            await go('/issue');
+            await find();
+            await choose(readerLoans(2, {nextDueDate}));
+
+            expect(text('.issue__due')).toBe(`Devolver hasta el ${day}`);
+        });
+
+        // QA-010
+        it.each(['reader-debt', 'reader-temporarily-blocked'] as const)(
+            'T9 QA-010 lends nothing to a reader refused with %s', async (refusal) => {
+                await go('/issue');
+                await find();
+                await choose(readerLoans(2, {refusal}));
+
+                expect(text('.issue__action [role="alert"]')).toBe(phrase(refusal));
+                expect(button('issue')).toBeNull();
+                expect(focused()).toBe(button('recheck'));
+                http.expectNone(({method}) => method === 'POST');
             });
 
         // QA-036
@@ -1301,6 +1329,23 @@ describe('Loans', () => {
             expect(texts('.return__item')[9]).toContain('Libro 2 ·');
         });
 
+        it('takes away the standing of the reader before when the book of another is searched for', async () => {
+            const other = 'INV-2026-0008';
+            const second = {id: 8, ticket: 'RD-00008', name: 'Lector 8'};
+            await ready();
+            await enter(numberField());
+            await reply(returned(), loan(7, {inventoryNumber: NUMBER, returnedAt: '2026-12-26'}));
+            expect(text('.standing h2')).toContain('Lector 7');
+
+            await scan(lent({id: 8, inventoryNumber: other, reader: second}), other);
+
+            expect(page().querySelector('app-reader-standing')).toBeNull();
+
+            await enter(numberField());
+            await reply(returned(8), loan(8, {inventoryNumber: other, reader: second, returnedAt: '2026-12-26'}));
+            expect(text('.standing h2')).toContain('Lector 8');
+        });
+
         // QA-037
         it('says that the loan is gone and reads the copy again', async () => {
             await ready();
@@ -1442,6 +1487,81 @@ describe('Loans', () => {
             expect(text('.return__state')).toBe(message);
             expect(texts('.return__days span')).toEqual(['Issued on 26 Dec 2026', 'Due on 9 Jan 2027']);
             expect(page().textContent).not.toContain('PAGES.');
+        });
+
+        describe('a fine written down at the return', () => {
+            const TEMPLATES = [{code: 'COVER_MINOR', labelKey: 'fines.templates.coverMinor', type: 'DAMAGE',
+                suggestedAmount: '3.00', replacementCostRequired: false},
+            {code: 'LOST', labelKey: 'fines.templates.lost', type: 'LOST', suggestedAmount: null,
+                replacementCostRequired: true}];
+            const RESULT = fine({loanId: 7, inventoryNumber: NUMBER, bookTitle: 'Libro 7'});
+            const flat = (selector: string): string => text(selector).replace(/[ \t\r\n\u00a0]+/g, ' ');
+
+            async function fill(selector: string, value: string, event = 'input'): Promise<void> {
+                const field = document.querySelector<HTMLInputElement>(selector)!;
+                field.value = value;
+                field.dispatchEvent(new Event(event));
+                await settle(20);
+            }
+
+            /** The window of the book on the screen, with its templates read. */
+            async function openWindow(action: 'assess' | 'lost'): Promise<void> {
+                await ready();
+                await press(button(action)!);
+                await reply(http.expectOne(`${SERVER}/damage-templates`), TEMPLATES);
+            }
+
+            async function confirm(): Promise<void> {
+                document.querySelector<HTMLButtonElement>('[data-action="confirm-assessment"] button')!.click();
+                await settle(20);
+            }
+
+            // QA-006
+            it('T9 QA-006 takes a damaged book back with its fine and says for whom to set it aside', async () => {
+                await openWindow('assess');
+                await fill('#damage-template', 'COVER_MINOR', 'change');
+                await confirm();
+
+                const request = http.expectOne({url: `${SERVER}/loans/7/return`, method: 'POST'});
+                expect(request.request.body).toEqual({assessment:
+                    {templateCode: 'COVER_MINOR', amount: '3.00', amountChangeReason: null, description: null}});
+                await reply(request, {assessment: RESULT, standing: standing(), overdueDays: 2, setAside: setAside(9)});
+                await settle(500);
+
+                expect(text('.return__hold-name')).toBe('Lector 9');
+                expect(text('.return__hold')).toContain(NUMBER);
+                expect(flat('.return__item .return__hold-item')).toBe('Apartar para Lector 9, hasta el 29 dic 2026');
+                expect(text('.return__item .return__late')).toBe(late(2));
+                expect(flat('[data-field="assessed"]')).toContain(`Devuelto con daños: Libro 7 · ${NUMBER}`);
+                expect(flat('.return__amount')).toBe('Multa impuesta: 3,00 €');
+                expect(page().querySelector('app-reader-standing')).not.toBeNull();
+                expect(button('accept')).toBeNull();
+                expect(numberField().value).toBe('');
+                expect(focused()).toBe(numberField());
+            });
+
+            // QA-007
+            it('T9 QA-007 writes a book down as lost, which is not counted among those accepted', async () => {
+                await openWindow('lost');
+                await fill('#assessment-amount', '25');
+                await fill('#assessment-description', 'Perdido en un viaje');
+                await confirm();
+
+                const request = http.expectOne({url: `${SERVER}/loans/7/lost`, method: 'POST'});
+                expect(request.request.body)
+                    .toEqual({templateCode: 'LOST', amount: '25.00', description: 'Perdido en un viaje'});
+                await reply(request, {
+                    assessment: {...RESULT, type: 'LOST', amount: '25.00'}, standing: standing(),
+                });
+                await settle(500);
+
+                expect(flat('[data-field="assessed"]'))
+                    .toContain(`Pérdida registrada, el ejemplar queda dado de baja: Libro 7 · ${NUMBER}`);
+                expect(flat('.return__amount')).toBe('Multa impuesta: 25,00 €');
+                expect(page().querySelector('.return__accepted, .return__hold, .return__card button')).toBeNull();
+                expect(numberField().value).toBe('');
+                expect(focused()).toBe(numberField());
+            });
         });
 
         describe('a book that somebody waits for', () => {

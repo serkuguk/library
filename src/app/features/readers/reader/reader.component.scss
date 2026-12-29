@@ -212,5 +212,13 @@
       flex-direction: column;
       align-items: flex-end;
     }
+
+    // the buttons of a loan have their own line under the words
+    &__loan &__actions-row {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+    }
   }
 }

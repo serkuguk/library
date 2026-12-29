@@ -1,0 +1,138 @@
+@for (pending of pending(); track pending.loan.id) {
+
+  <p>{{ 'PAGES.FINES.PENDING_ASSESSMENT' | translate }}: {{ pending.loan.book.title }} · {{ pending.loan.inventoryNumber }}</p>
+  <app-button class="button-touch"
+              styleClass="p-button-outlined"
+              [label]="'PAGES.FINES.CHECK_ASSESSMENT' | translate"
+              (click)="open(pending.loan, pending.lost, $event)"></app-button>
+
+}
+
+<app-dialog [visible]="visible()" (visibleChange)="$event || close()"
+            [header]="(lost() ? 'PAGES.FINES.LOST' : 'PAGES.FINES.ASSESS_DAMAGE') | translate"
+            [closeAriaLabel]="'BUTTON.CLOSE' | translate" [closable]="!sending()" [closeOnEscape]="!sending()">
+  <div class="fine-form">
+    <p class="write-dialog__book">{{ loan()?.book?.title }} · {{ loan()?.inventoryNumber }} · {{ loan()?.reader?.name }}</p>
+
+    @if (attempt(); as pending) {
+
+      <p data-field="pending">{{ money()(pending.body.amount) }} · {{ pending.labelKey | translate }}</p>
+      <p>{{ pending.body.description }}</p>
+      <p>{{ pending.body.amountChangeReason }}</p>
+
+      @if (pending.state === 'unknown') {
+
+        <p>{{ 'PAGES.FINES.ASSESSMENT_UNKNOWN' | translate }}</p>
+
+      }
+
+    } @else if (templates.isLoading()) {
+
+      <p role="status">{{ 'PAGES.FINES.LOADING' | translate }}</p>
+
+    } @else if (templates.error()) {
+
+      <p role="alert">{{ 'PAGES.FINES.READ_ERROR' | translate }}</p>
+      <app-button class="button-touch"
+                  styleClass="p-button-outlined"
+                  [label]="'BUTTON.RETRY' | translate"
+                  (click)="templates.reload()"></app-button>
+
+    } @else {
+
+      <label for="damage-template">{{ 'PAGES.FINES.TEMPLATE' | translate }}</label>
+      <select id="damage-template" name="template" required
+              [attr.aria-invalid]="invalid() === 'template' ? 'true' : null"
+              [attr.aria-describedby]="invalid() === 'template' ? 'damage-template-error' : null"
+              [ngModel]="code()" (ngModelChange)="choose($event)">
+        <option value="">{{ 'PAGES.FINES.CHOOSE_TEMPLATE' | translate }}</option>
+
+        @for (template of options(); track template.code) {
+
+          <option [value]="template.code">{{ template.labelKey | translate }}</option>
+
+        }
+      </select>
+
+      @if (invalid() === 'template') {
+
+        <p id="damage-template-error" class="fine-form__error">{{ 'PAGES.FINES.TEMPLATE_REQUIRED' | translate }}</p>
+
+      }
+
+      <label for="assessment-amount">{{ (selected()?.replacementCostRequired ? 'PAGES.FINES.REPLACEMENT_COST' : 'PAGES.FINES.AMOUNT') | translate }}</label>
+      <input id="assessment-amount" name="amount" inputmode="decimal" required autocomplete="off"
+             [attr.aria-invalid]="invalid() === 'amount' ? 'true' : null"
+             [attr.aria-describedby]="invalid() === 'amount' ? 'assessment-amount-error' : null"
+             [ngModel]="amount()" (ngModelChange)="type(amount, $event)">
+
+      @if (invalid() === 'amount') {
+
+        <p id="assessment-amount-error" class="fine-form__error">{{ 'PAGES.FINES.INVALID_AMOUNT' | translate }}</p>
+
+      }
+
+      @if (override()) {
+
+        <label for="assessment-reason">{{ 'PAGES.FINES.OVERRIDE_REASON' | translate }}</label>
+        <textarea id="assessment-reason" name="reason" required maxlength="500"
+                  [attr.aria-invalid]="invalid() === 'reason' ? 'true' : null"
+                  [attr.aria-describedby]="invalid() === 'reason' ? 'assessment-reason-error' : null"
+                  [ngModel]="reason()" (ngModelChange)="type(reason, $event)"></textarea>
+
+        @if (invalid() === 'reason') {
+
+          <p id="assessment-reason-error" class="fine-form__error">{{ 'PAGES.FINES.REASON_REQUIRED' | translate }}</p>
+
+        }
+
+      }
+
+      <label for="assessment-description">{{ (lost() ? 'PAGES.FINES.LOSS_REASON' : 'PAGES.FINES.DESCRIPTION') | translate }}</label>
+      <textarea id="assessment-description" name="description" maxlength="500" [required]="lost()"
+                [attr.aria-invalid]="invalid() === 'description' ? 'true' : null"
+                [attr.aria-describedby]="invalid() === 'description' ? 'assessment-description-error' : null"
+                [ngModel]="description()" (ngModelChange)="type(description, $event)"></textarea>
+
+      @if (invalid() === 'description') {
+
+        <p id="assessment-description-error" class="fine-form__error">{{ 'PAGES.FINES.DESCRIPTION_INVALID' | translate }}</p>
+
+      }
+
+    }
+
+    @if (writeOff()) {
+
+      <p data-field="consequence">{{ 'PAGES.FINES.WRITE_OFF_WARNING' | translate }}</p>
+
+    } @else if (code()) {
+
+      <p data-field="consequence">{{ 'PAGES.FINES.PARTIAL_DAMAGE_WARNING' | translate }}</p>
+
+    }
+
+    <div class="write-dialog__message" role="alert" tabindex="-1">
+      @if (message(); as key) {
+
+        <p>{{ key | translate }}</p>
+
+      }
+    </div>
+  </div>
+
+  <div class="write-dialog__actions" dialogActions>
+    <app-button class="button-touch"
+                data-action="cancel-assessment"
+                styleClass="p-button-outlined"
+                [label]="'BUTTON.CANCEL' | translate"
+                [disabled]="sending()"
+                (click)="close()"></app-button>
+    <app-button class="button-touch"
+                data-action="confirm-assessment"
+                [label]="(attempt() ? 'PAGES.FINES.CHECK_ASSESSMENT' : 'PAGES.FINES.CONFIRM_ASSESSMENT') | translate"
+                [disabled]="!attempt() && (templates.isLoading() || !!templates.error())"
+                [loading]="sending()"
+                (click)="save()"></app-button>
+  </div>
+</app-dialog>

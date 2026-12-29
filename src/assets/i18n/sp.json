@@ -255,7 +255,11 @@
           "READER_BLOCKED": "el lector está bloqueado",
           "READER_INACTIVE": "el lector no está activo",
           "BOOK_AWAITED": "otro lector espera este libro",
-          "RENEWALS_EXHAUSTED": "no quedan renovaciones"
+          "RENEWALS_EXHAUSTED": "no quedan renovaciones",
+          "READER_TEMPORARILY_BLOCKED": "el lector tiene una restricción temporal por retraso",
+          "READER_DEBT": "el lector tiene multas sin pagar",
+          "READER_OVERDUE": "el lector tiene un libro fuera de plazo",
+          "LOAN_OVERDUE": "debe devolver este libro"
         }
       },
       "RESERVATIONS": {
@@ -269,7 +273,9 @@
         "READER_INACTIVE": "no está activo",
         "READER_OVERDUE": "tiene un libro fuera de plazo",
         "READER_LIMIT": "ya tiene el máximo de libros permitido",
-        "RESERVATION_LIMIT": "ya tiene el máximo de reservas permitido"
+        "RESERVATION_LIMIT": "ya tiene el máximo de reservas permitido",
+        "READER_TEMPORARILY_BLOCKED": "tiene una restricción temporal por retraso",
+        "READER_DEBT": "tiene multas sin pagar"
       },
       "RESERVE_NO": "No puede hacer otra reserva: {{reason}}",
       "LEND_NO": "Ahora no se le puede prestar: {{reason}}",
@@ -338,7 +344,9 @@
         "READER_BLOCKED": "El lector está bloqueado",
         "READER_INACTIVE": "El lector no está activo",
         "READER_OVERDUE": "El lector tiene un libro fuera de plazo",
-        "READER_LIMIT": "El lector ya tiene el máximo de libros"
+        "READER_LIMIT": "El lector ya tiene el máximo de libros",
+        "READER_TEMPORARILY_BLOCKED": "El lector tiene una restricción temporal por retraso",
+        "READER_DEBT": "El lector tiene multas sin pagar"
       }
     },
     "RETURN": {
@@ -366,7 +374,10 @@
         "LABEL": "Apartar para",
         "UNTIL": "Recoger hasta el {{date}}",
         "ITEM": "Apartar para {{name}}, hasta el {{date}}"
-      }
+      },
+      "DAMAGE_DONE": "Devuelto con daños: {{title}} · {{number}} · {{name}}",
+      "LOSS_DONE": "Pérdida registrada, el ejemplar queda dado de baja: {{title}} · {{number}} · {{name}}",
+      "ASSESSED": "Multa impuesta: {{amount}}"
     },
     "RESERVATIONS": {
       "TITLE": "Reservas",
@@ -438,7 +449,9 @@
           "READER_BLOCKED": "El lector está bloqueado",
           "READER_INACTIVE": "El lector no está activo",
           "READER_OVERDUE": "El lector tiene un libro fuera de plazo",
-          "RESERVATION_LIMIT": "El lector ya tiene el máximo de reservas"
+          "RESERVATION_LIMIT": "El lector ya tiene el máximo de reservas",
+          "READER_TEMPORARILY_BLOCKED": "El lector tiene una restricción temporal por retraso",
+          "READER_DEBT": "El lector tiene multas sin pagar"
         }
       },
       "OUTCOME": {
@@ -454,6 +467,110 @@
       "TEXT": "Esta sección todavía no existe o la dirección es incorrecta",
       "BACK": "Volver al panel",
       "BACK_CATALOG": "Volver al catálogo"
+    },
+    "FINES": {
+      "TITLE": "Multas y pagos",
+      "NUMBER": "Multa",
+      "MORE_READERS": "Se muestran {{shown}} de {{total}}. Afina la búsqueda.",
+      "STANDING_OF": "Situación del lector: {{name}}",
+      "TEMPLATE_REQUIRED": "Elija una plantilla de daño.",
+      "DESCRIPTION_INVALID": "Escriba una descripción de 1 a 500 caracteres.",
+      "STANDING": "Situación del lector",
+      "BALANCE": "Deuda pendiente actual",
+      "UNTIL": "Hasta {{date}}",
+      "UNRESTRICTED": "Sin restricciones de préstamo vigentes.",
+      "PAYMENT": "Registrar pago recibido",
+      "HISTORY": "Historial de multas y pagos",
+      "REMOVE": "Levantar restricción temporal",
+      "REMOVE_WARNING": "Solo se levanta la restricción temporal. La deuda, los préstamos vencidos y el bloqueo manual siguen siendo independientes.",
+      "REMOVED": "Restricción temporal levantada. La situación actual se muestra a continuación.",
+      "RESTRICTION_CHANGED": "La restricción cambió o caducó, no se ha levantado nada. Revise la restricción actual arriba y confirme de nuevo.",
+      "LOADING": "Cargando…",
+      "READ_ERROR": "No se pudo cargar la información actual. No se puede confirmar el saldo ni los permisos. Vuelva a intentarlo.",
+      "EMPTY": "No hay multas que coincidan con estos filtros.",
+      "AMOUNT": "Importe de la multa",
+      "PAYMENT_AMOUNT": "Importe del pago",
+      "PAID": "Pagado",
+      "OUTSTANDING": "Pendiente",
+      "METHOD": "Forma de pago",
+      "CASH": "Efectivo",
+      "CARD": "Tarjeta pagada en terminal externo",
+      "CARD_CONFIRMED": "Confirmo que el pago con tarjeta ya se ha completado en el terminal externo.",
+      "CONFIRMED": "Confirmado por el personal",
+      "RECEIVED_ONLY": "Registre solo dinero ya recibido. Esta aplicación no cobra a la tarjeta ni devuelve dinero.",
+      "INVALID_AMOUNT": "Introduzca un importe positivo en EUR con un máximo de dos decimales.",
+      "CONFIRM_CARD": "Confirme que el pago se ha completado en el terminal.",
+      "BALANCE_UNKNOWN": "No se pudo consultar la deuda actual. No se puede registrar un pago nuevo.",
+      "BALANCE_AFTER": "Pendiente después de este pago: {{amount}}",
+      "OTHER_RESTRICTIONS": "Otras restricciones que se mantienen:",
+      "REGISTER_AMOUNT": "Registrar {{amount}} recibidos",
+      "PAYMENT_UNKNOWN": "Se desconoce el resultado del registro. Compruebe el mismo registro a continuación; no vuelva a cobrar.",
+      "CHECK_PAYMENT": "Comprobar registro",
+      "REGISTER_PAYMENT": "Registrar dinero recibido",
+      "PAYMENT_CONFLICT": "El pago recibido no se ha registrado. El importe original sigue sin registrar; la aplicación no lo ha devuelto. Revise la deuda actual y el historial de pagos.",
+      "EXTERNAL_RECONCILIATION": "Concilie el efectivo o la operación original del terminal con el personal responsable fuera de esta aplicación; gestione cualquier devolución externamente. Reducir la solicitud al saldo actual no resuelve el pago original. Cerrar el formulario tampoco lo resuelve.",
+      "EXTERNALLY_RECONCILED": "Confirmo que el importe original completo se ha conciliado fuera de la aplicación. El siguiente registro corresponderá a un pago distinto recibido de nuevo.",
+      "NEW_SEPARATE_PAYMENT": "Iniciar otro pago recibido",
+      "PAYMENT_SAVED": "Registro del pago confirmado. Revise el saldo actualizado, las restricciones y el historial de pagos.",
+      "REASON": "Motivo",
+      "REASON_REQUIRED": "Introduzca un motivo de 1 a 500 caracteres.",
+      "ASSESS_DAMAGE": "Devolver con valoración de daños",
+      "LOST": "Registrar pérdida",
+      "TEMPLATE": "Plantilla de daños",
+      "CHOOSE_TEMPLATE": "Seleccione una plantilla",
+      "REPLACEMENT_COST": "Coste de reposición (EUR)",
+      "OVERRIDE_REASON": "Motivo del cambio del importe sugerido (obligatorio)",
+      "LOSS_REASON": "Descripción de la pérdida (obligatoria)",
+      "DESCRIPTION": "Descripción (opcional)",
+      "WRITE_OFF_WARNING": "La confirmación da de baja este ejemplar. No estará disponible para préstamos ni para la cola de reservas.",
+      "PARTIAL_DAMAGE_WARNING": "Este ejemplar queda marcado como dañado y vuelve a circulación, incluida la cola habitual de reservas. No se crea una reparación.",
+      "CONFIRM_ASSESSMENT": "Confirmar valoración y cerrar préstamo",
+      "CHECK_ASSESSMENT": "Comprobar valoración original",
+      "ASSESSMENT_UNKNOWN": "Se desconoce el resultado. Compruebe la solicitud original; no devuelva ni valore este préstamo de nuevo.",
+      "ASSESSMENT_CHANGED": "El préstamo cambió o ya tiene una valoración. No se guardó una nueva valoración. Cierre y revise el historial del lector.",
+      "PENDING_ASSESSMENT": "Registro de valoración pendiente de comprobar",
+      "SEARCH_READER": "Buscar lector por nombre o carné",
+      "SEARCH": "Buscar",
+      "STATUS": "Estado",
+      "TYPE": "Tipo",
+      "ALL_TYPES": "Todos los tipos",
+      "ALL_READERS": "Todos los lectores",
+      "NO_READERS": "No se encontraron lectores.",
+      "READER": "Lector",
+      "BOOK": "Libro / ejemplar",
+      "READER_ACCOUNT": "Ver cuenta del lector",
+      "DETAILS": "Detalles de valoración",
+      "PAGES": "Páginas de multas",
+      "PAYMENT_PAGES": "Páginas del historial de pagos",
+      "PAGE": "Página {{page}} · {{total}} registros",
+      "PAGE_ONE": "Página {{page}} · 1 registro",
+      "PAYMENT_HISTORY": "Pagos recibidos y distribución",
+      "PAYMENT_NUMBER": "Pago {{id}}",
+      "ALLOCATION": "Multa {{id}}: {{amount}}",
+      "NO_PAYMENTS": "No hay pagos registrados.",
+      "RESTRICTIONS": {
+        "reader-blocked": "Bloqueo manual activo.",
+        "reader-inactive": "Lector inactivo.",
+        "reader-overdue": "Préstamo vencido: debe devolverlo; no se puede renovar.",
+        "reader-temporarily-blocked": "Restricción temporal por retraso activa.",
+        "reader-debt": "Multas por daños o pérdida pendientes de pago."
+      },
+      "STATUSES": {
+        "UNPAID": "Pendientes (sin pagar y parciales)",
+        "OPEN": "Sin pagar",
+        "PARTIAL": "Pago parcial",
+        "PAID": "Pagado",
+        "ALL": "Todos / historial"
+      },
+      "ASSESSMENT_SAVED": "Valoración guardada. El préstamo está cerrado. Revise el saldo actual y las restricciones independientes.",
+      "REMOVE_UNTIL": "La restricción temporal termina: {{date}}",
+      "NO_TEMPORARY": "Ahora no hay ninguna restricción temporal vigente.",
+      "RESET_FILTERS": "Restablecer filtros",
+      "LOST_LABEL": "Registrar la pérdida de «{{title}}»",
+      "TYPES": {
+        "DAMAGE": "Daños",
+        "LOST": "Pérdida"
+      }
     }
   },
   "SIDENAV": {
@@ -556,5 +673,16 @@
   },
   "APP": {
     "NAME": "Biblioteca"
+  },
+  "fines": {
+    "templates": {
+      "coverMinor": "Daño leve en la cubierta",
+      "binding": "Daño en la encuadernación",
+      "marks": "Escritura o marcas",
+      "pages": "Páginas rotas o ausentes",
+      "water": "Daños por agua",
+      "totalDamage": "Daño total",
+      "lost": "Ejemplar perdido"
+    }
   }
 }

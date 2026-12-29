@@ -83,6 +83,8 @@
       }
     </dl>
 
+    <app-reader-standing [readerId]="data.id" [name]="data.name" (changed)="rereadReservations()"></app-reader-standing>
+
     <section class="reader__loans" aria-labelledby="reader-loans">
       <h2 #loansHeading id="reader-loans" tabindex="-1">
         @if (holdings(); as held) {
@@ -152,22 +154,31 @@
                   </p>
                 </div>
 
-                @if (!loan.why) {
-
-                  <!-- the button that was pressed is not turned off, a button that is off loses the focus: it only
-                       does nothing and says it is busy; the others are off -->
+                <div class="reader__actions-row">
                   <app-button class="button-touch"
-                              data-action="renew"
+                              data-action="lost"
                               styleClass="p-button-outlined"
-                              [label]="'PAGES.READER.RENEWAL.ACTION' | translate"
-                              [aria]="{
-                                'aria-label': ('PAGES.READER.RENEWAL.LABEL' | translate: {title: loan.book.title}),
-                                'aria-disabled': renewing() === loan.id
-                              }"
-                              [disabled]="renewing() !== null && renewing() !== loan.id"
-                              (click)="renew(loan)"></app-button>
+                              [label]="'PAGES.FINES.LOST' | translate"
+                              [aria]="{'aria-label': ('PAGES.FINES.LOST_LABEL' | translate: {title: loan.book.title})}"
+                              (click)="assessmentDialog()?.open(loan, true, $event)"></app-button>
 
-                }
+                  @if (!loan.why) {
+
+                    <!-- the button that was pressed is not turned off, a button that is off loses the focus: it only
+                         does nothing and says it is busy; the others are off -->
+                    <app-button class="button-touch"
+                                data-action="renew"
+                                styleClass="p-button-outlined"
+                                [label]="'PAGES.READER.RENEWAL.ACTION' | translate"
+                                [aria]="{
+                                  'aria-label': ('PAGES.READER.RENEWAL.LABEL' | translate: {title: loan.book.title}),
+                                  'aria-disabled': renewing() === loan.id
+                                }"
+                                [disabled]="renewing() !== null && renewing() !== loan.id"
+                                (click)="renew(loan)"></app-button>
+
+                  }
+                </div>
               </li>
 
             }
@@ -345,6 +356,9 @@
     </section>
 
     <app-block-dialog [reader]="data" (changed)="rereadCard()"></app-block-dialog>
+    <app-assessment-dialog [readerId]="data.id"
+                           (done)="reread($event.loan.id)"
+                           (changed)="rereadReservations()"></app-assessment-dialog>
 
   } @else if (reader.error() && !reader.isLoading()) {
 

@@ -255,7 +255,11 @@
           "READER_BLOCKED": "the reader is blocked",
           "READER_INACTIVE": "the reader is not active",
           "BOOK_AWAITED": "another reader is waiting for this book",
-          "RENEWALS_EXHAUSTED": "no renewals are left"
+          "RENEWALS_EXHAUSTED": "no renewals are left",
+          "READER_TEMPORARILY_BLOCKED": "the reader has a temporary restriction for a late return",
+          "READER_DEBT": "the reader has unpaid fines",
+          "READER_OVERDUE": "the reader has an overdue book",
+          "LOAN_OVERDUE": "return this book"
         }
       },
       "RESERVATIONS": {
@@ -269,7 +273,9 @@
         "READER_INACTIVE": "they are not active",
         "READER_OVERDUE": "they have an overdue book",
         "READER_LIMIT": "they already have the most books allowed",
-        "RESERVATION_LIMIT": "they already have the most reservations allowed"
+        "RESERVATION_LIMIT": "they already have the most reservations allowed",
+        "READER_TEMPORARILY_BLOCKED": "they have a temporary restriction for a late return",
+        "READER_DEBT": "they have unpaid fines"
       },
       "RESERVE_NO": "Cannot make another reservation: {{reason}}",
       "LEND_NO": "Cannot be issued to them now: {{reason}}",
@@ -338,7 +344,9 @@
         "READER_BLOCKED": "The reader is blocked",
         "READER_INACTIVE": "The reader is not active",
         "READER_OVERDUE": "The reader has an overdue book",
-        "READER_LIMIT": "The reader already has the most books allowed"
+        "READER_LIMIT": "The reader already has the most books allowed",
+        "READER_TEMPORARILY_BLOCKED": "The reader has a temporary restriction for a late return",
+        "READER_DEBT": "The reader has unpaid fines"
       }
     },
     "RETURN": {
@@ -366,7 +374,10 @@
         "LABEL": "Set aside for",
         "UNTIL": "Pick up by {{date}}",
         "ITEM": "Set aside for {{name}}, until {{date}}"
-      }
+      },
+      "DAMAGE_DONE": "Returned with damage: {{title}} · {{number}} · {{name}}",
+      "LOSS_DONE": "Loss recorded, the copy is written off: {{title}} · {{number}} · {{name}}",
+      "ASSESSED": "Fine assessed: {{amount}}"
     },
     "RESERVATIONS": {
       "TITLE": "Reservations",
@@ -438,7 +449,9 @@
           "READER_BLOCKED": "The reader is blocked",
           "READER_INACTIVE": "The reader is not active",
           "READER_OVERDUE": "The reader has an overdue book",
-          "RESERVATION_LIMIT": "The reader already has the most reservations allowed"
+          "RESERVATION_LIMIT": "The reader already has the most reservations allowed",
+          "READER_TEMPORARILY_BLOCKED": "The reader has a temporary restriction for a late return",
+          "READER_DEBT": "The reader has unpaid fines"
         }
       },
       "OUTCOME": {
@@ -454,6 +467,110 @@
       "TEXT": "This section does not exist yet, or the address is wrong",
       "BACK": "Back to dashboard",
       "BACK_CATALOG": "Back to catalog"
+    },
+    "FINES": {
+      "TITLE": "Fines and payments",
+      "NUMBER": "Fine",
+      "MORE_READERS": "Showing {{shown}} of {{total}}. Narrow the search.",
+      "STANDING_OF": "Reader standing: {{name}}",
+      "TEMPLATE_REQUIRED": "Choose a damage template.",
+      "DESCRIPTION_INVALID": "Enter a description of 1–500 characters.",
+      "STANDING": "Reader standing",
+      "BALANCE": "Current outstanding balance",
+      "UNTIL": "Until {{date}}",
+      "UNRESTRICTED": "No current lending restrictions.",
+      "PAYMENT": "Register received payment",
+      "HISTORY": "Fines and payment history",
+      "REMOVE": "Remove temporary restriction",
+      "REMOVE_WARNING": "Only the temporary restriction is removed. Debt, overdue books and manual blocks remain independent.",
+      "REMOVED": "Temporary restriction removed. Current standing is shown below.",
+      "RESTRICTION_CHANGED": "The restriction changed or expired, nothing was removed. Check the current restriction above and confirm again.",
+      "LOADING": "Loading…",
+      "READ_ERROR": "Could not load current information. No balance or permission can be confirmed. Retry.",
+      "EMPTY": "No fines match these filters.",
+      "AMOUNT": "Assessed amount",
+      "PAYMENT_AMOUNT": "Payment amount",
+      "PAID": "Paid",
+      "OUTSTANDING": "Outstanding",
+      "METHOD": "Payment method",
+      "CASH": "Cash",
+      "CARD": "Card paid on external terminal",
+      "CARD_CONFIRMED": "I confirm the card payment has already completed on the external terminal.",
+      "CONFIRMED": "Confirmed by staff",
+      "RECEIVED_ONLY": "Register only money already received. This application does not charge a card or return money.",
+      "INVALID_AMOUNT": "Enter a positive EUR amount with at most two decimal places.",
+      "CONFIRM_CARD": "Confirm that the payment has completed on the terminal.",
+      "BALANCE_UNKNOWN": "The current balance could not be read. No new payment can be registered.",
+      "BALANCE_AFTER": "Remaining after this payment: {{amount}}",
+      "OTHER_RESTRICTIONS": "Other restrictions that stay:",
+      "REGISTER_AMOUNT": "Register received {{amount}}",
+      "PAYMENT_UNKNOWN": "The registration outcome is unknown. Check the same registration below; do not collect the money again.",
+      "CHECK_PAYMENT": "Check registration",
+      "REGISTER_PAYMENT": "Register received money",
+      "PAYMENT_CONFLICT": "Received payment was not registered. The original amount is still unregistered; the application has not refunded it. Review the current debt and payment history.",
+      "EXTERNAL_RECONCILIATION": "Reconcile the original cash or terminal transaction with the responsible staff outside this application; arrange any refund externally. Reducing the request to the current balance does not settle the original payment. Closing this form does not settle it.",
+      "EXTERNALLY_RECONCILED": "I confirm the full original amount has been reconciled outside the application. Any next registration is for a separate, newly received payment.",
+      "NEW_SEPARATE_PAYMENT": "Start a separate received payment",
+      "PAYMENT_SAVED": "Payment registration confirmed. Review the refreshed balance, restrictions and payment history.",
+      "REASON": "Reason",
+      "REASON_REQUIRED": "Enter a reason of 1–500 characters.",
+      "ASSESS_DAMAGE": "Return with damage assessment",
+      "LOST": "Record loss",
+      "TEMPLATE": "Damage template",
+      "CHOOSE_TEMPLATE": "Choose a template",
+      "REPLACEMENT_COST": "Replacement cost (EUR)",
+      "OVERRIDE_REASON": "Reason for changing the suggested amount (required)",
+      "LOSS_REASON": "Loss description (required)",
+      "DESCRIPTION": "Description (optional)",
+      "WRITE_OFF_WARNING": "Confirmation permanently writes off this copy. It will not be available for lending or the reservation queue.",
+      "PARTIAL_DAMAGE_WARNING": "This copy is marked as damaged and returned to circulation, including the normal reservation queue. No repair is created.",
+      "CONFIRM_ASSESSMENT": "Confirm assessment and close loan",
+      "CHECK_ASSESSMENT": "Check original assessment",
+      "ASSESSMENT_UNKNOWN": "The outcome is unknown. Check the original request; do not return or assess this loan again.",
+      "ASSESSMENT_CHANGED": "The loan changed or already has an assessment. No new assessment was saved. Close and review the reader history.",
+      "PENDING_ASSESSMENT": "Unresolved assessment registration",
+      "SEARCH_READER": "Search reader by name or ticket",
+      "SEARCH": "Search",
+      "STATUS": "Status",
+      "TYPE": "Type",
+      "ALL_TYPES": "All types",
+      "ALL_READERS": "All readers",
+      "NO_READERS": "No matching readers.",
+      "READER": "Reader",
+      "BOOK": "Book / copy",
+      "READER_ACCOUNT": "View reader account",
+      "DETAILS": "Assessment details",
+      "PAGES": "Fine list pages",
+      "PAYMENT_PAGES": "Payment history pages",
+      "PAGE": "Page {{page}} · {{total}} records",
+      "PAGE_ONE": "Page {{page}} · 1 record",
+      "PAYMENT_HISTORY": "Received payments and allocations",
+      "PAYMENT_NUMBER": "Payment {{id}}",
+      "ALLOCATION": "Fine {{id}}: {{amount}}",
+      "NO_PAYMENTS": "No registered payments.",
+      "RESTRICTIONS": {
+        "reader-blocked": "Manual block is active.",
+        "reader-inactive": "Reader is inactive.",
+        "reader-overdue": "Overdue book: return it; renewal is unavailable.",
+        "reader-temporarily-blocked": "Temporary overdue restriction is active.",
+        "reader-debt": "Unpaid damage or loss fines."
+      },
+      "STATUSES": {
+        "UNPAID": "Unpaid (open and partial)",
+        "OPEN": "Unpaid",
+        "PARTIAL": "Partially paid",
+        "PAID": "Paid",
+        "ALL": "All / history"
+      },
+      "ASSESSMENT_SAVED": "Assessment saved. The loan is closed. Review the current balance and independent restrictions.",
+      "REMOVE_UNTIL": "The temporary restriction ends: {{date}}",
+      "NO_TEMPORARY": "No temporary restriction is active now.",
+      "RESET_FILTERS": "Reset filters",
+      "LOST_LABEL": "Record loss of “{{title}}”",
+      "TYPES": {
+        "DAMAGE": "Damage",
+        "LOST": "Loss"
+      }
     }
   },
   "SIDENAV": {
@@ -556,5 +673,16 @@
   },
   "APP": {
     "NAME": "Library"
+  },
+  "fines": {
+    "templates": {
+      "coverMinor": "Minor cover damage",
+      "binding": "Binding damage",
+      "marks": "Writing or marks",
+      "pages": "Torn or missing pages",
+      "water": "Water damage",
+      "totalDamage": "Total damage",
+      "lost": "Lost copy"
+    }
   }
 }
