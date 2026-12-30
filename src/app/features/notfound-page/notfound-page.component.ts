@@ -6,6 +6,12 @@ import {TranslatePipe} from '@ngx-translate/core';
 import {getUser} from '@core/auth/store/user.selectors';
 import {homeUrl} from '@core/models/role';
 
+const BACK_LABELS = {
+    '/dashboard': 'PAGES.NOT_FOUND.BACK',
+    '/my-library': 'PAGES.NOT_FOUND.BACK_MY_LIBRARY',
+    '/catalog': 'PAGES.NOT_FOUND.BACK_CATALOG',
+} as const;
+
 @Component({
     selector: 'app-notfound-page',
     imports: [RouterLink, TranslatePipe],
@@ -22,6 +28,6 @@ export class NotfoundPageComponent {
         const user = this.user();
         const url = user ? homeUrl(user.role) : '/catalog';
 
-        return {url, label: url === '/dashboard' ? 'PAGES.NOT_FOUND.BACK' : 'PAGES.NOT_FOUND.BACK_CATALOG'};
+        return {url, label: BACK_LABELS[url]};
     });
 }

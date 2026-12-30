@@ -8,6 +8,7 @@ import {
     effect,
     ElementRef,
     inject,
+    Injector,
     input,
     linkedSignal,
     signal,
@@ -20,9 +21,13 @@ import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {map} from 'rxjs/operators';
 import {BasicInputComponent, BasicSelectComponent, ButtonComponent, PaginationComponent} from 'springest';
 
+import {isReader} from '@core/auth/reader';
 import {isStaff} from '@core/auth/staff';
+import {MyLibraryState, ReserveBlockComponent, ResultStripComponent} from '@pages/my-library';
 import {PAGE_SIZE, PageResponse} from '@shared/api/page';
+import {rereader} from '@shared/api/reread';
 import {CATEGORY_IDS, CategoryId, categoryKey} from '@shared/models/book-category';
+import {focusIsLeft} from '@shared/utils';
 import {Availability, BookQuery, BookSummary, booksResource} from './catalog.api';
 import {FROM_HEADER_SEARCH} from './catalog.navigation';
 
@@ -32,6 +37,11 @@ const PHONE = '(max-width: 768px)';
  * the year, then the category. The book and its copies always show.
  */
 const COLUMN_WIDTHS = {isbn: 800, year: 620, category: 520};
+/** The same for a reader, whose books carry a column of their own: the others give way earlier. */
+const READER_COLUMN_WIDTHS = {isbn: 960, year: 800, category: 700};
+/** The page width from which the reservation of a reader has a column; below it stands under the author. */
+const RESERVE_COLUMN_WIDTH = 600;
+const WIDTH_STEPS = [...Object.values(COLUMN_WIDTHS), ...Object.values(READER_COLUMN_WIDTHS), RESERVE_COLUMN_WIDTH];
 /** How long the typing must rest before the address, and with it the list, follows. */
 const TYPING_PAUSE = 300;
 /** The highest page number the server accepts. */
@@ -78,7 +88,11 @@ interface Answer {
         BasicSelectComponent,
         ButtonComponent,
         PaginationComponent,
+        ReserveBlockComponent,
+        ResultStripComponent,
     ],
+    // the state of "my" books lives as long as the page: its blocks and its strip take it from here
+    providers: [MyLibraryState],
     templateUrl: './catalog.component.html',
     // two files, so that each one is measured against the style budget on its own
     styleUrls: ['../../shared/ui/_record.scss', './catalog.component.scss'],
@@ -90,6 +104,8 @@ export class CatalogComponent {
     private readonly translate = inject(TranslateService);
     private readonly searchField = viewChild.required<BasicInputComponent>('searchField');
     private readonly frame = viewChild.required<ElementRef<HTMLElement>>('frame');
+    private readonly strip = viewChild(ResultStripComponent);
+    private readonly injector = inject(Injector);
     private typing?: ReturnType<typeof setTimeout>;
 
     /** Query parameters of the address, bound by the router. */
@@ -113,6 +129,8 @@ export class CatalogComponent {
         page: toPage(this.page()),
     }));
     protected readonly books = booksResource(this.asked);
+    /** What a write may have changed is read again, also when the list is loading another search. */
+    private readonly booksAgain = rereader(this.books);
     /** The previous answer stays while the next one is on its way; an error takes it away. */
     protected readonly answer = linkedSignal<Omit<Answer, 'list'> & {list?: Answer['list'] | null}, Answer | null>({
         source: () => {
@@ -130,6 +148,8 @@ export class CatalogComponent {
 
     /** Only they are offered to add a book. */
     protected readonly staff = isStaff();
+    /** Only they see what they have of each book and may reserve it. */
+    protected readonly reader = isReader();
     protected readonly pageSize = PAGE_SIZE;
     /**
      * The page the pages bar marks: the asked one while it is on its way, then the one of the rows.
@@ -160,17 +180,19 @@ export class CatalogComponent {
         {initialValue: false},
     );
     /**
-     * The widest step of `COLUMN_WIDTHS` the page has room for. The menu takes part of the screen,
+     * The widest of the steps (`WIDTH_STEPS`) the page has room for. The menu takes part of the screen,
      * so the width of the page decides, not that of the screen.
      */
-    private readonly room = signal(Math.max(...Object.values(COLUMN_WIDTHS)));
+    private readonly room = signal(Math.max(...WIDTH_STEPS));
     protected readonly columns = computed(() => {
         const room = this.phone() ? 0 : this.room();
+        const widths = this.reader() ? READER_COLUMN_WIDTHS : COLUMN_WIDTHS;
 
         return {
-            category: room >= COLUMN_WIDTHS.category,
-            year: room >= COLUMN_WIDTHS.year,
-            isbn: room >= COLUMN_WIDTHS.isbn,
+            category: room >= widths.category,
+            year: room >= widths.year,
+            isbn: room >= widths.isbn,
+            reserve: this.reader() && room >= RESERVE_COLUMN_WIDTH,
         };
     });
     protected readonly rows = computed(() => (this.answer()?.list.items ?? []).map((book) => ({
@@ -214,6 +236,16 @@ export class CatalogComponent {
             }
         });
 
+        // the state of "my" books is made when a reader is there: for the staff nothing is read, nor for an unknown role
+        let watching = false;
+
+        effect(() => {
+            if (this.reader() && !watching) {
+                watching = true;
+                untracked(() => this.watch(this.injector.get(MyLibraryState), destroyRef));
+            }
+        });
+
         afterNextRender(() => {
             if (fromHeader) {
                 this.focusSearch();
@@ -222,11 +254,47 @@ export class CatalogComponent {
             // jsdom has none
             if (typeof ResizeObserver !== 'undefined') {
                 const observer = new ResizeObserver(([{contentRect}]) => this.room.set(Math.max(
-                    0, ...Object.values(COLUMN_WIDTHS).filter((width) => contentRect.width >= width))));
+                    0, ...WIDTH_STEPS.filter((width) => contentRect.width >= width))));
                 observer.observe(this.frame().nativeElement);
                 destroyRef.onDestroy(() => observer.disconnect());
             }
         });
+    }
+
+    /** Whatever a write came to, what the reader has of the books may have changed: the list asks again. */
+    private watch(state: MyLibraryState, destroyRef: DestroyRef): void {
+        // the focus goes where the reader was reading once the list that was asked for here has come, and not before
+        // only the latest write places it: two that wait for one read would leave the focus with the first
+        let latest = 0;
+
+        state.finished$.pipe(takeUntilDestroyed(destroyRef)).subscribe(({action, book}) => {
+            const bookId = action === 'reserve' ? book.id : null;
+            const write = ++latest;
+
+            this.booksAgain.reread(() => afterNextRender(() => {
+                if (write === latest) {
+                    this.focusAfterReserve(bookId);
+                }
+            }, {injector: this.injector}));
+        });
+    }
+
+    /**
+     * The pressed button is gone with its state: the title of the row takes the focus, or the strip when the row is not
+     * there. A reader who has gone on to another field or link keeps the focus there.
+     */
+    private focusAfterReserve(bookId: number | null): void {
+        if (bookId === null || !focusIsLeft(`[data-write="reserve-${bookId}"]`)) {
+            return;
+        }
+
+        const title = this.frame().nativeElement.querySelector<HTMLElement>(`[data-book="${bookId}"]`);
+
+        if (title) {
+            title.focus({preventScroll: true});
+        } else {
+            this.strip()?.focus();
+        }
     }
 
     protected search(query: string): void {

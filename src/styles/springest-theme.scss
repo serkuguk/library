@@ -110,6 +110,11 @@
   }
 }
 
+// a button that is tall enough for a finger on every screen, where the outlined ones of this project are smaller
+:root app-button.button-tall .p-button.p-button-outlined {
+  min-height: 2.75rem;
+}
+
 // a button that takes the whole width of its container
 :root app-button.button-block {
   display: flex;

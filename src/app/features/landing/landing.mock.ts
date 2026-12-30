@@ -1,4 +1,5 @@
 import {CATEGORY_IDS, CategoryId} from '@shared/models/book-category';
+import type {CoverColor} from '@shared/ui/book-cover/book-cover.component';
 
 /** Demo data of the start page. Titles and authors are data and are not translated. */
 
@@ -14,7 +15,7 @@ export interface LandingBook {
     category: CategoryId;
     available: boolean;
     /** Number of the cover colour in the theme. */
-    cover: 1 | 2 | 3 | 4 | 5 | 6;
+    cover: CoverColor;
 }
 
 const CATEGORY_ICONS: Record<CategoryId, string> = {

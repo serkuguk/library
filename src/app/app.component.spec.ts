@@ -10,6 +10,7 @@ import {firstValueFrom} from 'rxjs';
 import '@pages/catalog/book-form/book-form.component';
 import '@pages/catalog/book/book.component';
 import '@pages/catalog/catalog.component';
+import '@pages/my-library/my-library.component';
 
 import {User} from '@core/models/backend/user';
 import {environment} from '../environments/environment';
@@ -21,6 +22,7 @@ import {appConfig} from './app.config';
 import {login} from '@core/auth/store/user.actions';
 import {getUserState} from '@core/auth/store/user.selectors';
 import {book, bookDetails, bookPage} from './testing/books';
+import {myFinePage, myLoans, myReservations} from './testing/my-library';
 import {BROKEN_TOKEN, expiredToken, validToken} from './testing/token';
 import {LIBRARIAN, READER} from './testing/users';
 
@@ -60,12 +62,22 @@ describe('AppComponent (the shell with the real configuration)', () => {
         });
     }
 
+    /** The cabinet of a reader asks for its own books, reservations and unpaid fines. */
+    function answerMyLibrary(): void {
+        const me = `${environment.server_url}/me`;
+
+        http.match(`${me}/loans`).forEach((request) => request.flush(myLoans()));
+        http.match(`${me}/reservations`).forEach((request) => request.flush(myReservations()));
+        http.match(`${me}/fines?page=1&size=10`).forEach((request) => request.flush(myFinePage([])));
+    }
+
     // `whenStable()` would wait for the sign-in requests the test answers itself,
     // so this lets the scheduled change detection run instead
     async function settle(): Promise<void> {
         for (let turn = 0; turn < 3; turn++) {
             answerTranslations();
             answerMe();
+            answerMyLibrary();
             await new Promise((resolve) => setTimeout(resolve, 20));
         }
     }
@@ -184,16 +196,15 @@ describe('AppComponent (the shell with the real configuration)', () => {
         expect(meRequests).toEqual([]);
     });
 
-    it('opens the catalogue after the sign-in of a reader', async () => {
+    it('opens the library of the reader after their sign-in', async () => {
         await start('/login', null);
         await typeCredentials('reader', 'test-value');
 
         http.expectOne(`${environment.server_url}/auth/login`).flush(signInAnswer(validToken(), READER));
         await settle();
-        http.expectOne(isBooks).flush(bookPage([book(1)]));
-        await settle();
 
-        expect(router.url).toBe('/catalog');
+        expect(router.url).toBe('/my-library');
+        expect(one('app-my-library h1')!.textContent!.trim()).toBe(sp.PAGES.MY_LIBRARY.TITLE);
         expect(one('.user-trigger__role')!.textContent!.trim()).toBe(sp.USER_PANEL.ROLE.READER);
     });
 

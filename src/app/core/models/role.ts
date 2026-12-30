@@ -6,6 +6,14 @@ export enum Roles {
 }
 
 /** The page a signed-in user starts on; an unknown role counts as the one with the fewest rights. */
-export function homeUrl(role: Roles): '/dashboard' | '/catalog' {
-  return role === Roles.Admin || role === Roles.Librarian ? '/dashboard' : '/catalog';
+export function homeUrl(role: Roles): '/dashboard' | '/my-library' | '/catalog' {
+  switch (role) {
+    case Roles.Admin:
+    case Roles.Librarian:
+      return '/dashboard';
+    case Roles.Reader:
+      return '/my-library';
+    default:
+      return '/catalog';
+  }
 }

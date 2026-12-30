@@ -19,6 +19,7 @@ import {environment} from '../../../../environments/environment';
 import en from '../../../../assets/i18n/en.json';
 import sp from '../../../../assets/i18n/sp.json';
 import {bookDetails} from '../../../testing/books';
+import {myLoans, myReservations} from '../../../testing/my-library';
 import {reader, readerPage} from '../../../testing/readers';
 import {reservation, setAside, waiting} from '../../../testing/reservations';
 import {validToken} from '../../../testing/token';
@@ -106,11 +107,21 @@ describe('BookComponent', () => {
         await settle();
     }
 
+    /** A reader has the books and reservations of their own read, the staff and the others do not. */
+    async function answerMine(): Promise<void> {
+        for (const request of http.match((asked) => /\/me\/(loans|reservations)$/.test(asked.url))) {
+            request.flush(request.request.url.endsWith('/loans') ? myLoans() : myReservations());
+        }
+
+        await settle();
+    }
+
     async function show(book: BookDetails = FULL, url?: string, line: Reservation[] = []): Promise<void> {
         const request = await open(url);
         request.flush(book);
         await settle();
         await answerQueue(line);
+        await answerMine();
     }
 
     async function fail(request: TestRequest, status: number): Promise<void> {
@@ -562,6 +573,108 @@ describe('BookComponent', () => {
         });
     });
 
+    describe('the page of a book for a reader', () => {
+        const ME = `${environment.server_url}/me`;
+        const before = (first: string, second: string): boolean =>
+            !!(page().querySelector(first)!.compareDocumentPosition(page().querySelector(second)!)
+                & Node.DOCUMENT_POSITION_FOLLOWING);
+
+        // UI-4
+        it('UI-4 puts the block of the reader above the facts and the description, beside the cover', async () => {
+            signIn(READER);
+            await show(FULL);
+
+            expect(page().querySelector('app-book-cover')).not.toBeNull();
+            expect(page().querySelector('app-reserve-block')).not.toBeNull();
+            expect(before('.book__head', '.book__reserve')).toBe(true);
+            expect(before('.book__reserve', '.book__facts')).toBe(true);
+            expect(before('.book__facts', '.book__description')).toBe(true);
+        });
+
+        // UI-4
+        it.each([null, '', '   '])('UI-4 has no section of the description when the book has %p', async (description) => {
+            signIn(READER);
+            await show(bookDetails(7, {description}));
+
+            expect(page().querySelector('.book__description')).toBeNull();
+            expect(page().querySelector('app-reserve-block')).not.toBeNull();
+        });
+
+        // UI-4
+        it('UI-4 shows the cover and the block to no one but a reader', async () => {
+            signIn(LIBRARIAN);
+            await show(FULL);
+
+            expect(page().querySelector('app-book-cover')).toBeNull();
+            expect(page().querySelector('app-reserve-block')).toBeNull();
+            expect(page().querySelector('app-result-strip')).toBeNull();
+        });
+
+        // UI-4
+        it('UI-4 reads the book again after a reservation and puts the focus on the strip that tells it', async () => {
+            signIn(READER);
+            await show(FULL);
+
+            const mine = {id: FULL.id, title: FULL.title, author: FULL.author};
+            await press(page().querySelector<HTMLElement>('[data-write="reserve-7"] button')!);
+            http.expectOne({method: 'POST', url: `${ME}/reservations`})
+                .flush({id: 20, status: 'WAITING', book: mine, reservedOn: '2026-12-30', queuePlace: 1});
+            await settle();
+            http.expectOne({method: 'GET', url: `${ME}/reservations`}).flush(myReservations([{
+                id: 20, status: 'WAITING', book: mine, reservedOn: '2026-12-30', queuePlace: 1,
+            }]));
+            http.expectOne(`${API}/7`).flush(FULL);
+            await pause(500);
+
+            const strip = page().querySelector('.live[role="status"] .strip');
+
+            expect(strip!.textContent).toContain(FULL.title);
+            expect(document.activeElement).toBe(strip);
+            expect(page().querySelector('app-reserve-block .block')!.getAttribute('data-state')).toBe('queue');
+        });
+
+        // UI-4
+        it('UI-4 reads the book again when the answer of a reservation comes while another book is loading', async () => {
+            signIn(READER);
+            await show(FULL);
+
+            const mine = {id: FULL.id, title: FULL.title, author: FULL.author};
+            await press(page().querySelector<HTMLElement>('[data-write="reserve-7"] button')!);
+            await go('/catalog/8');
+            const loading = http.expectOne(`${API}/8`);
+
+            http.expectOne({method: 'POST', url: `${ME}/reservations`})
+                .flush({id: 20, status: 'WAITING', book: mine, reservedOn: '2026-12-30', queuePlace: 1});
+            await settle();
+            http.expectOne({method: 'GET', url: `${ME}/reservations`}).flush(myReservations());
+            await settle();
+            // what comes now was asked for before the reservation was known
+            loading.flush(bookDetails(8));
+            await settle();
+
+            http.expectOne(`${API}/8`).flush(bookDetails(8));
+            await settle();
+        });
+
+        // UI-4
+        it('UI-4 does not take the focus from where the reader has gone on to while the reservation was answered', async () => {
+            signIn(READER);
+            await show(FULL);
+
+            const mine = {id: FULL.id, title: FULL.title, author: FULL.author};
+            await press(page().querySelector<HTMLElement>('[data-write="reserve-7"] button')!);
+            back().focus();
+            http.expectOne({method: 'POST', url: `${ME}/reservations`})
+                .flush({id: 20, status: 'WAITING', book: mine, reservedOn: '2026-12-30', queuePlace: 1});
+            await settle();
+            http.expectOne({method: 'GET', url: `${ME}/reservations`}).flush(myReservations());
+            http.expectOne(`${API}/7`).flush(FULL);
+            await pause(500);
+
+            expect(document.activeElement).toBe(back());
+        });
+    });
+
     describe('who holds a copy', () => {
         const holder = {id: 7, ticket: 'RD-00007', name: 'Lector 7'};
         const lent = (number: string, overdueDays: number, dueDate = '2027-01-09'): BookCopy => ({
@@ -749,7 +862,8 @@ describe('BookComponent', () => {
                 expect(reserveButton()).toBeNull();
                 expect(cancelButtons()).toEqual([]);
                 expect(page().querySelector('app-reserve-dialog, app-cancel-reservation-dialog')).toBeNull();
-                expect(page().textContent).not.toMatch(/Lector 9|RD-00009|Lector 8|Apartado|cola/);
+                // a reader's own block says "cola" in its hint; what is the staff's stays away
+                expect(page().textContent).not.toMatch(/Lector 9|RD-00009|Lector 8|Apartado/);
                 expect(page().querySelector('a[href^="/readers"], a[href^="/issue"]')).toBeNull();
             });
 

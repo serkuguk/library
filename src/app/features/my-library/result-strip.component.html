@@ -1,0 +1,49 @@
+@if (banned(); as ban) {
+
+  <div class="strip strip--bad strip--ban">
+    <p>{{ ban.key | translate: {reason: (ban.why | translate)} }}</p>
+    <a routerLink="/my-library">{{ 'PAGES.MY_LIBRARY.BLOCK.SEE_MINE' | translate }}</a>
+  </div>
+
+}
+
+<!-- the regions stay, so that what comes into them is announced; a calm report is told politely, a refusal at once -->
+<div class="live" role="status">
+  @if (result(); as shown) {
+
+    @if (!shown.bad) {
+
+      <div #strip class="strip" tabindex="-1">
+        <p>{{ shown.text }}</p>
+
+        @if (shown.toMine) {
+          <a routerLink="/my-library">{{ 'PAGES.MY_LIBRARY.BLOCK.SEE_MINE_DONE' | translate }}</a>
+        }
+
+        <button type="button" class="strip__close" [attr.aria-label]="'BUTTON.CLOSE' | translate" (click)="dismiss()">
+          <i class="pi pi-times" aria-hidden="true"></i>
+        </button>
+      </div>
+
+    }
+
+  }
+</div>
+
+<div class="live" role="alert">
+  @if (result(); as shown) {
+
+    @if (shown.bad) {
+
+      <div #strip class="strip strip--bad" tabindex="-1">
+        <p>{{ shown.text }}</p>
+
+        <button type="button" class="strip__close" [attr.aria-label]="'BUTTON.CLOSE' | translate" (click)="dismiss()">
+          <i class="pi pi-times" aria-hidden="true"></i>
+        </button>
+      </div>
+
+    }
+
+  }
+</div>

@@ -1,0 +1,98 @@
+<div class="block" [class.block--page]="layout() === 'page'" [attr.data-state]="view().kind">
+
+  @if (view(); as v) {
+
+    @switch (v.kind) {
+
+      @case ('held') {
+
+        <span class="record__mark">{{ 'PAGES.MY_LIBRARY.BLOCK.HELD' | translate }}</span>
+        <small class="block__note">{{ 'PAGES.MY_LIBRARY.BLOCK.UNTIL' | translate: {date: v.until} }}</small>
+
+      }
+
+      @case ('ready') {
+
+        <span class="record__mark" [class.record__mark--held]="!v.why" [class.record__mark--none]="v.why">
+          {{ 'PAGES.MY_LIBRARY.BLOCK.READY' | translate }}
+        </span>
+
+        @if (layout() === 'page') {
+
+          <small class="block__note">
+            {{ 'PAGES.MY_LIBRARY.BLOCK.READY_PAGE' | translate: {date: v.until} }}
+
+            @if (v.why; as why) {
+
+              {{ 'PAGES.MY_LIBRARY.NOT_HANDED' | translate: {reason: (why | translate)} }}
+
+            }
+          </small>
+
+          @if (v.why) {
+
+            <a class="block__link" routerLink="/my-library">{{ 'PAGES.MY_LIBRARY.BLOCK.SEE_MINE' | translate }}</a>
+
+          }
+
+        } @else {
+
+          <small class="block__note">
+            {{ (v.why ? 'PAGES.MY_LIBRARY.BLOCK.UNTIL_HELD' : 'PAGES.MY_LIBRARY.BLOCK.UNTIL') | translate: {date: v.until} }}
+          </small>
+
+        }
+
+      }
+
+      @case ('queue') {
+
+        <span class="record__mark record__mark--none">{{ 'PAGES.MY_LIBRARY.BLOCK.QUEUE' | translate }}</span>
+        <small class="block__note">
+          {{ (layout() === 'page' ? 'PAGES.MY_LIBRARY.BLOCK.QUEUE_PAGE' : 'PAGES.MY_LIBRARY.BLOCK.QUEUE_PLACE') | translate: {place: v.place} }}
+        </small>
+
+      }
+
+      @case ('banned') {
+
+        <!-- in a list the reason is told once, above it, by the strip of results -->
+        @if (layout() === 'page') {
+
+          <small class="block__note">
+            {{ 'PAGES.MY_LIBRARY.BLOCK.BANNED' | translate: {reason: (v.why | translate)} }}
+          </small>
+          <a class="block__link" routerLink="/my-library">{{ 'PAGES.MY_LIBRARY.BLOCK.SEE_MINE' | translate }}</a>
+
+        }
+
+      }
+
+      @case ('reserve') {
+
+        <!-- the pressed button is not turned off, a button that is off loses the focus: it only does nothing and says
+             that it is busy; the others are off -->
+        <app-button class="button-tall"
+                    [attr.data-write]="'reserve-' + bookId()"
+                    [styleClass]="layout() === 'page' ? undefined : 'p-button-outlined'"
+                    [icon]="layout() === 'page' && !reserving() ? 'pi pi-bookmark' : undefined"
+                    [label]="'PAGES.MY_LIBRARY.BLOCK.RESERVE' | translate"
+                    [aria]="{
+                      'aria-label': ('PAGES.MY_LIBRARY.BLOCK.RESERVE_LABEL' | translate: {title: title()}),
+                      'aria-describedby': hintId(),
+                      'aria-disabled': reserving()
+                    }"
+                    [disabled]="otherBusy()"
+                    (click)="reserve()"></app-button>
+
+        <small class="block__note" [class.sr-only]="layout() === 'row'" [id]="hintId()">
+          {{ (v.free ? 'PAGES.MY_LIBRARY.BLOCK.HINT_FREE' : 'PAGES.MY_LIBRARY.BLOCK.HINT_QUEUE') | translate }}
+        </small>
+
+      }
+
+    }
+
+  }
+
+</div>

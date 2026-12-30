@@ -1,4 +1,4 @@
-import {inject} from '@angular/core';
+import {effect, inject} from '@angular/core';
 import {Store} from '@ngrx/store';
 import {ToastService} from 'springest/toast';
 
@@ -11,10 +11,18 @@ import {getUser} from '@core/auth/store/user.selectors';
 export function readerToast(): ToastService['mostrarToast'] {
     const toast = inject(ToastService);
     const user = inject(Store).selectSignal(getUser);
-    const login = user()?.login;
+    /** The reader of this page: the one signed in when it was made or, if the session was not yet known, the first one seen. */
+    let login = user()?.login;
+
+    effect(() => {
+        login ??= user()?.login;
+    });
 
     return (...message) => {
-        if (user()?.login === login) {
+        login ??= user()?.login;
+
+        // nobody signed in, or somebody else: the message names a person who is not there
+        if (login && user()?.login === login) {
             toast.mostrarToast(...message);
         }
     };

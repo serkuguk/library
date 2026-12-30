@@ -1,0 +1,281 @@
+// A column, not a grid: the strip of results sticks under the header and must be free to move down the whole page, and
+// a sticky item of a grid stays in its own row.
+.cabinet {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+
+  > * {
+    min-width: 0;
+  }
+
+  &__cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+    gap: 2rem;
+    align-items: start;
+  }
+
+  &__cols h2 {
+    margin-bottom: 1rem;
+    font-size: 1.5rem;
+  }
+
+  &__list {
+    list-style: none;
+  }
+
+  &__stale {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    margin-top: 0.75rem;
+    color: var(--color-warning);
+  }
+}
+
+// What the page says first: one thing, with the picture of the library behind its words.
+.banner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 16rem;
+  padding: 2rem 2.5rem;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+
+  > :not(.banner__picture) {
+    position: relative;
+    max-width: 27rem;
+  }
+
+  &__picture {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    height: 100%;
+    max-width: none;
+  }
+
+  &__title {
+    margin-bottom: 0.75rem;
+    font-size: 2.5rem;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+
+  &__text + app-button,
+  &__text + .banner__catalog {
+    margin-top: 1.25rem;
+  }
+
+  &--loading {
+    display: grid;
+    align-content: center;
+    gap: 1.25rem;
+
+    .record__bar {
+      width: 60%;
+    }
+  }
+}
+
+.owed {
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 1.5rem;
+    margin-bottom: 1rem;
+
+    h2 {
+      margin-bottom: 0;
+      font-size: 1.5rem;
+    }
+  }
+
+  &__list {
+    list-style: none;
+
+    > li + li {
+      border-top: 1px solid var(--color-border);
+    }
+  }
+
+  &__stop,
+  &__fine {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.25rem 1.5rem;
+    padding: 0.875rem 1.25rem;
+  }
+
+  &__stop {
+    justify-content: flex-start;
+    gap: 0.75rem;
+    color: var(--color-danger);
+
+    .pi {
+      margin-top: 0.25rem;
+    }
+  }
+
+  &__fine strong {
+    white-space: nowrap;
+  }
+
+  &__detail {
+    color: var(--color-text-muted);
+  }
+
+  &__error,
+  &__stale,
+  &__pages {
+    margin-top: 1rem;
+  }
+
+  &__stale {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    color: var(--color-warning);
+  }
+
+  &__pages {
+    display: flex;
+    justify-content: center;
+  }
+}
+
+.loan {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+  gap: 1rem;
+  align-items: center;
+  padding: 1rem 1.25rem;
+
+  & + & {
+    border-top: 1px solid var(--color-border);
+  }
+
+  &__title {
+    color: inherit;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    text-underline-offset: 0.2em;
+  }
+
+  &__author {
+    color: var(--color-text-muted);
+  }
+
+  &__due {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    margin-top: 0.4rem;
+  }
+
+  &__date {
+    white-space: nowrap;
+  }
+
+  &__why {
+    margin-top: 0.4rem;
+    font-size: 0.9375rem;
+    color: var(--color-text-muted);
+  }
+}
+
+.wait {
+  padding: 1rem 1.25rem 0.5rem;
+
+  & + & {
+    border-top: 1px solid var(--color-border);
+  }
+
+  &__title {
+    color: inherit;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    text-underline-offset: 0.2em;
+  }
+
+  &__author {
+    color: var(--color-text-muted);
+  }
+
+  &__line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    margin-top: 0.4rem;
+  }
+
+  &__cancel {
+    min-height: 2.75rem;
+    font-size: inherit;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-danger);
+    text-decoration: underline;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .cabinet {
+    padding: 1rem;
+
+    &__cols {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.5rem;
+    }
+  }
+
+  .banner {
+    padding: 1.5rem 1.25rem 9rem;
+
+    &__picture {
+      height: 8.5rem;
+    }
+
+    &__title {
+      font-size: 1.875rem;
+    }
+
+    &--loading {
+      padding: 1.5rem 1.25rem;
+    }
+  }
+
+  .loan {
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    align-items: start;
+    padding: 1rem;
+
+    &__renew {
+      grid-column: 2;
+      justify-self: start;
+    }
+  }
+}

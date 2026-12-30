@@ -1,0 +1,371 @@
+<div class="cabinet">
+  <h1 class="sr-only">{{ 'PAGES.MY_LIBRARY.TITLE' | translate }}</h1>
+
+  <app-result-strip></app-result-strip>
+
+  @if (banner(); as top) {
+
+    <section class="banner" [attr.data-kind]="top.kind">
+      <img class="banner__picture" src="assets/img/banner.svg" alt="" width="560" height="360">
+
+      <h2 #bannerTitle class="banner__title" tabindex="-1">{{ top.title.key | translate: top.title.params }}</h2>
+
+      <p class="banner__text">
+        @for (line of top.lines; track line.key) {
+
+          @if (line.reason; as why) {
+
+            {{ line.key | translate: {reason: (why | translate)} }}
+
+          } @else {
+
+            {{ line.key | translate: line.params }}
+
+          }
+
+        }
+      </p>
+
+      @if (top.renew; as toRenew) {
+
+        <!-- the button that was pressed is not turned off, a button that is off loses the focus: it only does nothing
+             and says that it is busy; the others are off -->
+        <app-button class="button-tall"
+                    [attr.data-write]="'renew-' + toRenew.loan.id"
+                    [icon]="renewing() === toRenew.loan.id ? undefined : 'pi pi-refresh'"
+                    [label]="'PAGES.MY_LIBRARY.LOANS.RENEW' | translate: {date: toRenew.short}"
+                    [aria]="{
+                      'aria-label': (toRenew.label.key | translate: toRenew.label.params),
+                      'aria-disabled': renewing() === toRenew.loan.id
+                    }"
+                    [disabled]="otherBusy() && renewing() !== toRenew.loan.id"
+                    (click)="renew(toRenew.loan, 'banner')"></app-button>
+
+      }
+
+      @if (top.catalog) {
+
+        <a class="pill-link banner__catalog" routerLink="/catalog">
+          {{ 'PAGES.MY_LIBRARY.CATALOG' | translate }}
+          <i class="pi pi-arrow-right" aria-hidden="true"></i>
+        </a>
+
+      }
+    </section>
+
+  } @else if (loans.loading() || (loans.data()?.loans?.length === 0 && reservations.loading())) {
+
+    <div class="banner banner--loading" aria-hidden="true">
+      <span class="record__bar"></span>
+      <span class="record__bar"></span>
+    </div>
+    <p class="sr-only" role="status">{{ 'PAGES.MY_LIBRARY.LOADING' | translate }}</p>
+
+  }
+
+  @if (owed().visible) {
+
+    <section class="owed" aria-labelledby="owed-title">
+      <div class="owed__head">
+        <h2 #finesHeading id="owed-title" tabindex="-1">{{ 'PAGES.MY_LIBRARY.FINES.TITLE' | translate }}</h2>
+
+        @if (owed().debt; as debt) {
+
+          <p>
+            {{ 'PAGES.MY_LIBRARY.FINES.PENDING' | translate }}: <strong>{{ money()(debt) }}</strong>.
+            {{ 'PAGES.MY_LIBRARY.FINES.PAY_AT_DESK' | translate }}
+          </p>
+
+        }
+      </div>
+
+      @if (owed().restrictions.length || fineRows().length) {
+
+        <ul class="record__panel owed__list">
+          @for (restriction of owed().restrictions; track restriction.code) {
+
+            <li class="owed__stop">
+              <i class="pi pi-lock" aria-hidden="true"></i>
+              <p>
+                {{ restrictionKey(restriction.code) | translate:
+                    {date: restriction.until ? moment()(restriction.until, owed().timezone) : ''} }}
+              </p>
+            </li>
+
+          }
+
+          @for (row of fineRows(); track row.fine.id) {
+
+            <li class="owed__fine">
+              <p>
+                {{ row.title.key | translate: row.title.params }}
+                <br>
+                <span class="owed__detail">{{ row.detail.key | translate: row.detail.params }}</span>
+              </p>
+              <strong>{{ money()(row.fine.outstandingAmount) }}</strong>
+            </li>
+
+          }
+        </ul>
+
+      }
+
+      @if (fines.failed()) {
+
+        <div class="record__panel record__message owed__error" role="alert">
+          <p>{{ 'PAGES.MY_LIBRARY.FINES.ERROR' | translate }}</p>
+          <app-button data-action="retry-fines"
+                      [label]="'BUTTON.RETRY' | translate"
+                      (click)="retryFines()"></app-button>
+        </div>
+
+      } @else if (fines.stale()) {
+
+        <div class="owed__stale" role="alert">
+          <p>{{ 'PAGES.MY_LIBRARY.STALE' | translate }}</p>
+          <app-button data-action="retry-fines"
+                      styleClass="p-button-outlined"
+                      [label]="'BUTTON.RETRY' | translate"
+                      (click)="retryFines()"></app-button>
+        </div>
+
+      }
+
+      @if ((fines.data()?.total ?? 0) > pageSize) {
+
+        <nav class="owed__pages" [attr.aria-label]="'PAGES.MY_LIBRARY.FINES.PAGES' | translate">
+          <app-pagination [first]="(markedFinePage() - 1) * pageSize"
+                          [rows]="pageSize"
+                          [totalRecords]="fines.data()?.total ?? 0"
+                          (pageChange)="choosePage($event)"></app-pagination>
+        </nav>
+
+      }
+    </section>
+
+  }
+
+  <div class="cabinet__cols">
+    <section aria-labelledby="loans-title">
+      <h2 #loansHeading id="loans-title" tabindex="-1">
+        @if (loans.data(); as read) {
+
+          {{ 'PAGES.MY_LIBRARY.LOANS.COUNT' | translate: {count: read.loans.length, max: read.maxLoans} }}
+
+        } @else {
+
+          {{ 'PAGES.MY_LIBRARY.LOANS.TITLE' | translate }}
+
+        }
+      </h2>
+
+      @if (loans.data()) {
+
+        @if (loanRows().length) {
+
+          <ul class="record__panel cabinet__list">
+            @for (row of loanRows(); track row.loan.id) {
+
+              <li class="loan">
+                <app-book-cover class="loan__cover"
+                                [small]="true"
+                                [title]="row.loan.book.title"
+                                [author]="row.loan.book.author"
+                                [color]="coverColor(row.loan.book.id)"></app-book-cover>
+
+                <div class="loan__text">
+                  <a class="loan__title" [routerLink]="['/catalog', row.loan.book.id]" [attr.data-loan-title]="row.loan.id">
+                    {{ row.loan.book.title }}
+                  </a>
+                  <p class="loan__author">{{ row.loan.book.author }}</p>
+                  <p class="loan__due">
+                    <span class="record__mark"
+                          [class.record__mark--held]="row.mark.tone === 'soon'"
+                          [class.record__mark--blocked]="row.mark.tone === 'late'">
+                      {{ row.mark.key | translate: row.mark.params }}
+                    </span>
+                    <span class="loan__date">{{ row.due.key | translate: row.due.params }}</span>
+                  </p>
+
+                  @if (row.why; as why) {
+
+                    <p class="loan__why">{{ 'PAGES.MY_LIBRARY.LOANS.NOT_RENEWABLE' | translate: {reason: (why | translate)} }}</p>
+
+                  }
+                </div>
+
+                @if (row.renewTo; as renewTo) {
+
+                  <app-button class="button-tall loan__renew"
+                              [attr.data-write]="'renew-' + row.loan.id"
+                              styleClass="p-button-outlined"
+                              [label]="'PAGES.MY_LIBRARY.LOANS.RENEW' | translate: {date: renewTo}"
+                              [aria]="{
+                                'aria-label': ('PAGES.MY_LIBRARY.LOANS.RENEW_LABEL' | translate:
+                                    {title: row.loan.book.title, date: renewTo}),
+                                'aria-disabled': renewing() === row.loan.id
+                              }"
+                              [disabled]="otherBusy() && renewing() !== row.loan.id"
+                              (click)="renew(row.loan, 'row')"></app-button>
+
+                }
+              </li>
+
+            }
+          </ul>
+
+        } @else {
+
+          <div class="record__panel record__message">
+            <img src="assets/img/open-book.svg" alt="" width="176" height="120">
+            <p>{{ 'PAGES.MY_LIBRARY.LOANS.EMPTY' | translate }}</p>
+          </div>
+
+        }
+
+        @if (loans.stale()) {
+
+          <div class="cabinet__stale" role="alert">
+            <p>{{ 'PAGES.MY_LIBRARY.STALE' | translate }}</p>
+            <app-button data-action="retry-loans"
+                        styleClass="p-button-outlined"
+                        [label]="'BUTTON.RETRY' | translate"
+                        (click)="retryLoans()"></app-button>
+          </div>
+
+        }
+
+      } @else if (loans.failed()) {
+
+        <div class="record__panel record__message" role="alert">
+          <p>{{ 'PAGES.MY_LIBRARY.LOANS.ERROR' | translate }}</p>
+          <app-button data-action="retry-loans"
+                      [label]="'BUTTON.RETRY' | translate"
+                      (click)="retryLoans()"></app-button>
+        </div>
+
+      } @else {
+
+        <div class="record__panel record__skeleton" aria-hidden="true">
+          @for (bar of bars; track bar) {
+
+            <span class="record__bar"></span>
+
+          }
+        </div>
+
+      }
+    </section>
+
+    <section aria-labelledby="reservations-title">
+      <h2 #reservationsHeading id="reservations-title" tabindex="-1">
+        @if (reservations.data(); as read) {
+
+          {{ 'PAGES.MY_LIBRARY.RESERVATIONS.COUNT' | translate: {count: read.reservations.length, max: read.maxReservations} }}
+
+        } @else {
+
+          {{ 'PAGES.MY_LIBRARY.RESERVATIONS.TITLE' | translate }}
+
+        }
+      </h2>
+
+      @if (reservations.data()) {
+
+        @if (reservationRows().length) {
+
+          <ul class="record__panel cabinet__list">
+            @for (row of reservationRows(); track row.reservation.id) {
+
+              <li class="wait">
+                <a class="wait__title" [routerLink]="['/catalog', row.reservation.book.id]">{{ row.reservation.book.title }}</a>
+                <p class="wait__author">{{ row.reservation.book.author }}</p>
+
+                @if (row.reservation.status === 'READY') {
+
+                  <p class="wait__line">
+                    <span class="record__mark"
+                          [class.record__mark--held]="!row.heldWhy"
+                          [class.record__mark--none]="row.heldWhy">
+                      {{ (row.heldWhy ? 'PAGES.MY_LIBRARY.RESERVATIONS.SET_ASIDE' : 'PAGES.MY_LIBRARY.RESERVATIONS.READY') | translate }}
+                    </span>
+
+                    @if (row.reservation.readyUntil; as until) {
+
+                      <span>{{ 'PAGES.MY_LIBRARY.RESERVATIONS.UNTIL' | translate: {date: days().full(until)} }}</span>
+
+                    }
+                  </p>
+
+                  @if (row.heldWhy; as why) {
+
+                    <p class="wait__author">{{ 'PAGES.MY_LIBRARY.NOT_HANDED' | translate: {reason: (why | translate)} }}</p>
+
+                  }
+
+                } @else {
+
+                  <p class="wait__line">
+                    {{ 'PAGES.MY_LIBRARY.RESERVATIONS.QUEUE' | translate: {place: row.reservation.queuePlace} }}
+                  </p>
+
+                }
+
+                <button type="button"
+                        class="wait__cancel"
+                        [attr.data-write]="'cancel-' + row.reservation.id"
+                        [attr.aria-label]="'PAGES.MY_LIBRARY.RESERVATIONS.CANCEL_LABEL' | translate: {title: row.reservation.book.title}"
+                        [disabled]="otherBusy()"
+                        (click)="askCancel(row.reservation, $event)">
+                  {{ 'PAGES.MY_LIBRARY.RESERVATIONS.CANCEL' | translate }}
+                </button>
+              </li>
+
+            }
+          </ul>
+
+        } @else {
+
+          <div class="record__panel record__message">
+            <p>{{ (reserveRefusal() ? 'PAGES.MY_LIBRARY.RESERVATIONS.EMPTY_SHORT' : 'PAGES.MY_LIBRARY.RESERVATIONS.EMPTY') | translate }}</p>
+          </div>
+
+        }
+
+        @if (reservations.stale()) {
+
+          <div class="cabinet__stale" role="alert">
+            <p>{{ 'PAGES.MY_LIBRARY.STALE' | translate }}</p>
+            <app-button data-action="retry-reservations"
+                        styleClass="p-button-outlined"
+                        [label]="'BUTTON.RETRY' | translate"
+                        (click)="retryReservations()"></app-button>
+          </div>
+
+        }
+
+      } @else if (reservations.failed()) {
+
+        <div class="record__panel record__message" role="alert">
+          <p>{{ 'PAGES.MY_LIBRARY.RESERVATIONS.ERROR' | translate }}</p>
+          <app-button data-action="retry-reservations"
+                      [label]="'BUTTON.RETRY' | translate"
+                      (click)="retryReservations()"></app-button>
+        </div>
+
+      } @else {
+
+        <div class="record__panel record__skeleton" aria-hidden="true">
+          @for (bar of bars; track bar) {
+
+            <span class="record__bar"></span>
+
+          }
+        </div>
+
+      }
+    </section>
+  </div>
+
+  <app-cancel-dialog [fallback]="reservationsHeading"></app-cancel-dialog>
+</div>

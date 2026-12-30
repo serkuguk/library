@@ -4,21 +4,29 @@ import {
     ChangeDetectionStrategy,
     Component,
     computed,
+    DestroyRef,
+    effect,
     ElementRef,
     inject,
     Injector,
     input,
     linkedSignal,
     signal,
+    untracked,
     viewChild,
 } from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {Params, Router, RouterLink} from '@angular/router';
 import {TranslatePipe} from '@ngx-translate/core';
 import {ButtonComponent} from 'springest';
 
+import {isReader} from '@core/auth/reader';
 import {isStaff} from '@core/auth/staff';
+import {MyLibraryState, ReserveBlockComponent, ResultStripComponent} from '@pages/my-library';
+import {rereader} from '@shared/api/reread';
+import {BookCoverComponent, coverColor} from '@shared/ui/book-cover/book-cover.component';
 import {categoryKey} from '@shared/models/book-category';
-import {dayFormat, toRecordNumber, wholeDay} from '@shared/utils';
+import {dayFormat, focusIsLeft, toRecordNumber, wholeDay} from '@shared/utils';
 import {NumberedTextComponent} from '@shared/ui/numbered-text/numbered-text.component';
 import {CancelReservationDialogComponent} from '../../reservations/cancel-dialog/cancel-reservation-dialog.component';
 import {cancelledOutcome, Outcome, reservedOutcome} from '../../reservations/reservation-outcome';
@@ -65,7 +73,12 @@ const factsOf = ({category, year, isbn, publisher, language}: BookDetails): Fact
         ReserveDialogComponent,
         CancelReservationDialogComponent,
         NumberedTextComponent,
+        BookCoverComponent,
+        ReserveBlockComponent,
+        ResultStripComponent,
     ],
+    // the state of "my" books lives as long as the page: its block and its strip take it from here
+    providers: [MyLibraryState],
     templateUrl: './book.component.html',
     styleUrls: ['../../../shared/ui/_record.scss', './book.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush
@@ -75,6 +88,7 @@ export class BookComponent {
     private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
     private readonly backLink = viewChild.required<ElementRef<HTMLAnchorElement>>('backLink');
     private readonly reservationsHeading = viewChild<ElementRef<HTMLElement>>('reservationsHeading');
+    private readonly strip = viewChild(ResultStripComponent);
     private readonly reserveDialog = viewChild(ReserveDialogComponent);
     private readonly cancelDialog = viewChild(CancelReservationDialogComponent);
     /** The button that has opened a window. */
@@ -90,8 +104,13 @@ export class BookComponent {
 
     private readonly number = computed(() => toRecordNumber(this.id()));
     protected readonly book = bookResource(this.number);
+    /** The card is read again after a write, also when it is loading another book. */
+    private readonly bookAgain = rereader(this.book);
     /** Only they are offered to change the book and its copies. */
     protected readonly staff = isStaff();
+    /** Only they have a cover on the page, and what they have of the book: a button to reserve it, or the reservation. */
+    protected readonly reader = isReader();
+    protected readonly coverColor = coverColor;
     /** The card that was read last: it stays, with its open window, while a reread of it fails. */
     protected readonly shown = linkedSignal<{number: number | undefined; read: BookDetails | null}, BookDetails | null>({
         source: () => ({number: this.number(), read: this.book.hasValue() ? this.book.value() : null}),
@@ -106,6 +125,8 @@ export class BookComponent {
 
         return book ? factsOf(book) : [];
     });
+    /** The text of the description, or nothing when the book has none: empty, or only spaces. */
+    protected readonly description = computed(() => written(this.shown()?.description ?? null));
     private readonly day = dayFormat();
     /** The open reservations of the book, for the staff only: whom the copies are set aside for, and the line. */
     protected readonly queue = bookReservationsResource(this.number, this.staff);
@@ -129,6 +150,17 @@ export class BookComponent {
     protected readonly bars = [1, 2, 3, 4, 5];
 
     constructor() {
+        const destroyRef = inject(DestroyRef);
+        let watching = false;
+
+        // the state of "my" books is made when a reader is there: for the staff nothing is read, nor for an unknown role
+        effect(() => {
+            if (this.reader() && !watching) {
+                watching = true;
+                untracked(() => this.watch(this.injector.get(MyLibraryState), destroyRef));
+            }
+        });
+
         // the form is gone together with what had the focus, the way back takes it
         if (inject(Router).currentNavigation()?.extras.info === FROM_BOOK_FORM) {
             afterNextRender(() => this.backLink().nativeElement.focus());
@@ -150,6 +182,21 @@ export class BookComponent {
                 this.opener = null;
                 this.reservationsHeading()?.nativeElement.focus();
             }
+        });
+    }
+
+    /**
+     * Whatever a reservation came to, the card is read again, and the strip that says it takes the focus, unless the
+     * reader has gone on to something else meanwhile.
+     */
+    private watch(state: MyLibraryState, destroyRef: DestroyRef): void {
+        state.finished$.pipe(takeUntilDestroyed(destroyRef)).subscribe(() => {
+            this.bookAgain.reread();
+            afterNextRender(() => {
+                if (focusIsLeft('[data-write^="reserve-"]')) {
+                    this.strip()?.focus();
+                }
+            }, {injector: this.injector});
         });
     }
 

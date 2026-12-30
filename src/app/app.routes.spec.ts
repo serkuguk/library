@@ -21,6 +21,7 @@ import '@pages/home/home.component';
 import '@pages/landing/landing.component';
 import '@pages/loans/issue/issue.component';
 import '@pages/loans/return/return.component';
+import '@pages/my-library/my-library.component';
 import '@pages/notfound-page/notfound-page.component';
 import '@pages/readers/reader-form/reader-form.component';
 import '@pages/readers/reader/reader.component';
@@ -42,6 +43,7 @@ import sp from '../assets/i18n/sp.json';
 import {routes} from './app.routes';
 import {bookDetails, bookPage} from './testing/books';
 import {readerLoans} from './testing/loans';
+import {myFinePage, myLoans, myReservations} from './testing/my-library';
 import {readerDetails, readerPage} from './testing/readers';
 import {reservationPage} from './testing/reservations';
 import {BROKEN_TOKEN, expiredToken, validToken} from './testing/token';
@@ -53,6 +55,13 @@ describe('Routes', () => {
         ['an expired token', expiredToken],
         ['a token that cannot be decoded', () => BROKEN_TOKEN],
     ];
+    /** Where each role starts: the staff on the dashboard, a reader in its library, a role nobody knows in the catalogue. */
+    const HOME_OF: Record<string, string> = {
+        [ADMIN.role]: '/dashboard',
+        [LIBRARIAN.role]: '/dashboard',
+        [READER.role]: '/my-library',
+        [STRANGER.role]: '/catalog',
+    };
     const ME = `${environment.server_url}/auth/me`;
     const BOOKS = ({url}: {url: string}): boolean => url === `${environment.server_url}/books`;
     const BOOK_QUEUE = ({url}: {url: string}): boolean =>
@@ -64,6 +73,10 @@ describe('Routes', () => {
         url.endsWith('/reservations') && url.includes('/readers/');
     const ONE_READER = ({url}: {url: string}): boolean => url.startsWith(`${environment.server_url}/readers/`);
     const RESERVATIONS = ({url}: {url: string}): boolean => url === `${environment.server_url}/reservations`;
+    const MY_LOANS = ({url}: {url: string}): boolean => url === `${environment.server_url}/me/loans`;
+    const MY_RESERVATIONS = ({url}: {url: string}): boolean => url === `${environment.server_url}/me/reservations`;
+    const MY_FINES = ({urlWithParams}: {urlWithParams: string}): boolean =>
+        urlWithParams === `${environment.server_url}/me/fines?page=1&size=10`;
     const READER_PAGES = {
         '/readers': 'app-readers',
         '/readers/new': 'app-reader-form',
@@ -121,6 +134,10 @@ describe('Routes', () => {
                 heldOf.push(request);
                 request.flush({reservations: [], maxReservations: 5, refusal: null});
             });
+            // the cabinet of a reader asks for its own books, reservations and unpaid fines, before the fines of a reader
+            http.match(MY_LOANS).forEach((request) => request.flush(myLoans()));
+            http.match(MY_RESERVATIONS).forEach((request) => request.flush(myReservations()));
+            http.match(MY_FINES).forEach((request) => request.flush(myFinePage([])));
             http.match(({url}) => url.endsWith('/standing')).forEach(request => request.flush(standing()));
             http.match(({url}) => url.endsWith('/fines') || url.endsWith('/payments'))
                 .forEach(request => request.flush({items: [], page: 1, size: 10, total: 0}));
@@ -211,7 +228,7 @@ describe('Routes', () => {
     it.each(NO_SESSION)('QA-001 closed addresses lead %s to /login', async (_, token) => {
         for (const url of ['/dashboard', '/catalog', '/catalog?q=borges', '/catalog/7?q=borges',
             ...Object.keys(READER_PAGES), '/catalog/new', '/catalog/7/edit', '/issue', '/return',
-            '/reservations', '/reservations?status=waiting&page=2', '/no-such-page']) {
+            '/reservations', '/reservations?status=waiting&page=2', '/my-library', '/no-such-page']) {
             expect(await open(url, token())).toBe('/login');
             expect(page().querySelector('app-home, .dashboard')).toBeNull();
             expect(page().querySelector('app-login')).not.toBeNull();
@@ -275,12 +292,12 @@ describe('Routes', () => {
         expect(page().querySelector('app-book-form h1')!.textContent!.trim()).toBe(sp.PAGES.BOOK_FORM.EDIT_TITLE);
     });
 
-    it.each([READER, STRANGER])('QA-034 sends $role from both pages of the form to the catalogue', async (user) => {
+    it.each([READER, STRANGER])('QA-034 sends $role from both pages of the form to its start page', async (user) => {
         me = user;
         const token = validToken();
 
         for (const url of ['/catalog/new', '/catalog/7/edit']) {
-            expect(await open(url, token)).toBe('/catalog');
+            expect(await open(url, token)).toBe(HOME_OF[user.role]);
             expect(page().querySelector('app-book-form')).toBeNull();
         }
     });
@@ -295,12 +312,12 @@ describe('Routes', () => {
         }
     });
 
-    it.each([READER, STRANGER])('sends $role from the pages of the readers to the catalogue', async (user) => {
+    it.each([READER, STRANGER])('sends $role from the pages of the readers to its start page', async (user) => {
         me = user;
         const token = validToken();
 
         for (const url of Object.keys(READER_PAGES)) {
-            expect(await open(url, token)).toBe('/catalog');
+            expect(await open(url, token)).toBe(HOME_OF[user.role]);
         }
 
         http.expectNone(READERS);
@@ -311,7 +328,7 @@ describe('Routes', () => {
     it.each([READER, STRANGER])('QA-045 shows $role no card of a reader and asks nothing of its reservations', async (user) => {
         me = user;
 
-        expect(await open('/readers/7', validToken())).toBe('/catalog');
+        expect(await open('/readers/7', validToken())).toBe(HOME_OF[user.role]);
 
         expect(page().querySelector('app-reader')).toBeNull();
         expect(heldOf).toEqual([]);
@@ -347,12 +364,12 @@ describe('Routes', () => {
         expect(page().querySelector('app-return h1')!.textContent!.trim()).toBe(sp.PAGES.RETURN.TITLE);
     });
 
-    it.each([READER, STRANGER])('QA-039 sends $role from the loan and the return to the catalogue', async (user) => {
+    it.each([READER, STRANGER])('QA-039 sends $role from the loan and the return to its start page', async (user) => {
         me = user;
         const token = validToken();
 
         for (const url of ['/issue?copy=INV-2026-0001&reader=7', '/return']) {
-            expect(await open(url, token)).toBe('/catalog');
+            expect(await open(url, token)).toBe(HOME_OF[user.role]);
         }
 
         expect(page().querySelector('app-issue, app-return')).toBeNull();
@@ -383,16 +400,51 @@ describe('Routes', () => {
             .toEqual([['WAITING', '2']]);
     });
 
-    it.each([READER, STRANGER])('QA-031 sends $role from the page of the reservations to the catalogue', async (user) => {
+    it.each([READER, STRANGER])('QA-031 sends $role from the page of the reservations to its start page', async (user) => {
         me = user;
         const token = validToken();
 
         for (const url of ['/reservations', '/reservations?status=expired']) {
-            expect(await open(url, token)).toBe('/catalog');
+            expect(await open(url, token)).toBe(HOME_OF[user.role]);
         }
 
         expect(page().querySelector('app-reservations')).toBeNull();
         expect(listed).toEqual([]);
+    });
+
+    it('QA-017 loads the page `/my-library` apart and checks its sign-in like that of the dashboard, for readers only', () => {
+        const route = (wanted: string) => routes.find((candidate) => candidate.path === wanted)!;
+
+        expect(route('my-library').component).toBeUndefined();
+        expect(route('my-library').loadComponent).toBeDefined();
+        expect(route('my-library').canMatch).toEqual(route('dashboard').canMatch);
+        expect(route('my-library').canActivate).toEqual(route('dashboard').canActivate);
+        expect(route('my-library').data).toEqual({roles: [READER.role]});
+    });
+
+    it('QA-017 opens `/my-library` to a reader, with its title', async () => {
+        me = READER;
+
+        expect(await open('/my-library', validToken())).toBe('/my-library');
+
+        expect(page().querySelector('app-my-library h1')!.textContent!.trim()).toBe(sp.PAGES.MY_LIBRARY.TITLE);
+    });
+
+    it.each([ADMIN, LIBRARIAN, STRANGER])('QA-017 sends $role from `/my-library` to its own start page', async (user) => {
+        me = user;
+
+        expect(await open('/my-library', validToken())).toBe(HOME_OF[user.role]);
+
+        expect(page().querySelector('app-my-library')).toBeNull();
+    });
+
+    it('QA-017 sends a reader who signs in from the sign-in page, and from an address that is not theirs, home', async () => {
+        me = READER;
+        const token = validToken();
+
+        expect(await open('/login', token)).toBe('/my-library');
+        expect(await open('/readers/7', token)).toBe('/my-library');
+        expect(await open('/catalog', token)).toBe('/catalog');
     });
 
     it.each([ADMIN, LIBRARIAN])('QA-042 opens the dashboard and the other pages to $role', async (user) => {
@@ -408,17 +460,17 @@ describe('Routes', () => {
         expect(asked).toHaveLength(1);
     });
 
-    it.each([READER, STRANGER])('QA-042 sends $role from the dashboard and /login to the catalogue', async (user) => {
+    it.each([READER, STRANGER])('QA-042 sends $role from the dashboard and /login to its start page', async (user) => {
         me = user;
         const token = validToken();
 
-        expect(await open('/dashboard', token)).toBe('/catalog');
-        expect(page().querySelector('app-catalog')).not.toBeNull();
+        expect(await open('/dashboard', token)).toBe(HOME_OF[user.role]);
+        expect(page().querySelector(user === READER ? 'app-my-library' : 'app-catalog')).not.toBeNull();
         expect(page().querySelector('app-home')).toBeNull();
         expect(await open('/', token)).toBe('/');
-        expect(await open('/login', token)).toBe('/catalog');
-        expect(await open('/dashboard', token)).toBe('/catalog');
-        expect(await open('/fines?reader=7', token)).toBe('/catalog');
+        expect(await open('/login', token)).toBe(HOME_OF[user.role]);
+        expect(await open('/dashboard', token)).toBe(HOME_OF[user.role]);
+        expect(await open('/fines?reader=7', token)).toBe(HOME_OF[user.role]);
         expect(page().querySelector('app-fines')).toBeNull();
         http.expectNone(({url}) => url.includes('/fines') || url.includes('/payments') || url.includes('/standing'));
         expect(asked).toHaveLength(1);
@@ -537,7 +589,7 @@ describe('Routes', () => {
             .flush({accessToken: validToken(), expiresAt: '2030-01-01T00:00:00Z', user: READER});
         await settle();
         expect((await state()).user).toEqual(READER);
-        expect(router.url).toBe('/catalog');
+        expect(router.url).toBe('/my-library');
     });
 
     it('QA-047 forgets the error of a sign-in when the page is left', async () => {
@@ -594,11 +646,11 @@ describe('Routes', () => {
 
         me = READER;
 
-        expect(await open('/dashboard', token)).toBe('/catalog');
+        expect(await open('/dashboard', token)).toBe('/my-library');
     });
 
     it.each([
-        [READER, '/catalog'],
+        [READER, '/my-library'],
         [LIBRARIAN, '/dashboard'],
     ])('QA-043 applies the rule of the open page as soon as $role is known', async (user, address) => {
         me = 500;

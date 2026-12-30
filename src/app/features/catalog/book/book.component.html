@@ -5,6 +5,11 @@
     <span class="record__back-text">{{ 'PAGES.BOOK.BACK' | translate }}</span>
   </a>
 
+  <!-- how a reservation ended; it comes once for the page, and keeps its place under the header -->
+  @if (reader()) {
+    <app-result-strip></app-result-strip>
+  }
+
   <!-- the region stays, so that what comes into it is announced -->
   <p class="sr-only" role="status">
     @if (book.isLoading()) {
@@ -31,48 +36,76 @@
 
     }
 
-    <header class="book__head">
-      <div class="book__heading">
-        <h1 class="book__title">{{ data.title }}</h1>
+    <div class="book__layout" [class.book__layout--reader]="reader()">
 
-        @if (staff()) {
+      @if (reader()) {
+        <app-book-cover
+            class="book__cover"
+            [large]="true"
+            [title]="data.title"
+            [author]="data.author"
+            [color]="coverColor(data.id)"></app-book-cover>
+      }
 
-          <a class="pill-link" [routerLink]="['/catalog', data.id, 'edit']" [queryParams]="backParams()">
-            <i class="pi pi-pencil" aria-hidden="true"></i>
-            {{ 'BUTTON.EDIT' | translate }}
-          </a>
+      <div class="book__main">
+        <header class="book__head">
+          <div class="book__heading">
+            <h1 class="book__title">{{ data.title }}</h1>
 
-        }
-      </div>
-      <div class="book__byline">
-        <p class="book__author">{{ data.author }}</p>
-        <span class="record__mark" [class.record__mark--none]="!data.availableCopies">
-          {{ 'PAGES.CATALOG.COPIES' | translate: {available: data.availableCopies, total: data.totalCopies} }}
-        </span>
-      </div>
-    </header>
+            @if (staff()) {
 
-    @if (facts().length) {
+              <a class="pill-link" [routerLink]="['/catalog', data.id, 'edit']" [queryParams]="backParams()">
+                <i class="pi pi-pencil" aria-hidden="true"></i>
+                {{ 'BUTTON.EDIT' | translate }}
+              </a>
 
-      <dl class="record__panel book__facts">
-        @for (fact of facts(); track fact.label) {
-          <div>
-            <dt>{{ fact.label | translate }}</dt>
-            <dd>{{ fact.key ? (fact.key | translate) : fact.text }}</dd>
+            }
           </div>
+          <div class="book__byline">
+            <p class="book__author">{{ data.author }}</p>
+            <span class="record__mark" [class.record__mark--none]="!data.availableCopies">
+              {{ 'PAGES.CATALOG.COPIES' | translate: {available: data.availableCopies, total: data.totalCopies} }}
+            </span>
+          </div>
+        </header>
+
+        @if (reader()) {
+
+          <app-reserve-block
+              class="book__reserve"
+              layout="page"
+              [bookId]="data.id"
+              [title]="data.title"
+              [totalCopies]="data.totalCopies"
+              [availableCopies]="data.availableCopies"
+          ></app-reserve-block>
+
         }
-      </dl>
 
-    }
+        @if (facts().length) {
 
-    @if (data.description) {
+          <dl class="record__panel book__facts">
+            @for (fact of facts(); track fact.label) {
+              <div>
+                <dt>{{ fact.label | translate }}</dt>
+                <dd>{{ fact.key ? (fact.key | translate) : fact.text }}</dd>
+              </div>
+            }
+          </dl>
 
-      <section class="book__description">
-        <h2>{{ 'PAGES.BOOK.DESCRIPTION' | translate }}</h2>
-        <p>{{ data.description }}</p>
-      </section>
+        }
 
-    }
+        @if (description(); as text) {
+
+          <section class="book__description">
+            <h2>{{ 'PAGES.BOOK.DESCRIPTION' | translate }}</h2>
+            <p>{{ text }}</p>
+          </section>
+
+        }
+      </div>
+
+    </div>
 
     <app-book-copies [book]="data" [staff]="staff()" (changed)="reread()"></app-book-copies>
 

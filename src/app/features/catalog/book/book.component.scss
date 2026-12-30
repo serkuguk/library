@@ -32,6 +32,43 @@
     }
   }
 
+  // the staff's card is a column of its own items; a reader's has the cover beside the title, and the rest under it
+  &__layout,
+  &__main {
+    display: contents;
+  }
+
+  &__layout--reader {
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr);
+    gap: 1.5rem 2.5rem;
+    align-items: start;
+
+    .book__main {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      min-width: 0;
+    }
+
+    .book__cover {
+      box-shadow: var(--shadow-card);
+      border-radius: var(--radius-md);
+    }
+
+    // the details of the book go in four columns when the page is wide enough for an ISBN in each of them
+    @container (min-width: 60rem) {
+      .book__facts {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    // a line of the text stays short enough to read, a long description goes on below
+    .book__description p {
+      max-width: 70ch;
+    }
+  }
+
   &__stale {
     padding-block: 1.25rem;
   }
@@ -152,6 +189,38 @@
 @media (max-width: 768px) {
   .book {
     padding: 1rem;
+
+    // the cover is narrow, the title and the author beside it, the rest across the page
+    &__layout--reader {
+      grid-template-columns: 6.5rem minmax(0, 1fr);
+      gap: 1rem;
+
+      .book__main {
+        display: contents;
+      }
+
+      .book__main > * {
+        grid-column: 1 / -1;
+      }
+
+      .book__main > .book__head {
+        grid-column: 2;
+        grid-row: 1;
+      }
+
+      .book__cover {
+        grid-row: 1;
+        border-radius: var(--radius-sm);
+      }
+
+      .book__facts {
+        grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+      }
+
+      .book__title {
+        font-size: 1.625rem;
+      }
+    }
 
     // the button of the title goes under it here, and must not touch the author
     &__byline {

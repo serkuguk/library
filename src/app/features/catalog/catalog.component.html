@@ -70,6 +70,11 @@
     </button>
   </div>
 
+  <!-- a reader's page says here how a reservation ended, and why none can be made -->
+  @if (reader()) {
+    <app-result-strip [ban]="true"></app-result-strip>
+  }
+
   <!-- a retry keeps the error until its answer comes -->
   @if (books.error() && !books.isLoading()) {
 
@@ -106,14 +111,31 @@
                 <th scope="col" [hidden]="!columns().year">{{ 'PAGES.CATALOG.COL.YEAR' | translate }}</th>
                 <th scope="col" [hidden]="!columns().isbn">{{ 'PAGES.CATALOG.COL.ISBN' | translate }}</th>
                 <th scope="col">{{ 'PAGES.CATALOG.COL.COPIES' | translate }}</th>
+
+                @if (columns().reserve) {
+                  <th scope="col" class="catalog__reserve-column">{{ 'PAGES.CATALOG.RESERVE_COLUMN' | translate }}</th>
+                }
               </tr>
             </thead>
             <tbody>
               @for (book of rows(); track book.id) {
                 <tr>
                   <td>
-                    <a class="catalog__book" [routerLink]="['/catalog', book.id]" [queryParams]="bookParams()">{{ book.title }}</a>
+                    <a class="catalog__book" [attr.data-book]="book.id" [routerLink]="['/catalog', book.id]" [queryParams]="bookParams()">{{ book.title }}</a>
                     <span class="catalog__author">{{ book.author }}</span>
+
+                    <!-- a page too narrow for a column of its own puts it under the author -->
+                    @if (reader() && !columns().reserve) {
+
+                      <app-reserve-block
+                          class="catalog__reserve"
+                          [bookId]="book.id"
+                          [title]="book.title"
+                          [totalCopies]="book.totalCopies"
+                          [availableCopies]="book.availableCopies"
+                      ></app-reserve-block>
+
+                    }
                   </td>
                   <td [hidden]="!columns().category">{{ book.categoryName }}</td>
                   <td [hidden]="!columns().year">{{ book.year }}</td>
@@ -126,6 +148,19 @@
                           | translate: {available: book.availableCopies, total: book.totalCopies} }}
                     </span>
                   </td>
+
+                  @if (columns().reserve) {
+
+                    <td class="catalog__reserve-column">
+                      <app-reserve-block
+                          [bookId]="book.id"
+                          [title]="book.title"
+                          [totalCopies]="book.totalCopies"
+                          [availableCopies]="book.availableCopies"
+                      ></app-reserve-block>
+                    </td>
+
+                  }
                 </tr>
               }
             </tbody>

@@ -73,6 +73,16 @@
   &__isbn {
     white-space: nowrap;
   }
+
+  // the column of a reader's reservations
+  &__reserve-column {
+    width: 12.5rem;
+  }
+
+  // the same under the author, where the page has no room for the column
+  &__reserve {
+    margin-top: 0.5rem;
+  }
 }
 
 // the three fields and the link do not fit on one line: the link stands on the line of the found

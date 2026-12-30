@@ -54,6 +54,7 @@ describe('Sign-in, sign-out and the requests behind them', () => {
           {path: '', pathMatch: 'full', component: PageComponent},
           {path: 'login', component: PageComponent},
           {path: 'dashboard', component: PageComponent, canActivate: [loggedGuard]},
+          {path: 'my-library', component: PageComponent},
           {path: 'catalog', component: PageComponent},
         ]),
         provideHttpClient(withInterceptors([authInterceptor])),
@@ -163,7 +164,7 @@ describe('Sign-in, sign-out and the requests behind them', () => {
     http.expectNone(`${env.server_url}/auth/login`);
     request.flush(answer(validToken(), READER));
     await turn();
-    expect(router.url).toBe('/catalog');
+    expect(router.url).toBe('/my-library');
   });
 
   describe('QA-038 a 401 on `me` of a token that has been replaced meanwhile', () => {

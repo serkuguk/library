@@ -87,7 +87,18 @@ export const navabarData: INavbarData[] = [
   }
 ]
 
-export const readerNavData: INavbarData[] = [HOME, CATALOG];
+/** What a user whose role is not known yet is offered, and a role this version does not know. */
+export const basicNavData: INavbarData[] = [HOME, CATALOG];
+
+export const readerNavData: INavbarData[] = [
+  HOME,
+  {
+    routerLink: '/my-library',
+    icon: 'pi pi-bookmark',
+    label: 'MY_LIBRARY'
+  },
+  CATALOG
+];
 
 const ROLE_NAV_DATA: Partial<Record<string, INavbarData[]>> = {
   [Roles.Admin]: navabarData,
@@ -95,7 +106,7 @@ const ROLE_NAV_DATA: Partial<Record<string, INavbarData[]>> = {
   [Roles.Reader]: readerNavData
 };
 
-/** The menu of a signed-in user. Until the role is known, and for an unknown one, it is the reader's. */
+/** The menu of a signed-in user. Until the role is known, and for an unknown one, it is the short one. */
 export function signedInNavData(role: Roles | undefined): INavbarData[] {
-  return ROLE_NAV_DATA[role ?? ''] ?? readerNavData;
+  return ROLE_NAV_DATA[role ?? ''] ?? basicNavData;
 }

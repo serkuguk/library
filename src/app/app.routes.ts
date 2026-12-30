@@ -26,6 +26,13 @@ export const routes: Routes = [
     data: {roles: [Roles.Admin, Roles.Librarian]}
   },
   {
+    path: 'my-library',
+    loadComponent: () => import('@pages/my-library/my-library.component').then(c => c.MyLibraryComponent),
+    canMatch: [isAuthCanMatch],
+    canActivate: [loggedGuard],
+    data: {roles: [Roles.Reader]}
+  },
+  {
     path: 'catalog',
     loadComponent: () => import('@pages/catalog/catalog.component').then(c => c.CatalogComponent),
     canMatch: [isAuthCanMatch],

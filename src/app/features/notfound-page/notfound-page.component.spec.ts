@@ -32,7 +32,7 @@ describe('NotfoundPageComponent', () => {
   it.each([
     ['an admin', ADMIN, '/dashboard', 'BACK'],
     ['a librarian', LIBRARIAN, '/dashboard', 'BACK'],
-    ['a reader', READER, '/catalog', 'BACK_CATALOG'],
+    ['a reader', READER, '/my-library', 'BACK_MY_LIBRARY'],
     ['an unknown role', STRANGER, '/catalog', 'BACK_CATALOG'],
     ['a guest', null, '/catalog', 'BACK_CATALOG'],
   ] as const)('QA-044 leads %s back to the start page of the role', async (_, user, address, key) => {

@@ -76,7 +76,7 @@ describe('SidenavComponent', () => {
         await TestBed.configureTestingModule({
             imports: [SidenavComponent],
             providers: [
-                provideRouter(['', 'login', 'dashboard', 'catalog', 'catalog/:id', 'readers', 'reservations']
+                provideRouter(['', 'login', 'dashboard', 'my-library', 'catalog', 'catalog/:id', 'readers', 'reservations']
                     .map((path) => ({path, component: BlankComponent}))),
                 provideTranslateService(),
                 provideMockStore({initialState: {[USERS_FEATURE_KEY]: initialState}}),
@@ -177,10 +177,9 @@ describe('SidenavComponent', () => {
         });
 
     it.each([
-        ['a reader', READER],
         ['an unknown role', STRANGER],
         ['a user nobody knows yet', null],
-    ])('QA-045 offers %s the start page and the catalogue alone', async (_, user) => {
+    ])('QA-018 offers %s the start page and the catalogue alone', async (_, user) => {
         await create(1280, true, user);
 
         expect(names()).toEqual(texts(SHORT_MENU));
@@ -188,16 +187,48 @@ describe('SidenavComponent', () => {
         expect(element().querySelector('.sidenav-nav-group-header')).toBeNull();
     });
 
-    it('QA-045 offers the same items in the drawer of a phone', async () => {
+    it('QA-018 offers a reader the start page, their library and the catalogue', async () => {
+        await create(1280, true, READER);
+
+        expect(names()).toEqual([sp.SIDENAV.HOME, 'Mi biblioteca', sp.SIDENAV.CATALOG]);
+        expect(links().map((link) => link.getAttribute('href'))).toEqual(['/', '/my-library', '/catalog']);
+        expect(element().querySelector('.sidenav-nav-group-header')).toBeNull();
+    });
+
+    it('QA-018 marks the library of a reader on its page, and says it in English', async () => {
+        await create(1280, true, READER);
+        await go('/my-library');
+
+        expect(active()).toEqual([sp.SIDENAV.MY_LIBRARY]);
+
+        TestBed.inject(TranslateService).use('en');
+        await fixture.whenStable();
+
+        expect(names()).toEqual([en.SIDENAV.HOME, 'My library', en.SIDENAV.CATALOG]);
+    });
+
+    it('QA-018 offers the same items in the drawer of a phone', async () => {
         await create(375, true, READER);
         fixture.componentRef.setInput('mobileOpen', true);
         await fixture.whenStable();
 
-        expect(names()).toEqual(texts(SHORT_MENU));
+        expect(names()).toEqual([sp.SIDENAV.HOME, 'Mi biblioteca', sp.SIDENAV.CATALOG]);
+    });
+
+    it('QA-018 offers the work menu to the staff, without the library of a reader', async () => {
+        await create(1280, true, LIBRARIAN);
+
+        expect(links().map((link) => link.getAttribute('href'))).not.toContain('/my-library');
     });
 
     it('QA-045 completes the menu as soon as the role is known and empties it for a guest', async () => {
         await create(1280, true, null);
+
+        expect(names()).toEqual(texts(SHORT_MENU));
+
+        await signedInAs(READER);
+        await fixture.whenStable();
+        expect(names()).toEqual([sp.SIDENAV.HOME, 'Mi biblioteca', sp.SIDENAV.CATALOG]);
 
         await signedInAs(LIBRARIAN);
         await fixture.whenStable();

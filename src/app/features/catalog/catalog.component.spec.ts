@@ -15,13 +15,16 @@ import {environment} from '../../../environments/environment';
 import en from '../../../assets/i18n/en.json';
 import sp from '../../../assets/i18n/sp.json';
 import {book, bookPage, books} from '../../testing/books';
+import {myLoan, myLoans, myReady, myReservation, myReservations} from '../../testing/my-library';
 import {ADMIN, LIBRARIAN, READER, STRANGER} from '../../testing/users';
+import {MyLoans, MyReservations} from '@pages/my-library/my-library.api';
 import {PageResponse} from '@shared/api/page';
 import {BookSummary} from './catalog.api';
 import {CatalogComponent} from './catalog.component';
 import {FROM_HEADER_SEARCH} from './catalog.navigation';
 
 const API = `${environment.server_url}/books`;
+const ME = `${environment.server_url}/me`;
 const FIRST = {page: '1', size: '10'};
 const texts = sp.PAGES.CATALOG;
 
@@ -683,9 +686,19 @@ describe('CatalogComponent', () => {
             expect(add()!.parentElement!.querySelector('h1')!.textContent!.trim()).toBe(texts.TITLE);
         });
 
-        it.each([READER, STRANGER])('QA-033 is not offered to $role', async (user) => {
+        it('QA-033 is not offered to READER, whose own lists are read', async () => {
             await open();
-            await signIn(user);
+            await signIn(READER);
+            http.expectOne({method: 'GET', url: `${ME}/loans`}).flush(myLoans());
+            http.expectOne({method: 'GET', url: `${ME}/reservations`}).flush(myReservations());
+            await settle();
+
+            expect(add()).toBeNull();
+        });
+
+        it('QA-033 is not offered to a user with a role this version does not know', async () => {
+            await open();
+            await signIn(STRANGER);
 
             expect(add()).toBeNull();
         });
@@ -701,6 +714,280 @@ describe('CatalogComponent', () => {
             await signIn(LIBRARIAN);
 
             expect(add()!.getAttribute('href')).toBe('/catalog/new?q=borges&category=NOVEL&available=true&page=2');
+        });
+    });
+
+    describe('what a reader has of the books', () => {
+        const [aleph, angel] = SERVER_BOOKS;
+        const rayuela = book(8, {title: 'Rayuela', author: 'Julio Cortázar'});
+        const paramo = book(9, {title: 'Pedro Páramo', author: 'Juan Rulfo'});
+        const LISTED = [...SERVER_BOOKS, rayuela, paramo];
+        const words = sp.PAGES.MY_LIBRARY;
+        const mine = (item: BookSummary) => ({id: item.id, title: item.title, author: item.author});
+        /** El Aleph is at home, Ángel waits in the line in the second place, Pedro Páramo is set aside. */
+        const LISTS = {
+            loans: myLoans(0, {loans: [myLoan(1, {book: mine(aleph)})]}),
+            reservations: myReservations([
+                myReservation(2, {book: mine(angel), queuePlace: 2}),
+                myReady(3, {book: mine(paramo)}),
+            ]),
+        };
+
+        const isMe = ({url}: {url: string}): boolean => url.startsWith(ME);
+        const states = (): (string | undefined)[] => rows()
+            .map((row) => row.querySelector<HTMLElement>('app-reserve-block .block')?.dataset['state']);
+        const reserveButton = (id: number): HTMLButtonElement | null =>
+            page().querySelector(`[data-write="reserve-${id}"] button`);
+        const strip = (): HTMLElement | null => page().querySelector('.live[role="status"] .strip');
+        const ban = (): HTMLElement[] => Array.from(page().querySelectorAll('.strip--ban'));
+        const plain = (value: string): string => value.replace(/[\s⁠]+/g, ' ').trim();
+        /** What a block says, its parts told one after the other. */
+        const said = (row: number): string => Array.from(rows()[row].querySelectorAll('app-reserve-block .block > *'))
+            .map((part) => plain(part.textContent!))
+            .filter(Boolean)
+            .join(' ');
+
+        async function signIn(user: User): Promise<void> {
+            TestBed.inject(Store).dispatch(loginSuccess({user}));
+            await settle();
+        }
+
+        /** The catalog of a signed-in user, the books answered; a reader's lists are not yet. */
+        async function openAs(user: User, list = LISTED): Promise<void> {
+            await open('/catalog', bookPage(list));
+            await signIn(user);
+        }
+
+        async function answerMine(lists: {loans: MyLoans; reservations: MyReservations} = LISTS): Promise<void> {
+            http.expectOne({method: 'GET', url: `${ME}/loans`}).flush(lists.loans);
+            http.expectOne({method: 'GET', url: `${ME}/reservations`}).flush(lists.reservations);
+            await settle();
+        }
+
+        async function reserve(item: BookSummary): Promise<void> {
+            await press(reserveButton(item.id)!);
+            http.expectOne({method: 'POST', url: `${ME}/reservations`})
+                .flush(myReservation(20, {book: mine(item), queuePlace: 1}));
+            await settle();
+        }
+
+        it('QA-056 shows the column of reservations and what a reader has of each book', async () => {
+            await openAs(READER);
+            await answerMine();
+
+            expect(headings()).toEqual([...Object.values(texts.COL), texts.RESERVE_COLUMN]);
+            expect(states()).toEqual(['held', 'queue', 'none', 'reserve', 'ready']);
+            expect(said(0)).toBe(`${words.BLOCK.HELD} ${words.BLOCK.UNTIL.replace('{{date}}', '9 ene 2027')}`);
+            expect(said(1)).toBe(`${words.BLOCK.QUEUE} ${words.BLOCK.QUEUE_PLACE.replace('{{place}}', '2')}`);
+            expect(cells(2).at(-1)).toBe('');
+            expect(cells(3).at(-1)).toContain(words.BLOCK.RESERVE);
+            expect(cells(4).at(-1)).toContain(words.BLOCK.READY);
+            expect(reserveButton(8)).not.toBeNull();
+            expect(reserveButton(7)).toBeNull();
+            expect(reserveButton(9)).toBeNull();
+            expect(ban()).toHaveLength(0);
+        });
+
+        it('QA-056 offers nothing to press while the lists of the reader are on their way', async () => {
+            await openAs(READER);
+
+            expect(states()).toEqual(['pending', 'pending', 'pending', 'pending', 'pending']);
+            expect(page().querySelector('[data-write]')).toBeNull();
+            await answerMine();
+        });
+
+        it('QA-056 puts the state under the author on a page too narrow for its column', async () => {
+            screen(true);
+            await openAs(READER);
+            await answerMine();
+
+            expect(headings()).toEqual([texts.COL.BOOK, texts.COL.COPIES]);
+            expect(rows().map((row) => row.querySelector('.catalog__reserve .block')?.getAttribute('data-state')))
+                .toEqual(['held', 'queue', 'none', 'reserve', 'ready']);
+        });
+
+        it.each([
+            ['reader-overdue', 'RESTRICTED', 'READER_OVERDUE'],
+            ['reservation-limit', 'LIMIT', 'RESERVATION_LIMIT'],
+        ] as const)('QA-056 tells once, above the list, why a reader cannot reserve (%s), and offers no button',
+            async (refusal, key, why) => {
+                await openAs(READER);
+                await answerMine({loans: myLoans(), reservations: myReservations([], {refusal})});
+
+                expect(ban()).toHaveLength(1);
+                expect(plain(ban()[0].querySelector('p')!.textContent!))
+                    .toBe(words.BAN[key].replace('{{reason}}', words.WHY[why]));
+                expect(ban()[0].querySelector('a')!.getAttribute('href')).toBe('/my-library');
+                expect(page().querySelector('.catalog__filters')!.nextElementSibling!.contains(ban()[0])).toBe(true);
+                expect(states()).toEqual(['banned', 'banned', 'banned', 'banned', 'banned']);
+                expect(page().querySelector('[data-write]')).toBeNull();
+                expect(page().querySelector('app-reserve-block button')).toBeNull();
+            });
+
+        it.each([LIBRARIAN, ADMIN, STRANGER])('QA-056 leaves the list as it was for $role: no column, no strip, no request',
+            async (user) => {
+                await openAs(user);
+
+                expect(headings()).toEqual(Object.values(texts.COL));
+                expect(page().querySelector('app-reserve-block')).toBeNull();
+                expect(page().querySelector('app-result-strip')).toBeNull();
+                expect(cells(0)).toHaveLength(5);
+                expect(http.match(isMe)).toEqual([]);
+            });
+
+        it('QA-056 leaves the list as it was while nobody is signed in: no request of "mine"', async () => {
+            await open('/catalog', bookPage(LISTED));
+
+            expect(headings()).toEqual(Object.values(texts.COL));
+            expect(page().querySelector('app-reserve-block')).toBeNull();
+            expect(http.match(isMe)).toEqual([]);
+        });
+
+        it('QA-056 reads the list again after a reservation, and puts the focus on the title of the book', async () => {
+            await openAs(READER);
+            await answerMine();
+
+            await reserve(rayuela);
+            http.expectOne({method: 'GET', url: `${ME}/reservations`}).flush(myReservations([
+                ...LISTS.reservations.reservations,
+                myReservation(20, {book: mine(rayuela), queuePlace: 1}),
+            ]));
+            const reread = await answer(bookPage(LISTED));
+            await settle();
+
+            expect(reread).toEqual(FIRST);
+            expect(strip()!.textContent).toContain(rayuela.title);
+            expect(states()[3]).toBe('queue');
+            expect(document.activeElement).toBe(page().querySelector('[data-book="8"]'));
+        });
+
+        it('QA-056 puts the focus on the strip of results when the row of the reserved book is gone', async () => {
+            await openAs(READER);
+            await answerMine();
+
+            await reserve(rayuela);
+            http.expectOne({method: 'GET', url: `${ME}/reservations`}).flush(LISTS.reservations);
+            await answer(bookPage(LISTED.filter(({id}) => id !== rayuela.id)));
+            await settle();
+
+            expect(page().querySelector('[data-book="8"]')).toBeNull();
+            expect(strip()).not.toBeNull();
+            expect(document.activeElement).toBe(strip());
+        });
+
+        /** A reservation is pressed and a list of another search is asked for before it is answered. */
+        async function reserveWhileSearching(): Promise<TestRequest> {
+            await openAs(READER);
+            await answerMine();
+            await press(reserveButton(8)!);
+            await go('/catalog?q=borges');
+            const loading = http.expectOne(isBooks);
+
+            http.expectOne({method: 'POST', url: `${ME}/reservations`})
+                .flush(myReservation(20, {book: mine(rayuela), queuePlace: 1}));
+            await settle();
+            http.expectOne({method: 'GET', url: `${ME}/reservations`}).flush(myReservations([
+                ...LISTS.reservations.reservations,
+                myReservation(20, {book: mine(rayuela), queuePlace: 1}),
+            ]));
+            await settle();
+
+            return loading;
+        }
+
+        it('QA-056 reads the list again when the answer of a reservation comes while another list is loading', async () => {
+            const loading = await reserveWhileSearching();
+
+            // what comes now was asked for before the reservation was known
+            loading.flush(bookPage(LISTED));
+            await settle();
+            const again = http.expectOne(isBooks);
+
+            expect(params(again)).toEqual({...FIRST, q: 'borges'});
+            again.flush(bookPage(LISTED));
+            await settle();
+
+            expect(states()[3]).toBe('queue');
+            expect(document.activeElement).toBe(page().querySelector('[data-book="8"]'));
+        });
+
+        it('QA-056 leaves the focus in the search field when a later search is answered', async () => {
+            const loading = await reserveWhileSearching();
+
+            loading.flush(bookPage(LISTED));
+            await settle();
+            http.match(isBooks).forEach((request) => request.flush(bookPage(LISTED)));
+            await settle();
+
+            search().focus();
+            await type('cortazar');
+            await pause(300);
+            await answer(bookPage(LISTED));
+
+            expect(document.activeElement).toBe(search());
+        });
+
+        it('QA-056 does not take the focus from a field the reader has gone on to while the reservation was answered', async () => {
+            await openAs(READER);
+            await answerMine();
+
+            await press(reserveButton(8)!);
+            search().focus();
+            http.expectOne({method: 'POST', url: `${ME}/reservations`})
+                .flush(myReservation(20, {book: mine(rayuela), queuePlace: 1}));
+            await settle();
+            http.expectOne({method: 'GET', url: `${ME}/reservations`}).flush(myReservations([
+                ...LISTS.reservations.reservations,
+                myReservation(20, {book: mine(rayuela), queuePlace: 1}),
+            ]));
+            await answer(bookPage(LISTED));
+            await settle();
+
+            expect(states()[3]).toBe('queue');
+            expect(document.activeElement).toBe(search());
+        });
+
+        it('QA-056 puts the focus on the title of the book that was reserved last, when two reservations wait for one read',
+            async () => {
+                const tango = book(10, {title: 'Tango', author: 'Julio Cortázar'});
+
+                await openAs(READER, [...LISTED, tango]);
+                await answerMine();
+
+                await reserve(rayuela);
+                await reserve(tango);
+
+                // the reads that follow the two writes are answered as they come, until nothing is left to answer
+                for (let round = 0; round < 4; round++) {
+                    http.match({method: 'GET', url: `${ME}/reservations`}).forEach((request) => request.flush(myReservations([
+                        ...LISTS.reservations.reservations,
+                        myReservation(20, {book: mine(rayuela), queuePlace: 1}),
+                        myReservation(21, {book: mine(tango), queuePlace: 2}),
+                    ])));
+                    http.match({method: 'GET', url: `${ME}/loans`}).forEach((request) => request.flush(LISTS.loans));
+                    http.match(isBooks).forEach((request) => request.flush(bookPage([...LISTED, tango])));
+                    await settle();
+                }
+
+                expect(document.activeElement).toBe(page().querySelector('[data-book="10"]'));
+            });
+
+        it('QA-056 reads the list again after a refusal too, and the focus stays with the title of the book, not lost with the button', async () => {
+            await openAs(READER);
+            await answerMine();
+
+            await press(reserveButton(8)!);
+            http.expectOne({method: 'POST', url: `${ME}/reservations`})
+                .flush({type: 'urn:library:problem:reservation-limit', title: 'No', status: 409}, {status: 409, statusText: 'No'});
+            await settle();
+            http.expectOne({method: 'GET', url: `${ME}/loans`}).flush(LISTS.loans);
+            http.expectOne({method: 'GET', url: `${ME}/reservations`}).flush(myReservations([], {refusal: 'reservation-limit'}));
+            const reread = await answer(bookPage(LISTED));
+            await settle();
+
+            expect(reread).toEqual(FIRST);
+            expect(ban()).toHaveLength(1);
+            expect(document.activeElement).toBe(page().querySelector('[data-book="8"]'));
         });
     });
 });

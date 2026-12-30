@@ -2,14 +2,16 @@ import {provideHttpClient} from '@angular/common/http';
 import {HttpTestingController, provideHttpClientTesting} from '@angular/common/http/testing';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {provideRouter} from '@angular/router';
-import {provideState, provideStore} from '@ngrx/store';
+import {provideState, provideStore, Store} from '@ngrx/store';
 import {provideTranslateService, TranslateService} from '@ngx-translate/core';
 import {ToastService} from 'springest/toast';
 
+import {loginSuccess} from '@core/auth/store/user.actions';
 import {loginFeature} from '@core/auth/store/user.reducer';
 import {ENV} from '@core/tokens/environment.token';
 import {environment} from '../../../../environments/environment';
 import sp from '../../../../assets/i18n/sp.json';
+import {LIBRARIAN} from '../../../testing/users';
 import {standing} from '../../../testing/fines';
 import {PaymentDialogComponent} from './payment-dialog.component';
 
@@ -71,6 +73,8 @@ describe('Payment dialog', () => {
         const translate = TestBed.inject(TranslateService);
         translate.setTranslation('sp', sp);
         translate.use('sp');
+        // the messages name a reader: they go to the librarian who is signed in
+        TestBed.inject(Store).dispatch(loginSuccess({user: LIBRARIAN}));
         jest.spyOn(TestBed.inject(ToastService), 'mostrarToast').mockImplementation(() => {});
         http = TestBed.inject(HttpTestingController);
     });
